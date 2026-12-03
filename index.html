@@ -75,6 +75,20 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .bcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
 .bcard b{display:block;font-size:16px}.bcard span{color:var(--mute);font-size:13px}
 .note{font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:4px;margin-top:4px}
+.meta .sk1{font-size:12px;font-weight:600;color:var(--hot);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{padding:14px max(3vw,14px) 0}
+.sec summary{font-size:15px}
+.sk{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.sk th,.sk td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.sk th{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}
+.sk td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sk tr[data-s]{cursor:pointer}.sk tr[data-s]:hover td{background:var(--chip)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:12px max(3vw,14px) 40px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.pcard:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.pcard b{font-size:16px}.pcard .pos{color:var(--mute);font-size:13px}
+.pcard .play{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.toplist a{color:inherit}
 @media(max-width:760px){.panel{grid-template-columns:1fr;grid-template-rows:60vh auto;overflow-y:auto}.info{overflow:visible}.who span{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
 </style>
@@ -92,7 +106,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 <header>
   <div class="top">
     <div class="brand">FR Library</div>
-    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#boards" id="tBoards">Boards</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#boards" id="tBoards">Boards</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -111,7 +125,13 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
     <select id="aos"><option value="">All OS</option><option>iOS</option><option>Android</option><option>Web</option></select>
     <select id="amedia"><option value="">Video + image</option><option value="video">Video only</option><option value="image">Image only</option></select>
     <select id="aseen"><option value="">Any time</option><option value="14">Seen in last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+    <select id="askeleton"><option value="">All skeletons</option></select>
+    <select id="aprod"><option value="">Any production</option><option>Real person</option><option>AI avatar</option><option>Mixed</option><option>Faceless</option><option>Animation</option></select>
+    <select id="atagged"><option value="">Tagged + untagged</option><option value="1">Tagged only</option></select>
     <select id="asort"><option value="est_impressions">Most impressions</option><option value="heat">Heat</option><option value="days_running">Longest running</option><option value="last_seen">Recently seen</option></select>
+  </div>
+  <div class="filters hidden" id="pbFilterBar">
+    <input id="pq" type="search" placeholder="Search product, play, formats, hooks" style="flex:1 1 260px">
   </div>
 </header>
 <main id="vVideos">
@@ -123,6 +143,11 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
   <div class="count" id="acount"></div>
   <div class="grid" id="agrid"></div>
   <button class="more hidden" id="amore">Load more</button>
+</main>
+<main id="vPlaybooks" class="hidden">
+  <div class="sec"><details id="skBox"><summary>Skeletons: the reusable ad structures across all brands (click one to see its ads)</summary><div style="overflow-x:auto"><table class="sk" id="skTable"></table></div></details></div>
+  <div class="count" id="pcount"></div>
+  <div class="pgrid" id="pgrid"></div>
 </main>
 <main id="vBoards" class="boards hidden">
   <div class="row"><input id="newBoard" placeholder="New board name, e.g. Hi3D ideas"><button class="btn" id="addBoard">Create</button></div>
@@ -169,7 +194,7 @@ async function boot() {
   if (error || !ok) { $('deniedMsg').textContent = (me || '') + ' is not on the allowlist. Ask Reina to add it, or sign in with an allowlisted email.'; show('denied'); return; }
   $('me').textContent = me;
   show('app');
-  loadProducts(); loadAdProducts();
+  loadProducts(); loadAdProducts(); loadSkeletons();
   await loadBoards();
   route();
 }
@@ -240,7 +265,7 @@ const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('mo
 io.observe($('more'));
 
 // ── Ads (BigSpy) ──
-const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url';
+const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url,skeleton,production';
 let aOffset = 0, aTotal = 0, aLoading = false;
 async function loadAdProducts() {
   const { data, error } = await sb.from('ads_product_counts').select('product,n').order('n', { ascending: false }).limit(1000);
@@ -250,8 +275,11 @@ async function loadAdProducts() {
 function buildAdQuery(withCount) {
   let qy = sb.from('ads').select(AD_COLS, withCount ? { count: 'exact' } : undefined);
   const q = $('aq').value.replace(/[,()*%\\]/g, ' ').trim();
-  if (q) qy = qy.or(['ad_copy','headline','hook_text','script','advertiser_page'].map((c) => c + '.ilike.*' + q + '*').join(','));
+  if (q) qy = qy.or(['ad_copy','headline','hook_text','script','advertiser_page','beats','selling_angle'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('aproduct').value.trim(); if (p) qy = qy.eq('product', p);
+  const sk = $('askeleton').value; if (sk) qy = qy.eq('skeleton', sk);
+  const pr = $('aprod').value; if (pr) qy = qy.eq('production', pr);
+  if ($('atagged').value) qy = qy.not('tagged', 'is', null);
   const ch = $('achannel').value; if (ch) qy = qy.eq('channel', ch);
   const os = $('aos').value; if (os) qy = qy.eq('os', os);
   const m = $('amedia').value; if (m === 'video') qy = qy.not('video_url', 'is', null); else if (m === 'image') qy = qy.is('video_url', null);
@@ -268,7 +296,8 @@ function adCardHtml(r, note) {
     '<span class="badge">' + esc(num(r.est_impressions)) + '</span></div>' +
     '<div class="meta"><div class="p">' + esc(r.product || '') + '</div>' +
     '<div class="a">' + esc(r.advertiser_page || '') + ' · last seen ' + esc(day(r.last_seen)) + '</div>' +
-    '<div class="h">' + esc(r.headline || r.hook_text || r.ad_copy || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
+    (r.skeleton ? '<div class="sk1">' + esc(r.skeleton) + (r.production ? ' · ' + esc(r.production) : '') + '</div>' : '') +
+    '<div class="h">' + esc(r.hook_text || r.headline || r.ad_copy || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
 }
 async function loadAds(reset) {
   if (aLoading) return; aLoading = true;
@@ -284,7 +313,63 @@ async function loadAds(reset) {
   $('amore').classList.toggle('hidden', aOffset >= aTotal || !data.length);
 }
 let at; ['aq','aproduct'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(at); at = setTimeout(() => loadAds(true), 350); }));
-['achannel','aos','amedia','aseen','asort'].forEach((id) => $(id).addEventListener('change', () => loadAds(true)));
+['achannel','aos','amedia','aseen','asort','askeleton','aprod','atagged'].forEach((id) => $(id).addEventListener('change', () => loadAds(true)));
+function goAds(filters) {
+  ['aq','aproduct'].forEach((id) => { $(id).value = ''; }); ['askeleton','aprod','atagged','achannel','aos','amedia','aseen'].forEach((id) => { $(id).value = ''; });
+  Object.entries(filters).forEach(([id, v]) => { $(id).value = v; });
+  closeDrawer(); location.hash = '#ads'; loadAds(true);
+}
+
+// ── Playbooks + Skeletons ──
+let playbooks = [], skeletons = [];
+async function loadSkeletons() {
+  const { data } = await sb.from('skeletons').select('*').order('ads', { ascending: false });
+  skeletons = data || [];
+  $('askeleton').innerHTML = '<option value="">All skeletons</option>' + skeletons.map((s) => '<option>' + esc(s.name) + '</option>').join('');
+  $('skTable').innerHTML = '<tr><th>Skeleton</th><th>Beats</th><th>Ads</th><th>Brands</th><th>Avg reach / ad</th><th>Real person</th><th>Brands running it</th></tr>' +
+    skeletons.map((s) => '<tr data-s="' + esc(s.name) + '"><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.definition) + '</td><td class="n">' + esc(s.ads) + '</td><td class="n">' + esc(s.brands) +
+      '</td><td class="n">' + esc(num(s.avg_est_impressions)) + '</td><td class="n">' + esc(s.real_person_share || '') + '</td><td>' + esc(s.example_brands || '') + '</td></tr>').join('');
+}
+$('skTable').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-s]'); if (tr) goAds({ askeleton: tr.dataset.s }); });
+async function loadPlaybooks() {
+  if (!playbooks.length) {
+    $('pcount').textContent = 'Loading…';
+    const { data, error } = await sb.from('playbooks').select('*').order('product');
+    if (error) { $('pcount').textContent = 'Could not load: ' + error.message; return; }
+    playbooks = data || [];
+  }
+  renderPlaybooks();
+}
+function renderPlaybooks() {
+  const q = $('pq').value.trim().toLowerCase();
+  const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.the_play, p.go_to_formats, p.hooks, p.steal_this].join(' ').toLowerCase().includes(q));
+  $('pcount').textContent = rows.length + ' products · built from each product\'s top ads by est. impressions';
+  $('pgrid').innerHTML = rows.map((p) => '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '"><b>' + esc(p.product) + '</b><div class="pos">' + esc(p.positioning || '') +
+    '</div><div class="play">' + esc(p.the_play || '') + '</div></div>').join('');
+}
+$('pq').addEventListener('input', renderPlaybooks);
+$('pgrid').addEventListener('click', (e) => { const c = e.target.closest('.pcard'); if (c) openPlaybook(c.dataset.pb); });
+function mediaHtml(u, autoplay) {
+  const s = safeUrl(u); if (!s) return '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No preview</div>';
+  return /\.mp4($|\?)/i.test(s) ? '<video controls playsinline preload="metadata"' + (autoplay ? ' autoplay' : '') + ' style="width:100%;height:100%;background:#000" src="' + esc(s) + '"></video>'
+    : '<img alt="" referrerpolicy="no-referrer" src="' + esc(s) + '" style="width:100%;height:100%;object-fit:contain;background:#000">';
+}
+function openPlaybook(name) {
+  const p = playbooks.find((x) => x.product === name); if (!p) return;
+  const tops = String(p.top_ads || '').split('\n').map((l) => { const m = l.match(/https:\/\/\S+/); return { url: m ? m[0] : '', label: l.replace(/\s*·?\s*https:\/\/\S+/, '').trim() }; }).filter((x) => x.url);
+  $('drawer').classList.remove('hidden');
+  $('player').innerHTML = mediaHtml(tops[0]?.url);
+  $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
+    '<h2>' + esc(p.product) + '</h2><div style="color:var(--mute)">' + esc(p.positioning || '') + '</div>' +
+    '<div class="row" style="margin:14px 0"><button class="btn" id="seeAds">All ' + esc(p.product) + ' ads</button></div>' +
+    F('The play', p.the_play) + F('Go-to formats', p.go_to_formats) + F('Hooks they reuse', p.hooks) + F('Talent & look', p.talent_look) +
+    F('Offer & CTA', p.offer_cta) + F('Markets & channels', p.markets_channels) + F("What's new", p.whats_new) + F('Steal this', p.steal_this) +
+    (tops.length ? '<div class="field toplist"><h4>Top ads (plays on the left)</h4>' + tops.map((t, i) => '<div><a href="#" data-top="' + i + '">' + esc(t.label || 'Ad ' + (i + 1)) + '</a></div>').join('') + '</div>' : '') +
+    F('Updated', p.updated);
+  $('x').addEventListener('click', closeDrawer);
+  $('seeAds').addEventListener('click', () => goAds({ aproduct: p.product }));
+  $('info').querySelectorAll('[data-top]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('player').innerHTML = mediaHtml(tops[+a.dataset.top].url, true); }));
+}
 $('amore').addEventListener('click', () => loadAds(false));
 const aio = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('amore').classList.contains('hidden')) loadAds(false); });
 aio.observe($('amore'));
@@ -294,6 +379,7 @@ document.addEventListener('click', (e) => { const c = e.target.closest('.card');
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
   const c = e.target.closest?.('.card'); if (c && e.key === 'Enter') openCard(c);
+  const pc = e.target.closest?.('.pcard'); if (pc && e.key === 'Enter') openPlaybook(pc.dataset.pb);
 });
 
 function embedUrl(r) {
@@ -333,9 +419,12 @@ async function openAd(k) {
     '<div class="stats">' + S('Est. impressions', num(r.est_impressions)) + S('Heat', r.heat ?? '–') + S('Days running', r.days_running ?? '–') +
     S('First seen', day(r.first_seen) || '–') + S('Last seen', day(r.last_seen) || '–') + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
     boardRow() +
+    F('Skeleton', r.skeleton) + F('Beats', r.beats) +
+    F('Production', [r.production, r.on_camera, r.setting, r.look].filter(Boolean).join(' · ')) +
+    F('Hook type', r.hook_type) + F('Proof', r.proof) + F('Offer / CTA', [r.offer, r.cta].filter(Boolean).join(' · ')) +
     F('Headline', r.headline) + F('Ad copy', r.ad_copy) + F('On-screen hook', r.hook_text) +
     (r.script ? '<details open><summary>Voiceover script</summary><div class="field"><div>' + esc(r.script) + '</div></div></details>' : '') +
-    F('Selling angle', r.selling_angle) + F('Format', r.format_major) + F('IP / fandom', r.ip_fandom) + F('Ad key', r.source + ' · ' + r.ad_key);
+    F('Selling angle', r.selling_angle) + F('Format', r.format_major) + F('IP / fandom', r.ip_fandom) + F('Tagged', r.tagged) + F('Ad key', r.source + ' · ' + r.ad_key);
   $('x').addEventListener('click', closeDrawer);
   bindBoardAdd('ads', r.source + '|' + r.ad_key);
 }
@@ -404,13 +493,15 @@ async function openBoard(id) {
 }
 
 function route() {
-  const h = location.hash, b = h === '#boards', a = h === '#ads', v = !a && !b;
+  const h = location.hash, b = h === '#boards', a = h === '#ads', pb = h === '#playbooks', v = !a && !b && !pb;
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
   $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
+  $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
   $('vBoards').classList.toggle('hidden', !b);
-  $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tBoards').classList.toggle('on', b);
+  $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb); $('tBoards').classList.toggle('on', b);
   if (v && !$('grid').children.length) loadVideos(true);
   if (a && !$('agrid').children.length) loadAds(true);
+  if (pb) loadPlaybooks();
 }
 window.addEventListener('hashchange', route);
 boot();
