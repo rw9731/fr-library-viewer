@@ -150,6 +150,18 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .tcard .fm{margin:6px 0 2px}.tcard .wy{color:var(--mute);font-size:14px}
 .tcard .lane{margin-top:12px}.tcard .lane h5{margin:0;font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.02em;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mute)}
+.gintro{color:var(--mute);max-width:760px;margin:4px 0 14px;font-size:14px}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink)}
+.gcard:hover{border-color:var(--line2)}.gcard b{font-size:18px}.gcard .cat{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:600}.gcard .ol{font-size:14px;color:var(--mute);line-height:1.45}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}.gchips span{background:var(--chip);border-radius:999px;padding:3px 9px;font-size:12px}.gchips span i{font-style:normal;color:var(--mute);margin-left:4px}
+.gtl{list-style:none;margin:12px 0 0;padding:0;max-width:900px}.gtl li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.gtl li b{font-size:13px;font-variant-numeric:tabular-nums}
+.gst{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;margin:12px 0}.gst .box b{display:block;font-size:15px;margin-bottom:4px}.gst .box p{font-size:14px;line-height:1.5;margin:0}
+.gq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;margin:12px 0}.gq .box blockquote{margin:0 0 6px;font-size:16px;line-height:1.4;font-weight:600}.gq .box p{margin:0;font-size:14px;line-height:1.5}.gq .who{display:block;margin:0 0 8px;font-size:12px;color:var(--mute);font-weight:600}
+.gmv h3{font-size:15px;margin:20px 0 4px}.gmv ul{margin:0;padding-left:18px;max-width:900px;line-height:1.55;font-size:14px}.gmv li{margin:6px 0}
+.gsrc{font-size:11.5px;color:var(--mute);margin-left:6px;white-space:nowrap}.gsrc:hover{color:var(--ink)}
+.grisk li{margin:6px 0}.gsrcs{columns:2 320px;font-size:13px;padding-left:18px;margin:10px 0}.gsrcs li{margin:3px 0;break-inside:avoid}.gsrcs a{color:var(--ink)}
+@media(max-width:600px){.gtl li{grid-template-columns:1fr;gap:2px}}
 .pwrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;align-items:start}
 .toc{position:sticky;top:72px;max-height:calc(100vh - 90px);overflow-y:auto;padding:6px 12px 20px 0;font-size:13px;border-right:1px solid var(--line)}
 .toc .tl{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 4px 8px;font-weight:600}
@@ -238,7 +250,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#growth" id="tGrowth">Growth</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -316,6 +328,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div id="hookList"></div>
 </main>
 <main id="vProfile" class="hidden"><div class="prof" id="prof"></div></main>
+<main id="vGrowth" class="hidden"><div class="prof" id="gwrap"></div></main>
 </div>
 
 <div id="drawer" class="drawer hidden" role="dialog" aria-modal="true">
@@ -1009,12 +1022,55 @@ $('ahookTpl').addEventListener('change', () => loadAds(true));
 
 
 
+// Growth profiles (table growth_profiles): company-level growth strategy, exec voices and operating moves.
+let gprofiles = null;
+async function loadGrowthData() { if (gprofiles) return gprofiles; const { data, error } = await sb.from('growth_profiles').select('*').order('sort').order('company'); if (error) throw error; gprofiles = data || []; return gprofiles; }
+const gsrc = (u, label) => safeUrl(u) ? '<a class="gsrc" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + ' ↗</a>' : '';
+async function renderGrowthList() {
+  window.scrollTo(0, 0);
+  const w = $('gwrap'); if (!w.dataset.list) w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  let G; try { G = await loadGrowthData(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load growth profiles: ' + esc(e.message) + '</p>'; return; }
+  if (location.hash !== '#growth') return;
+  w.dataset.list = '1';
+  w.innerHTML = '<h1>Growth profiles</h1><div class="gintro">How the breakout products actually grew: the bets behind it, what the founders and growth leads say, and the operating moves. Built from founder posts, podcasts, interviews and press. Every line links to its source.</div>' +
+    '<div class="ggrid">' + G.map((g) => '<a class="gcard" href="#gp=' + encodeURIComponent(g.slug) + '"><span class="cat">' + esc(g.category || '') + '</span><b>' + esc(g.company) + '</b><div class="ol">' + esc(g.one_liner || '') + '</div>' +
+      '<div class="gchips">' + (g.snapshot || []).slice(0, 3).map((x) => '<span>' + esc(x.v) + '<i>' + esc(x.k) + '</i></span>').join('') + '</div></a>').join('') + '</div>';
+}
+async function renderGrowthProfile(slug) {
+  window.scrollTo(0, 0);
+  const w = $('gwrap'); delete w.dataset.list; w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  let G; try { G = await loadGrowthData(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(e.message) + '</p>'; return; }
+  if (location.hash !== '#gp=' + encodeURIComponent(slug)) return;
+  const g = G.find((x) => x.slug === slug); if (!g) { w.innerHTML = '<a href="#growth" class="link">← All growth profiles</a><p>Profile not found.</p>'; return; }
+  const groups = []; (g.moves || []).forEach((m) => { let gr = groups.find((x) => x.name === m.g); if (!gr) groups.push(gr = { name: m.g, items: [] }); gr.items.push(m); });
+  const toc = [['g-snap', 'Snapshot'], ['g-tl', 'How it unfolded'], ['g-dao', 'Core bets'], ['g-voice', 'In their words'], ['g-moves', 'Operating moves']].concat(groups.map((gr, i) => ['g-mv-' + i, gr.name, 1])).concat([['g-risk', 'What went wrong / watch'], ['g-src', 'Sources']]);
+  const pbLink = g.product ? '<button class="btn ghost" id="gPb">Open ' + esc(g.product) + ' playbook →</button>' : '';
+  w.innerHTML = '<div class="pwrap"><nav class="toc" id="gtoc" aria-label="On this page"><div class="tl">' + esc(g.company) + '</div>' + toc.map(([id, l, sub]) => '<button data-go="' + id + '"' + (sub ? ' class="sub"' : '') + '>' + esc(l) + '</button>').join('') + '</nav><div class="pmain">' +
+    '<a href="#growth" class="link">← All growth profiles</a><h1>' + esc(g.company) + '</h1><div class="pos">' + esc(g.one_liner || '') + '</div>' +
+    '<div class="pact" style="margin-top:12px">' + pbLink + '</div>' +
+    '<div class="sechead" id="g-snap"><h2>Snapshot</h2><span>' + (g.updated ? 'researched ' + esc(g.updated) + ' · ' : '') + 'company-reported unless noted</span></div>' +
+    '<div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">' + (g.snapshot || []).map((x) => '<div class="stat"><span>' + esc(x.k) + '</span><b>' + esc(x.v) + '</b>' + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + (x.src ? gsrc(x.src) : '') + '</div>').join('') + '</div>' +
+    '<div class="sechead" id="g-tl"><h2>How it unfolded</h2></div><ul class="gtl">' + (g.timeline || []).map((x) => '<li><b>' + esc(x.d) + '</b><span>' + esc(x.t) + gsrc(x.src) + '</span></li>').join('') + '</ul>' +
+    '<div class="sechead" id="g-dao"><h2>Core bets</h2><span>the strategy underneath the tactics</span></div><div class="gst">' + (g.strategy || []).map((x) => '<div class="box"><b>' + esc(x.h) + '</b><p>' + esc(x.t) + gsrc(x.src) + '</p></div>').join('') + '</div>' +
+    '<div class="sechead" id="g-voice"><h2>In their words</h2><span>founders, execs and growth leads</span></div><div class="gq">' + (g.voices || []).map((x) => '<div class="box"><span class="who">' + esc(x.who) + (x.role ? ' · ' + esc(x.role) : '') + '</span>' + (x.q ? '<blockquote>“' + esc(x.q) + '”</blockquote>' : '') + '<p>' + esc(x.t || '') + gsrc(x.src) + '</p></div>').join('') + '</div>' +
+    '<div class="sechead" id="g-moves"><h2>Operating moves</h2><span>what they actually did, with numbers where public</span></div><div class="gmv">' + groups.map((gr, i) => '<h3 id="g-mv-' + i + '">' + esc(gr.name) + '</h3><ul>' + gr.items.map((m) => '<li><b>' + esc(m.h) + '.</b> ' + esc(m.t) + gsrc(m.src) + '</li>').join('') + '</ul>').join('') + '</div>' +
+    '<div class="sechead" id="g-risk"><h2>What went wrong / watch</h2></div><ul class="plays grisk">' + (g.risks || []).map((x) => '<li><b>' + esc(x.h) + '.</b> ' + esc(x.t) + gsrc(x.src) + '</li>').join('') + '</ul>' +
+    '<div class="sechead" id="g-src"><h2>Sources</h2><span>' + (g.sources || []).length + '</span></div><ol class="gsrcs">' + (g.sources || []).filter((x) => safeUrl(x.u)).map((x) => '<li><a href="' + esc(x.u) + '" target="_blank" rel="noopener">' + esc(x.t) + '</a></li>').join('') + '</ol>' +
+    '</div></div>';
+  $('gPb')?.addEventListener('click', () => openPlaybook(g.product));
+  const btns = [...$('gtoc').querySelectorAll('button[data-go]')];
+  $('gtoc').addEventListener('click', (e) => { const b = e.target.closest('button[data-go]'); if (!b) return; const el = document.getElementById(b.dataset.go); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.__gLock = Date.now(); btns.forEach((x) => x.classList.toggle('on', x === b)); });
+  window.__gIO?.disconnect();
+  window.__gIO = new IntersectionObserver((es) => { if (Date.now() - (window.__gLock || 0) < 900) return; es.forEach((en) => { if (en.isIntersecting) btns.forEach((b) => b.classList.toggle('on', b.dataset.go === en.target.id)); }); }, { rootMargin: '-80px 0px -65% 0px' });
+  btns.forEach((b) => { const el = document.getElementById(b.dataset.go); if (el) window.__gIO.observe(el); });
+}
+
 function route() {
-  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', v = !a && !pb && !tr && !pf && !hk;
+  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', gl = h === '#growth', gp = h.startsWith('#gp='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp;
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
   $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
-  $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf);
+  $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf); $('vGrowth').classList.toggle('hidden', !gl && !gp); $('tGrowth').classList.toggle('on', gl || gp);
   $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr);
   if (tr && !$('extList').dataset.loaded) { $('extList').dataset.loaded = '1'; loadExtTrends(); loadSounds(); }
   if (hk && !$('hookList').children.length) loadHooks();
@@ -1023,6 +1079,8 @@ function route() {
   if (a && !$('agrid').children.length) loadAds(true);
   if (pb) loadPlaybooks();
   if (pf) renderProfile(decodeURIComponent(h.slice(4)));
+  if (gl) renderGrowthList();
+  if (gp) renderGrowthProfile(decodeURIComponent(h.slice(4)));
 }
 window.addEventListener('hashchange', route);
 boot();
