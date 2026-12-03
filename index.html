@@ -114,6 +114,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .pcard .play{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .toplist a{color:inherit}
 .pcard .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.pcard .pthumbs .pt{position:relative}.pcard .pthumbs .pt i{position:absolute;left:5px;top:5px;font:600 10px/1 Inter,sans-serif;font-style:normal;letter-spacing:.03em;color:#fff;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:4px}
 .pcard .pthumbs img,.pcard .pthumbs .ph0{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:var(--chip);display:block}
 .pcard .pthumbs .ph0{display:grid;place-items:center;background:linear-gradient(165deg,var(--chip),var(--bg))}.pcard .pthumbs .ph0 b{font:italic 400 40px/1 "Instrument Serif",Georgia,serif;color:var(--ink);opacity:.28}
 .prof{padding:14px max(3vw,14px) 56px}
@@ -527,12 +528,14 @@ async function loadPlaybooks() {
     const [{ data, error }] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats()]);
     if (error) { $('pcount').textContent = 'Could not load: ' + error.message; return; }
     playbooks = data || [];
-    // Up to 4 top ads (tagged first, by impressions) then up to 4 top UGC covers per product; extras replace images that fail to load.
+    // Playbooks are UGC + ads together: alternate top UGC covers (by views) and top ads (tagged first, by impressions), up to 4 each; extras replace images that fail to load.
+    const byKind = {};
     for (let from = 0; from < 6000; from += 1000) {
       const { data: th } = await sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999);
-      (th || []).forEach((r) => { const u = safeUrl(r.url); if (u) (pbThumbs[r.product] = pbThumbs[r.product] || []).push(u); });
+      (th || []).forEach((r) => { const u = safeUrl(r.url); if (!u) return; const b = (byKind[r.product] = byKind[r.product] || { ugc: [], ad: [] }); (b[r.kind] || (b[r.kind] = [])).push(u); });
       if (!th || th.length < 1000) break;
     }
+    Object.entries(byKind).forEach(([prod, b]) => { const pool = []; for (let i = 0; i < 4; i++) { if (b.ugc[i]) pool.push({ u: b.ugc[i], k: 'UGC' }); if (b.ad[i]) pool.push({ u: b.ad[i], k: 'Ad' }); } pbThumbs[prod] = pool; });
   }
   renderPlaybooks();
 }
@@ -547,16 +550,17 @@ function renderPlaybooks() {
   const kp = (st) => !st ? '' : [st.revenue_usd ? money(st.revenue_usd) + ' ' + (/arr|run/i.test(st.revenue_metric || '') ? 'ARR' : 'rev') : '', st.valuation_usd ? money(st.valuation_usd) + ' val' : st.funding_usd ? money(st.funding_usd) + ' raised' : '', st.x_followers ? num(st.x_followers) + ' on X' : ''].filter(Boolean).join(' · ');
   const firstLab = by === 'heat' ? rows.findIndex((p) => isLab(p.product)) : -1;
   $('pgrid').innerHTML = rows.map((p, i) => (i === firstLab ? '<div class="pdiv"><b>Model labs &amp; chatbots</b>benchmarks, ranked among themselves; too big and too well-funded to compare with the apps above</div>' : '') + '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
-    '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => (pbThumbs[p.product] || [])[k] ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(pbThumbs[p.product][k]) + '">' : pbPh(p.product)).join('') + '</div>' +
+    '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => { const t = (pbThumbs[p.product] || [])[k]; return t ? '<div class="pt"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(t.u) + '"><i>' + t.k + '</i></div>' : pbPh(p.product); }).join('') + '</div>' +
     '<div class="ph">' + (isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
     '<b>' + esc(p.product) + '</b></div>' + (kp(pstats[p.product]) ? '<div class="kp">' + esc(kp(pstats[p.product])) + '</div>' : '') + '<div class="pos">' + esc(p.positioning || '') +
     '</div><div class="play">' + esc(p.the_play || '') + '</div></div>').join('');
   $('pgrid').querySelectorAll('.pthumbs img').forEach((img) => img.addEventListener('error', function onErr() {
-    const box = img.parentElement, pool = pbThumbs[box?.closest('.pcard')?.dataset.pb] || [], i = +box.dataset.next;
+    const tile = img.parentElement, box = tile?.parentElement; if (!box) return;
+    const pool = pbThumbs[box.closest('.pcard')?.dataset.pb] || [];
     const used = new Set([...box.querySelectorAll('img')].map((x) => x.getAttribute('src')));
-    let k = i; while (k < pool.length && used.has(pool[k])) k++;
-    if (k < pool.length) { box.dataset.next = k + 1; img.src = pool[k]; return; }
-    img.removeEventListener('error', onErr); img.outerHTML = pbPh(box.closest('.pcard').dataset.pb);
+    let k = +box.dataset.next; while (k < pool.length && used.has(pool[k].u)) k++;
+    if (k < pool.length) { box.dataset.next = k + 1; img.src = pool[k].u; tile.querySelector('i').textContent = pool[k].k; return; }
+    img.removeEventListener('error', onErr); tile.outerHTML = pbPh(box.closest('.pcard').dataset.pb);
   }));
 }
 $('pq').addEventListener('input', renderPlaybooks);
