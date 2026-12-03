@@ -46,7 +46,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .pill .pl{font-weight:500}
 .pill .pv{font-weight:600;max-width:210px;overflow:hidden;text-overflow:ellipsis}
 .pill.idle .pv{display:none}
-.pill.set .pl,.pill.sortp .pl{color:var(--mute)}
+.pill.set .pl,.pill.sortp .pl,.pill.modep .pl{color:var(--mute)}
 .pill.set{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pill.set .pl{color:inherit;opacity:.65}
 .pill.sortp{margin-left:auto}
 .pill select,.row .pill select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;font-size:16px}
@@ -169,6 +169,17 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tr .eg{font-size:13px;margin:4px 0}
 .tr .eg b{color:var(--mute);font-weight:600}
 .tr .acts{display:flex;gap:8px;margin-top:8px}
+.fchart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px;margin-bottom:16px;--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05)}
+.fchart h3{margin:0;font-size:17px}.fchart .m{color:var(--mute);font-size:13px;margin:2px 0 8px}
+.fchart .row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.fc-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0 6px}.fc-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.fc-plot{display:grid;grid-template-columns:repeat(var(--nq),minmax(44px,96px));gap:18px;align-items:end;height:200px;border-bottom:1px solid var(--line2);padding-top:4px}
+.fc-col{display:flex;flex-direction:column-reverse;height:100%;gap:2px}
+.fc-seg{min-height:0;cursor:default}.fc-col .fc-seg:last-child{border-radius:4px 4px 0 0}
+.fc-seg:hover{outline:2px solid var(--ink);outline-offset:-2px}
+.fc-x{display:grid;grid-template-columns:repeat(var(--nq),minmax(44px,96px));gap:18px;font-size:12px;color:var(--mute);text-align:center;margin-top:4px}.fc-x b{display:block;color:var(--ink);font-weight:600}
+.fc-t{border-collapse:collapse;font-size:12px;margin-top:10px;font-variant-numeric:tabular-nums}.fc-t th,.fc-t td{padding:3px 10px 3px 0;text-align:right;border-bottom:1px solid var(--line)}.fc-t th:first-child,.fc-t td:first-child{text-align:left}.fc-t th{color:var(--mute);font-weight:600}
+.fc-tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;max-width:260px}
 .tr .ex .thumb span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
 </style>
 </head>
@@ -185,7 +196,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#hooks" id="tHooks">Hooks</a><a href="#trends" id="tTrends">Trends</a><a href="#boards" id="tBoards">Boards</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a><a href="#boards" id="tBoards">Boards</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -194,6 +205,11 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
     <select id="format"><option value="">All formats</option></select>
     <select id="hookTpl"><option value="">All hook templates</option></select>
+    <select id="vTrend"><option value="">All trends</option></select>
+    <select id="vFmt"><option value="">All format templates</option></select>
+    <select id="vStory"><option value="">All story arcs</option></select>
+    <select id="vPersona"><option value="">All personas</option></select>
+    <select id="vEdit"><option value="">All edit styles</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
     <select id="since"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
     <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option><option value="eng_rate">Top engagement</option></select>
@@ -207,6 +223,12 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <select id="aseen"><option value="">Any time</option><option value="14">Seen in last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
     <select id="askeleton"><option value="">All skeletons</option></select>
     <select id="ahookTpl"><option value="">All hook templates</option></select>
+    <select id="aTrend"><option value="">All trends</option></select>
+    <select id="aFmt"><option value="">All format templates</option></select>
+    <select id="aStory"><option value="">All story arcs</option></select>
+    <select id="aPersona"><option value="">All personas</option></select>
+    <select id="aObj"><option value="">All objections</option></select>
+    <select id="aEdit"><option value="">All edit styles</option></select>
     <select id="aprod"><option value="">Any production</option><option>Real person</option><option>AI avatar</option><option>Mixed</option><option>Faceless</option><option>Animation</option></select>
     <select id="atagged"><option value="">Tagged + untagged</option><option value="1">Tagged only</option></select>
     <select id="asort"><option value="est_impressions">Most impressions</option><option value="heat">Heat</option><option value="days_running">Longest running</option><option value="last_seen">Recently seen</option></select>
@@ -232,6 +254,11 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
   <div class="pgrid" id="pgrid"></div>
 </main>
 <main id="vTrends" class="trends hidden">
+  <div class="fchart" id="fChart"><h3>Creative mix by quarter (ads)</h3>
+    <div class="m">Share of tracked ads in each creative bucket, grouped by the quarter BigSpy first saw the ad.</div>
+    <div class="row"><select id="fcSeg"><option>All apps</option><option>Creative AI apps</option><option>Productivity / edu / other</option></select>
+      <select id="fcMetric"><option value="reach_pct">Share of est. reach</option><option value="count_pct">Share of ads</option><option value="top_quartile_pct">Share of top-25% ads by reach</option><option value="long_running_pct">Share of ads running 30d+</option></select></div>
+    <div id="fcBody"><p class="m">Loading…</p></div></div>
   <div class="row"><select id="tStatus"><option value="">Rising + watch</option><option value="rising">Rising only (3+ brands)</option></select>
     <select id="tKind"><option value="">Hashtags + sounds</option><option value="hashtag">Hashtags</option><option value="sound">Sounds</option></select>
     <select id="tSort"><option value="last_seen">Most recent</option><option value="first_seen">Newest first seen</option><option value="products_recent">Most brands</option></select></div>
@@ -239,7 +266,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
   <div id="trendList"></div>
 </main>
 <main id="vHooks" class="trends hidden">
-  <div class="row"><select id="hFam"><option value="">All families</option></select>
+  <div class="row"><select id="hLayer"><option value="hook">Hook formulas</option><option value="trend">Trends / memes</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
+    <select id="hFam"><option value="">All families</option></select>
     <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option></select></div>
   <div class="count" id="hcount" style="padding:0 0 10px"></div>
   <div id="hookList"></div>
@@ -281,13 +309,14 @@ const day = (d) => d ? new Date(d).toLocaleDateString('en-US', {year:'numeric', 
 const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : '';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let unavailable = new Set(); // TikTok videos found deleted or private (table ugc_unavailable)
+let vVar = '', aVar = ''; // variant lineage filter: one script, many hooks
 let me = null, offset = 0, total = 0, loading = false, boards = [], currentBoard = null;
 
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
-const isSortSel = (sel) => /sort$/i.test(sel.id);
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', aObj:'Objection', hLayer:'Layer', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
   const o = sel.options[sel.selectedIndex], txt = o ? o.textContent : '';
@@ -298,13 +327,13 @@ function syncPill(sel) {
 function enhancePills(root) {
   root.querySelectorAll('select[id]').forEach((sel) => {
     if (!PILL[sel.id] || sel.parentElement.classList.contains('pill')) return;
-    const w = document.createElement('label'); w.className = 'pill' + (isSortSel(sel) ? ' sortp' : '');
+    const w = document.createElement('label'); w.className = 'pill' + (/sort$/i.test(sel.id) ? ' sortp' : isSortSel(sel) ? ' modep' : '');
     w.innerHTML = '<span class="pl"></span><span class="pv"></span>'; w.querySelector('.pl').textContent = PILL[sel.id];
     sel.before(w); w.appendChild(sel);
     sel.addEventListener('change', () => { syncPill(sel); syncResets(); }); syncPill(sel);
   });
 }
-function barActive(bar) { return [...bar.querySelectorAll('input')].some((i) => i.value.trim()) || [...bar.querySelectorAll('.pill:not(.sortp) select')].some((s) => s.selectedIndex > 0); }
+function barActive(bar) { return (bar.id === 'filterBar' ? !!vVar : bar.id === 'adFilterBar' ? !!aVar : false) || [...bar.querySelectorAll('input')].some((i) => i.value.trim()) || [...bar.querySelectorAll('.pill:not(.sortp) select')].some((s) => s.selectedIndex > 0); }
 function syncResets() {
   document.querySelectorAll('.filters input:not([type=search])').forEach((i) => i.classList.toggle('on', !!i.value.trim()));
   document.querySelectorAll('.reset').forEach((b) => b.classList.toggle('hidden', !barActive($(b.dataset.bar))));
@@ -312,7 +341,7 @@ function syncResets() {
 function refreshPills() { document.querySelectorAll('.pill select').forEach(syncPill); syncResets(); }
 [['filterBar', () => loadVideos(true)], ['adFilterBar', () => loadAds(true)]].forEach(([id, reload]) => {
   const bar = $(id), b = document.createElement('button'); b.className = 'reset hidden'; b.dataset.bar = id; b.textContent = 'Clear filters';
-  b.addEventListener('click', () => { bar.querySelectorAll('input').forEach((i) => { i.value = ''; }); bar.querySelectorAll('.pill:not(.sortp) select').forEach((s) => { s.selectedIndex = 0; }); refreshPills(); reload(); });
+  b.addEventListener('click', () => { if (id === 'filterBar') vVar = ''; else aVar = ''; bar.querySelectorAll('input').forEach((i) => { i.value = ''; }); bar.querySelectorAll('.pill:not(.sortp) select').forEach((s) => { s.selectedIndex = 0; }); refreshPills(); reload(); });
   const sortPill = bar.querySelector('select[id$="sort"]'); sortPill ? sortPill.before(b) : bar.appendChild(b);
 });
 document.querySelectorAll('.filters input').forEach((i) => i.addEventListener('input', syncResets));
@@ -360,6 +389,8 @@ function buildQuery(cols, withCount) {
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const ht = $('hookTpl').value; if (ht) qy = qy.eq('hook_template_key', ht);
+  [['vTrend', 'trend_key'], ['vFmt', 'format_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
+  if (vVar) qy = qy.eq('variant_group', vVar);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
   const s = +$('since').value; if (s) qy = qy.gte('posted_at', new Date(Date.now() - s * 864e5).toISOString());
   if ($('sort').value === 'hit_multiple') qy = qy.gte('account_median_views', MIN_MEDIAN);
@@ -397,11 +428,12 @@ async function loadVideos(reset) {
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => cardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('grid').appendChild(tmp.firstChild);
   offset += data.length;
-  $('count').textContent = total.toLocaleString() + ' videos' + (offset < total ? ', showing ' + offset.toLocaleString() : '');
+  $('count').innerHTML = esc(total.toLocaleString() + ' videos' + (offset < total ? ', showing ' + offset.toLocaleString() : '')) + (vVar ? ' · variants of one script <button class="link" id="clrVVar">show all</button>' : '');
+  $('clrVVar')?.addEventListener('click', () => { vVar = ''; loadVideos(true); });
   $('more').classList.toggle('hidden', offset >= total || !data.length);
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
-['platform','format','minViews','since','sort'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
 io.observe($('more'));
@@ -421,6 +453,8 @@ function buildAdQuery(withCount) {
   const p = $('aproduct').value.trim(); if (p) qy = qy.eq('product', p);
   const sk = $('askeleton').value; if (sk) qy = qy.eq('skeleton', sk);
   const aht = $('ahookTpl').value; if (aht) qy = qy.eq('hook_template_key', aht);
+  [['aTrend', 'trend_key'], ['aFmt', 'format_key'], ['aStory', 'story_key'], ['aPersona', 'persona'], ['aObj', 'objection'], ['aEdit', 'edit_style']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
+  if (aVar) qy = qy.eq('variant_group', aVar);
   const pr = $('aprod').value; if (pr) qy = qy.eq('production', pr);
   if ($('atagged').value) qy = qy.not('tagged', 'is', null);
   const ch = $('achannel').value; if (ch) qy = qy.eq('channel', ch);
@@ -452,13 +486,14 @@ async function loadAds(reset) {
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => adCardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('agrid').appendChild(tmp.firstChild);
   aOffset += data.length;
-  $('acount').textContent = aTotal.toLocaleString() + ' ads' + (aOffset < aTotal ? ', showing ' + aOffset.toLocaleString() : '');
+  $('acount').innerHTML = esc(aTotal.toLocaleString() + ' ads' + (aOffset < aTotal ? ', showing ' + aOffset.toLocaleString() : '')) + (aVar ? ' · variants of one script <button class="link" id="clrAVar">show all</button>' : '');
+  $('clrAVar')?.addEventListener('click', () => { aVar = ''; loadAds(true); });
   $('amore').classList.toggle('hidden', aOffset >= aTotal || !data.length);
 }
 let at; ['aq','aproduct'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(at); at = setTimeout(() => loadAds(true), 350); }));
-['achannel','aos','amedia','aseen','asort','askeleton','aprod','atagged'].forEach((id) => $(id).addEventListener('change', () => loadAds(true)));
+['achannel','aos','amedia','aseen','asort','askeleton','aprod','atagged','aTrend','aFmt','aStory','aPersona','aObj','aEdit'].forEach((id) => $(id).addEventListener('change', () => loadAds(true)));
 function goAds(filters) {
-  ['aq','aproduct'].forEach((id) => { $(id).value = ''; }); ['askeleton','aprod','atagged','achannel','aos','amedia','aseen'].forEach((id) => { $(id).value = ''; });
+  ['aq','aproduct'].forEach((id) => { $(id).value = ''; }); aVar = filters.__var || ''; delete filters.__var; ['askeleton','aprod','atagged','achannel','aos','amedia','aseen','ahookTpl','aTrend','aFmt','aStory','aPersona','aObj','aEdit'].forEach((id) => { $(id).value = ''; });
   Object.entries(filters).forEach(([id, v]) => { $(id).value = v; });
   closeDrawer(); location.hash = '#ads'; loadAds(true);
 }
@@ -717,9 +752,11 @@ async function openAd(k) {
     F('Production', [r.production, r.on_camera, r.setting, r.look].filter(Boolean).join(' · ')) +
     F('Hook type', r.hook_type) + F('Proof', r.proof) + F('Offer / CTA', [r.offer, r.cta].filter(Boolean).join(' · ')) +
     F('Headline', r.headline) + F('Ad copy', r.ad_copy) + F('On-screen hook', r.hook_text) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key)) +
+    layerFields(r) + F('Objection handled', r.objection && r.objection !== 'none' ? r.objection : '') + varRow(r, 'ad') +
     (r.script ? '<details open><summary>Voiceover script</summary><div class="field"><div>' + esc(r.script) + '</div></div></details>' : '') +
     F('Selling angle', r.selling_angle) + F('Format', r.format_major) + F('IP / fandom', r.ip_fandom) + F('Tagged', r.tagged) + F('Ad key', r.source + ' · ' + r.ad_key);
   $('x').addEventListener('click', closeDrawer);
+  bindVar(r, 'ad');
   bindBoardAdd('ads', r.source + '|' + r.ad_key);
 }
 
@@ -740,12 +777,27 @@ async function openVideo(p, v) {
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
     S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
     boardRow() +
-    F('Hook' + (r.hook_source === 'cover_ocr' ? ' (read from cover)' : r.hook_source === 'caption' ? ' (caption, no on-screen text found)' : ''), r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key)) + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
+    F('Hook' + (r.hook_source === 'cover_ocr' ? ' (read from cover)' : r.hook_source === 'caption' ? ' (caption, no on-screen text found)' : ''), r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key)) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
     F('Hashtags', r.hashtags) + F('Music', r.music) + F('Attribution evidence', r.attribution_evidence) + F('Notes', r.notes);
   $('x').addEventListener('click', closeDrawer);
+  bindVar(r, 'ugc');
   $('cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.script); $('cp').textContent = 'Copied'; } catch { $('cp').textContent = 'Copy failed'; } });
   bindBoardAdd('ugc', r.platform + '|' + r.video_id);
+}
+function layerFields(r) {
+  return F('Trend / meme', tplName(r.trend_key)) + F('Production format', tplName(r.format_key)) + F('Story arc', tplName(r.story_key)) + F('Creator persona', r.persona) + F('Edit style', r.edit_style);
+}
+function varRow(r, kind) {
+  if (!r.variant_group || !(+r.variant_size > 1)) return '';
+  return '<div class="field"><h4>Variants</h4><div>' + esc(r.variant_size) + ' ' + (kind === 'ad' ? 'ads' : 'videos') + ' run this same script with different hooks' + (r.variant_hooks ? ':\n' + esc(r.variant_hooks) : '') + '</div><button class="btn ghost" id="seeVar" style="margin-top:6px">See all ' + esc(r.variant_size) + ' variants →</button></div>';
+}
+function bindVar(r, kind) {
+  $('seeVar')?.addEventListener('click', () => {
+    if (kind === 'ad') { goAds({ aproduct: r.product || '', __var: r.variant_group }); return; }
+    $('q').value = ''; $('filterBar').querySelectorAll('.pill:not(.sortp) select').forEach((s) => { s.selectedIndex = 0; }); $('product').value = r.product || '';
+    vVar = r.variant_group; refreshPills(); closeDrawer(); location.hash = '#videos'; loadVideos(true);
+  });
 }
 function closeDrawer() { $('drawer').classList.add('hidden'); $('player').innerHTML = ''; }
 $('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) closeDrawer(); });
@@ -811,39 +863,93 @@ async function loadTrends() {
 }
 ['tStatus','tKind','tSort'].forEach((id) => $(id).addEventListener('change', loadTrends));
 
-// ---- Hook templates (cross-brand hook formulas, Claude-tagged 2026-12-03) ----
+// ---- Templates: hook formulas + creator-native layers (trend / format / story), Claude-tagged 2026-12-03 ----
 const HT = new Map(); let htLoaded = null;
+const LAYERS = {
+  hook: { v: 'hookTpl', a: 'ahookTpl', what: 'hook templates mined from the top organic videos and ads across all brands. Each video and ad is tagged with its own slot formula plus the template it uses.' },
+  trend: { v: 'vTrend', a: 'aTrend', what: 'creator-named trends and memes (a sound, an overlay format or a meme that creators would name, e.g. "At the age where", "Thank God" audio). Most videos copy none, so these are strict matches.' },
+  format: { v: 'vFmt', a: 'aFmt', what: 'production formats: how the video is shot and assembled (faceless app demo, talking head, green screen, AI avatar, carousel…).' },
+  story: { v: 'vStory', a: 'aStory', what: 'story arcs: the narrative the video runs from hook to product (caught via the app, anxiety then product, result first then how…).' },
+};
+const layerOf = (t) => t.layer || ({ tr_: 'trend', fm_: 'format', st_: 'story' }[(t.key || '').slice(0, 3)]) || 'hook';
+const tplName = (k) => !k ? '' : HT.get(k) ? HT.get(k).name : k.replace(/^(tr|fm|st)_/, '').replace(/_/g, ' ');
 function tplLabel(t, k) { if (!t && !k) return ''; const n = k && HT.get(k) ? HT.get(k).name : ''; return (n ? n + ': ' : '') + (t || ''); }
 function loadHT() {
   if (htLoaded) return htLoaded;
-  htLoaded = sb.from('hook_templates').select('*').then(({ data }) => {
-    (data || []).forEach((t) => HT.set(t.key, t));
-    const opts = [...HT.values()].sort((a, b) => (b.brands || 0) - (a.brands || 0)).map((t) => '<option value="' + esc(t.key) + '">' + esc(t.name) + ' (' + (t.brands || 0) + ' brands)</option>').join('');
-    ['hookTpl', 'ahookTpl'].forEach((id) => { const el = $(id); if (el) el.insertAdjacentHTML('beforeend', opts); });
-    const fams = [...new Set([...HT.values()].map((t) => t.family).filter(Boolean))].sort();
-    $('hFam').insertAdjacentHTML('beforeend', fams.map((f) => '<option value="' + esc(f) + '">' + esc(f.replace(/_/g, ' ')) + '</option>').join(''));
-    return HT;
+  const values = sb.from('layer_values').select('src,field,value,n').order('n', { ascending: false }).then(({ data }) => {
+    const opts = (src, f) => (data || []).filter((r) => r.src === src && r.field === f).map((r) => '<option value="' + esc(r.value) + '">' + esc(r.value) + ' (' + num(r.n) + ')</option>').join('');
+    [['vPersona', 'ugc', 'persona'], ['vEdit', 'ugc', 'edit_style'], ['aPersona', 'ads', 'persona'], ['aEdit', 'ads', 'edit_style'], ['aObj', 'ads', 'objection']].forEach(([id, src, f]) => $(id).insertAdjacentHTML('beforeend', opts(src, f)));
   });
+  htLoaded = Promise.all([values, sb.from('hook_templates').select('*').then(({ data }) => {
+    (data || []).forEach((t) => HT.set(t.key, t));
+    Object.entries(LAYERS).forEach(([l, c]) => {
+      const opts = [...HT.values()].filter((t) => layerOf(t) === l).sort((a, b) => (b.brands || 0) - (a.brands || 0)).map((t) => '<option value="' + esc(t.key) + '">' + esc(t.name) + ' (' + (t.brands || 0) + ' brands)</option>').join('');
+      [c.v, c.a].forEach((id) => $(id).insertAdjacentHTML('beforeend', opts));
+    });
+    const fams = [...new Set([...HT.values()].filter((t) => layerOf(t) === 'hook').map((t) => t.family).filter(Boolean))].sort();
+    $('hFam').insertAdjacentHTML('beforeend', fams.map((f) => '<option value="' + esc(f) + '">' + esc(f.replace(/_/g, ' ')) + '</option>').join(''));
+  })]).then(() => { refreshPills(); return HT; });
   return htLoaded;
+}
+function goTpl(layer, key, where) {
+  const bar = $(where === 'ads' ? 'adFilterBar' : 'filterBar');
+  bar.querySelectorAll('.pill:not(.sortp) select').forEach((x) => { x.selectedIndex = 0; }); bar.querySelectorAll('input').forEach((i) => { i.value = ''; });
+  if (where === 'ads') { aVar = ''; $(LAYERS[layer].a).value = key; refreshPills(); location.hash = '#ads'; loadAds(true); }
+  else { vVar = ''; $(LAYERS[layer].v).value = key; refreshPills(); location.hash = '#videos'; loadVideos(true); }
 }
 async function loadHooks() {
   $('hcount').textContent = 'Loading…';
   await loadHT();
-  const fam = $('hFam').value, key = $('hSort').value;
-  const list = [...HT.values()].filter((t) => !fam || t.family === fam).sort((a, b) => (b[key] || 0) - (a[key] || 0) || (b.ugc_views || 0) - (a.ugc_views || 0));
+  const layer = $('hLayer').value, fam = layer === 'hook' ? $('hFam').value : '', key = $('hSort').value;
+  $('hFam').closest('.pill')?.classList.toggle('hidden', layer !== 'hook');
+  const list = [...HT.values()].filter((t) => layerOf(t) === layer && (!fam || t.family === fam)).sort((a, b) => (b[key] || 0) - (a[key] || 0) || (b.ugc_views || 0) - (a.ugc_views || 0));
   const ex = (s) => (s || '').split(' | ').filter(Boolean).map((e) => '<div>' + esc(e) + '</div>').join('');
-  $('hookList').innerHTML = list.map((t) => '<div class="tr"><h3>' + esc(t.name) + ' <span class="k">' + esc((t.family || '').replace(/_/g, ' ')) + '</span></h3>' +
-    '<div class="fx">' + esc(t.formula) + '</div><div class="m">' + esc(t.definition) + '<br>' + (t.brands || 0) + ' brands (' + (t.organic_brands || 0) + ' organic, ' + (t.paid_brands || 0) + ' paid) · ' +
+  $('hookList').innerHTML = list.map((t) => '<div class="tr"><h3>' + esc(t.name) + ' <span class="k">' + esc(layer === 'hook' ? (t.family || '').replace(/_/g, ' ') : layer) + '</span></h3>' +
+    '<div class="fx">' + esc(layer === 'hook' ? t.formula : (t.signals || t.formula)) + '</div><div class="m">' + esc(t.definition) + '<br>' + (t.brands || 0) + ' brands (' + (t.organic_brands || 0) + ' organic, ' + (t.paid_brands || 0) + ' paid) · ' +
     num(t.ugc_videos || 0) + ' videos · ' + num(t.ugc_views || 0) + ' views · ' + num(t.ads || 0) + ' ads · ' + num(t.ad_est_impressions || 0) + ' est. ad impressions</div>' +
     (t.top_organic ? '<div class="eg"><b>Top organic</b>' + ex(t.top_organic) + '</div>' : '') + (t.top_paid ? '<div class="eg"><b>Top paid</b>' + ex(t.top_paid) + '</div>' : '') +
     '<div class="acts">' + (t.ugc_videos ? '<button class="btn ghost" data-hv="' + esc(t.key) + '">Organic videos →</button>' : '') + (t.ads ? '<button class="btn ghost" data-ha="' + esc(t.key) + '">Ads →</button>' : '') + '</div></div>').join('');
-  $('hcount').textContent = list.length + ' hook templates mined from the top organic videos and ads across all brands. Each video and ad is tagged with its own slot formula plus the template it uses.';
-  $('hookList').querySelectorAll('[data-hv]').forEach((b) => b.addEventListener('click', () => { $('hookTpl').value = b.dataset.hv; $('product').value = ''; refreshPills(); location.hash = '#videos'; loadVideos(true); }));
-  $('hookList').querySelectorAll('[data-ha]').forEach((b) => b.addEventListener('click', () => { $('ahookTpl').value = b.dataset.ha; $('aproduct').value = ''; refreshPills(); location.hash = '#ads'; loadAds(true); }));
+  $('hcount').textContent = list.length + ' ' + LAYERS[layer].what;
+  $('hookList').querySelectorAll('[data-hv]').forEach((b) => b.addEventListener('click', () => goTpl(layer, b.dataset.hv, 'videos')));
+  $('hookList').querySelectorAll('[data-ha]').forEach((b) => b.addEventListener('click', () => goTpl(layer, b.dataset.ha, 'ads')));
 }
-['hFam', 'hSort'].forEach((id) => $(id).addEventListener('change', loadHooks));
+['hLayer', 'hFam', 'hSort'].forEach((id) => $(id).addEventListener('change', loadHooks));
 $('hookTpl').addEventListener('change', () => loadVideos(true));
 $('ahookTpl').addEventListener('change', () => loadAds(true));
+
+// ---- Creative mix by quarter (view public.format_trend: ads bucketed UGC / Animated-AI / Polished / Static by first-seen quarter) ----
+const FC_BUCKETS = [['UGC', '--c1'], ['Animated / AI', '--c2'], ['Polished', '--c3'], ['Static', '--c4']];
+let fcRows = null;
+async function loadFormatTrend() {
+  if (!fcRows) {
+    const { data, error } = await sb.from('format_trend').select('seg,quarter,bucket,n,count_pct,reach_pct,top_quartile_pct,long_running_pct');
+    if (error) { $('fcBody').innerHTML = '<p class="m">Could not load: ' + esc(error.message) + '</p>'; return; }
+    fcRows = data || [];
+  }
+  const seg = $('fcSeg').value, m = $('fcMetric').value, mLabel = $('fcMetric').selectedOptions[0].textContent.toLowerCase();
+  const rows = fcRows.filter((r) => r.seg === seg);
+  const qs = [...new Set(rows.map((r) => r.quarter))].sort();
+  if (!qs.length) { $('fcBody').innerHTML = '<p class="m">No data for this segment yet.</p>'; return; }
+  const cell = (q, b) => rows.find((r) => r.quarter === q && r.bucket === b);
+  const val = (q, b) => +(cell(q, b)?.[m] || 0);
+  const tot = (q) => FC_BUCKETS.reduce((s, [b]) => s + val(q, b), 0) || 1;
+  const nq = (q) => FC_BUCKETS.reduce((s, [b]) => s + (+(cell(q, b)?.n || 0)), 0);
+  const pct = (v) => Math.round(v) + '%';
+  const first = qs[0], last = qs[qs.length - 1];
+  const lead = FC_BUCKETS.slice(0, 2).map(([b]) => b + ' ' + pct(val(first, b)) + ' → ' + pct(val(last, b))).join(' · ');
+  $('fcBody').innerHTML = '<div class="m"><b>' + esc(seg) + '</b>, ' + esc(mLabel) + ', ' + esc(first) + ' → ' + esc(last) + ': ' + esc(lead) + '</div>' +
+    '<div class="fc-leg">' + FC_BUCKETS.map(([b, c]) => '<span><i style="background:var(' + c + ')"></i>' + esc(b) + '</span>').join('') + '</div>' +
+    '<div class="fc-plot" style="--nq:' + qs.length + '">' + qs.map((q) => '<div class="fc-col">' + FC_BUCKETS.map(([b, c]) => { const v = val(q, b); return v ? '<div class="fc-seg" style="flex:' + (v / tot(q)).toFixed(4) + ' 0 0;background:var(' + c + ')" data-tip="' + esc(q + ' · ' + b + ': ' + pct(v) + ' of ' + mLabel.replace(/^share of /, '') + ' (' + (cell(q, b)?.n || 0) + ' ads)') + '"></div>' : ''; }).join('') + '</div>').join('') + '</div>' +
+    '<div class="fc-x" style="--nq:' + qs.length + '">' + qs.map((q) => '<div><b>' + esc(q) + '</b>' + num(nq(q)) + ' ads</div>').join('') + '</div>' +
+    '<details><summary class="m" style="cursor:pointer;margin-top:8px">Table</summary><table class="fc-t"><tr><th>Quarter</th>' + FC_BUCKETS.map(([b]) => '<th>' + esc(b) + '</th>').join('') + '<th>Ads</th></tr>' +
+    qs.map((q) => '<tr><td>' + esc(q) + '</td>' + FC_BUCKETS.map(([b]) => '<td>' + pct(val(q, b)) + '</td>').join('') + '<td>' + nq(q).toLocaleString() + '</td></tr>').join('') + '</table></details>';
+}
+{
+  const tip = document.createElement('div'); tip.className = 'fc-tip hidden'; document.body.appendChild(tip);
+  $('fChart').addEventListener('mousemove', (e) => { const s = e.target.closest('[data-tip]'); if (!s) { tip.classList.add('hidden'); return; } tip.textContent = s.dataset.tip; tip.classList.remove('hidden'); tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+  $('fChart').addEventListener('mouseleave', () => tip.classList.add('hidden'));
+}
+['fcSeg', 'fcMetric'].forEach((id) => $(id).addEventListener('change', loadFormatTrend));
 
 function route() {
   const h = location.hash, b = h === '#boards', a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', v = !a && !b && !pb && !tr && !pf && !hk;
@@ -852,7 +958,7 @@ function route() {
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
   $('vBoards').classList.toggle('hidden', !b); $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf);
   $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr); $('tBoards').classList.toggle('on', b);
-  if (tr && !$('trendList').children.length) loadTrends();
+  if (tr && !$('trendList').children.length) { loadTrends(); loadFormatTrend(); }
   if (hk && !$('hookList').children.length) loadHooks();
   loadHT();
   if (v && !$('grid').children.length) loadVideos(true);
