@@ -213,13 +213,17 @@ const SB_URL = 'https://mjgsarlvstmutxkxlmix.supabase.co';
 const SB_KEY = 'sb_publishable_NteJUberxd_e9zYHR8wAow_nTM2wYHr';
 const PAGE = 60;
 const FORMATS = ['hook to demo','wall of text','slideshow/faceless','talking head/ storytelling','Green screen','ai ugc','others'];
-const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,hook,cover_url';
+const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,hook,cover_url';
+const MIN_MEDIAN = 1000; // outlier multiples off an account median below this are noise (e.g. 37,066,667x)
+const outlier = (r) => (r.hit_multiple && (r.account_median_views || 0) >= MIN_MEDIAN) ? +r.hit_multiple : null;
+const fmtX = (x) => x >= 1000 ? '999+×' : Math.round(x) + '×';
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n/1e3) + 'K' : String(n);
 const day = (d) => d ? new Date(d).toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'}) : '';
 const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : '';
 const sb = supabase.createClient(SB_URL, SB_KEY);
+let unavailable = new Set(); // TikTok videos found deleted or private (table ugc_unavailable)
 let me = null, offset = 0, total = 0, loading = false, boards = [], currentBoard = null;
 
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
@@ -235,6 +239,7 @@ async function boot() {
   $('me').textContent = me;
   show('app');
   loadProducts(); loadAdProducts(); loadSkeletons();
+  sb.from('ugc_unavailable').select('platform,video_id').limit(5000).then(({ data }) => { unavailable = new Set((data || []).map((u) => u.platform + '|' + u.video_id)); document.querySelectorAll('.card[data-v]').forEach((c) => { if (unavailable.has(c.dataset.p + '|' + c.dataset.v)) { const n = c.querySelector('.nocover'); if (n) n.textContent = 'Deleted on TikTok'; } }); });
   await loadBoards();
   route();
 }
@@ -266,6 +271,7 @@ function buildQuery(cols, withCount) {
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
   const s = +$('since').value; if (s) qy = qy.gte('posted_at', new Date(Date.now() - s * 864e5).toISOString());
+  if ($('sort').value === 'hit_multiple') qy = qy.gte('account_median_views', MIN_MEDIAN);
   return qy.order($('sort').value, { ascending: false, nullsFirst: false });
 }
 
@@ -273,9 +279,9 @@ function cardHtml(r, note) {
   const cover = safeUrl(r.cover_url);
   return '<div class="card" tabindex="0" data-p="' + esc(r.platform) + '" data-v="' + esc(r.video_id) + '">' +
     '<div class="thumb">' + (cover ? '<img loading="lazy" alt="" src="' + esc(cover) + '">' : '') +
-    '<div class="nocover' + (cover ? ' hidden' : '') + '">No cover yet</div>' +
+    '<div class="nocover' + (cover ? ' hidden' : '') + '">' + (unavailable.has(r.platform + '|' + r.video_id) ? 'Deleted on TikTok' : 'No cover yet') + '</div>' +
     '<span class="plat">' + (r.platform === 'instagram' ? 'IG' : 'TT') + '</span>' +
-    (r.hit_multiple >= 3 ? '<span class="hit">' + esc(Math.round(r.hit_multiple)) + '×</span>' : '') +
+    (outlier(r) >= 3 ? '<span class="hit">' + esc(fmtX(outlier(r))) + '</span>' : '') +
     '<span class="badge">' + esc(num(r.views)) + '</span></div>' +
     '<div class="meta"><div class="p">' + esc(r.product || 'No product') + '</div>' +
     '<div class="a">@' + esc(r.account) + ' · ' + esc(day(r.posted_at)) + '</div>' +
@@ -559,7 +565,8 @@ async function openVideo(p, v) {
   const { data: r, error } = await sb.from('ugc').select('*').eq('platform', p).eq('video_id', v).single();
   if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
   const src = embedUrl(r), link = safeUrl(r.url);
-  $('player').innerHTML = (src ? '<iframe src="' + esc(src) + '" allow="encrypted-media; fullscreen" allowfullscreen></iframe>' : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">This platform cannot be embedded</div>') +
+  const gone = unavailable.has(r.platform + '|' + r.video_id);
+  $('player').innerHTML = gone ? '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff;text-align:center;padding:20px">Deleted or made private on TikTok. Script and stats are kept below.</div>' : (src ? '<iframe src="' + esc(src) + '" allow="encrypted-media; fullscreen" allowfullscreen></iframe>' : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">This platform cannot be embedded</div>') +
     (link ? '<div class="alt"><a href="' + esc(link) + '" target="_blank" rel="noopener">Open original ↗</a></div>' : '');
   const acct = safeUrl(r.account_url);
   $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
@@ -567,7 +574,7 @@ async function openVideo(p, v) {
     '<div style="color:var(--mute)">' + (acct ? '<a href="' + esc(acct) + '" target="_blank" rel="noopener" style="color:inherit">@' + esc(r.account) + '</a>' : '@' + esc(r.account)) +
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) +
-    S('Outlier', r.hit_multiple ? (+r.hit_multiple).toFixed(1) + '×' : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
+    S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
     boardRow() +
     F('Hook', r.hook) + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
