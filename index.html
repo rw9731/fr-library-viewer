@@ -789,7 +789,7 @@ async function openAd(k) {
     F('Headline', r.headline) + F('Ad copy', r.ad_copy) + F('On-screen hook', r.hook_text) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key)) +
     layerFields(r) + F('Objection handled', r.objection && r.objection !== 'none' ? r.objection : '') + varRow(r, 'ad') +
     (r.script ? '<details open><summary>Voiceover script</summary><div class="field"><div>' + esc(r.script) + '</div></div></details>' : '') +
-    F('Selling angle', r.selling_angle) + F('Format', r.format_major) + F('IP / fandom', r.ip_fandom) + F('Tagged', r.tagged) + F('Ad key', r.source + ' · ' + r.ad_key);
+    F('Selling angle', r.selling_angle) + F('Format', r.format_major) + F('IP / fandom', r.ip_fandom);
   $('x').addEventListener('click', closeDrawer);
   bindVar(r, 'ad');
 }
@@ -810,9 +810,9 @@ async function openVideo(p, v) {
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
     S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
-    F('Hook' + (r.hook_source === 'cover_ocr' ? ' (read from cover)' : r.hook_source === 'caption' ? ' (caption, no on-screen text found)' : ''), r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key)) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
+    F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key)) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
-    F('Hashtags', r.hashtags) + F('Music', r.music) + F('Attribution evidence', r.attribution_evidence) + F('Notes', r.notes);
+    F('Hashtags', r.hashtags) + F('Music', r.music);
   $('x').addEventListener('click', closeDrawer);
   bindVar(r, 'ugc');
   $('cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.script); $('cp').textContent = 'Copied'; } catch { $('cp').textContent = 'Copy failed'; } });
