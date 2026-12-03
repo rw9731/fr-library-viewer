@@ -165,6 +165,11 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}.stat h4{margin:0;font-size:11px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .stat .v{font-size:20px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.stat .s{font-size:12px;color:var(--mute);overflow-wrap:anywhere}.stat .s a{color:inherit}
 .stat.wide{grid-column:span 2}@media(max-width:420px){.stat.wide{grid-column:auto}}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 0;margin:16px 0 14px}.kpi{display:flex;flex-direction:column;padding:0 24px;border-left:1px solid var(--line)}.kpi:first-child{padding-left:0;border-left:0}
+.kpi b{font-size:22px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.kpi span{font-size:11px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
+.pact{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.pact .btn{height:36px;padding:0 14px;font-size:14px}
+.tract{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:10px;margin:10px 0;align-items:start}.tract .stats{margin:0;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+@media(max-width:760px){.tract{grid-template-columns:1fr}.kpi{padding:0 14px}}
 .sig{display:grid;grid-template-columns:110px 1fr 30px;gap:4px 8px;align-items:center;font-size:12px;color:var(--mute);margin-top:6px}.sig i{display:block;height:6px;border-radius:3px;background:var(--hot)}.sig .bg{background:var(--chip);border-radius:3px}
 .srcs{font-size:12px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}.srcs a{color:inherit;margin-right:10px}
 .bclist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.bclist a{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--ink);text-decoration:none}.bclist a span{color:var(--mute);margin-left:6px}
@@ -719,6 +724,7 @@ async function renderProfile(name) {
     ug[k].slice(0, 6).map((r) => cardHtml(r)).join('') + '</div></div>').join('') : '<p style="color:var(--mute)">No organic UGC for ' + esc(name) + ' in the library yet.</p>';
   const views = U.reduce((t, r) => t + (r.views || 0), 0), boosted = U.filter((r) => truthy(r.is_ad)).length;
   const C = (label, v) => '<span class="chip"><b>' + esc(v) + '</b>' + label + '</span>';
+  const KP = (label, v) => '<div class="kpi"><b>' + esc(v) + '</b><span>' + label + '</span></div>';
   // Overview fields are written as "- " bullet lines: render them as real lists.
   const bl = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => /^[-•]\s/.test(x) ? '<li>' + esc(x.replace(/^[-•]\s+/, '')) + '</li>' : '<p>' + esc(x) + '</p>').join('').replace(/(<li>.*?<\/li>)+/g, (m) => '<ul class="ovl">' + m + '</ul>');
   const BO = (label, v) => v ? '<div class="box"><h4>' + label + '</h4>' + bl(v) + '</div>' : '';
@@ -728,6 +734,9 @@ async function renderProfile(name) {
   const st = pstats[name];
   const src = (u, label) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || (u.replace(/^https:\/\/(www\.)?/, '').split('/')[0])) + '</a>' : '';
   const S = (h, v, sub) => v ? '<div class="stat"><h4>' + h + '</h4><div class="v">' + esc(v) + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>' : '';
+  // "32M+ registered (2026-09)" → big "32M+", small "registered · 2026-09"
+  const VS = (h, raw) => { const m = String(raw || '').match(/^\s*([>~]?[$€]?[\d.,]+(?:\s*(?:[KMB](?![a-z])|million|billion))?\+?)\s*(.*)$/i);
+    return m ? S(h, m[1].replace(/\s*million/i, 'M').replace(/\s*billion/i, 'B').replace(/\s+/g, ''), esc(m[2].replace(/\s*\(([^)]*)\)/g, ' · $1').replace(/^\s*·\s*/, '').trim())) : S(h, raw || '', ''); };
   let sig = {}; try { sig = JSON.parse(st?.signals || '{}'); } catch (e) { sig = {}; }
   const SIGL = { buzz: 'X/LinkedIn/VC buzz', social: 'Followers', x: 'X followers', vc: 'Fresh funding', traction: 'Traction', revenue: 'Revenue', traffic: 'Web traffic', hn: 'Hacker News', paid: 'Ad push', organic: 'UGC + partner posts' };
   const sigHtml = Object.keys(SIGL).filter((k) => sig[k] != null).map((k) => '<span>' + SIGL[k] + '</span><span class="bg"><i style="width:' + Math.round(sig[k] * 100) + '%"></i></span><span>' + Math.round(sig[k] * 100) + '</span>').join('');
@@ -736,19 +745,16 @@ async function renderProfile(name) {
   const bcCreators = [...BC.reduce((m, r) => m.set(r.creator, (m.get(r.creator) || []).concat(r)), new Map())].sort((a, b) => b[1].length - a[1].length);
   const statsHtml = !st && !subs.length && !BC.length && !PA ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '')) + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
     (st ? (st.one_liner ? '<div class="pos" style="margin:4px 0 2px">' + esc(st.one_liner) + (st.parent_company ? ' · part of ' + esc(st.parent_company) : '') + '</div>' : '') +
+      '<div class="tract">' +
+      '<div class="stat"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
       '<div class="stats">' +
-      '<div class="stat wide"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
       S('Revenue', st.revenue_usd ? money(st.revenue_usd) : '', [esc(st.revenue_metric || ''), esc(st.revenue_as_of || ''), src(st.revenue_source)].filter(Boolean).join(' · ')) +
       S('Valuation', st.valuation_usd ? money(st.valuation_usd) : '', esc(st.valuation_as_of || '')) +
       S('Raised', st.funding_usd ? money(st.funding_usd) : '', [esc(st.last_round || ''), esc(st.last_round_date || ''), st.lead_investors ? 'led by ' + esc(st.lead_investors) : ''].filter(Boolean).join(' · ')) +
       S('Web traffic', st.monthly_visits ? num(st.monthly_visits) + '/mo' : st.tranco_rank ? 'Top ' + num(st.tranco_rank) : '', [st.monthly_visits ? src(st.visits_source) : '', st.tranco_rank ? 'Tranco rank #' + esc(Number(st.tranco_rank).toLocaleString()) : '', st.website ? src('https://' + String(st.website).replace(/^https?:\/\//, ''), st.website) : ''].filter(Boolean).join(' · ')) +
-      S('X followers', st.x_followers ? num(st.x_followers) : '', st.x_handle ? src('https://x.com/' + encodeURIComponent(st.x_handle), '@' + st.x_handle) : '') +
       S('IG followers', st.ig_followers ? num(st.ig_followers) : '', st.ig_handle ? src('https://www.instagram.com/' + encodeURIComponent(String(st.ig_handle).replace(/^@/, '')) + '/', st.ig_handle) + (st.partnership_posts ? ' · ' + esc(st.partnership_posts) + ' paid-partnership posts (6 mo)' : '') : '') +
-      S('LinkedIn followers', st.linkedin_followers ? num(st.linkedin_followers) : '', st.linkedin ? src(st.linkedin, 'LinkedIn page') : '') +
-      S('Users', st.users || '', '') + S('Downloads', st.downloads || '', '') +
-      S('HN mentions (12m)', st.hn_mentions ? String(st.hn_mentions) : '', '') +
-      S('Team', st.employees ? st.employees : '', [st.founded ? 'founded ' + esc(st.founded) : '', esc(st.hq || ''), st.linkedin ? src(st.linkedin, 'LinkedIn') : ''].filter(Boolean).join(' · ')) +
-      '</div>' + (st.buzz_note ? '<div class="cols">' + B('Why people talk about it' + (st.buzz_level ? ' · buzz ' + st.buzz_level + '/5' : ''), st.buzz_note) + (st.investors ? B('Notable investors', st.investors) : '') + '</div>' : '') +
+      VS('Users', st.users) + VS('Downloads', st.downloads) +
+      '</div></div>' + (st.buzz_note ? '<div class="cols">' + B('Why people talk about it' + (st.buzz_level ? ' · buzz ' + st.buzz_level + '/5' : ''), st.buzz_note) + (st.investors ? B('Notable investors', st.investors) : '') + '</div>' : '') +
       (st.sources ? '<div class="srcs">Sources: ' + String(st.sources).split(/\s+/).filter(safeUrl).map((u) => src(u)).join('') + '</div>' : '') : '') +
     (subs.length ? '<div class="box" style="margin-top:12px"><h4>Other ad pages in their library</h4><div>' + subs.map((r) => esc(r.advertiser) + ' (' + esc(r.role) + (r.sub_brand ? ': ' + esc(r.sub_brand) : '') + ', ' + esc(r.ads) + ' ads)').join('\n') + '</div></div>' : '') +
     (BC.length ? '<div class="box" style="margin-top:12px" id="s-bc"><h4>Paid-partnership posts (Meta branded content) · ' + BC.length + ' posts by ' + bcCreators.length + ' creators</h4><div class="bclist">' +
@@ -771,9 +777,9 @@ async function renderProfile(name) {
     (m ? '<span class="x"' + (m < 1.5 ? ' style="color:var(--mute);font-weight:400"' : '') + '>' + m.toFixed(1) + '×</span>' : '') + '</button>').join('');
   $('prof').innerHTML = '<div class="pwrap"><nav class="toc" id="toc" aria-label="On this page">' + toc + '</nav><div class="pmain"><a href="#playbooks" class="link">← All playbooks</a>' +
     '<h1>' + esc(name) + '</h1><div class="pos">' + esc(p.positioning || '') + '</div>' +
-    '<div class="chips">' + C('ads tracked', (adCount.count ?? 0).toLocaleString()) + C('tagged top ads', A.length) + (A[0] ? C('top ad est. impressions', num(A[0].est_impressions)) : '') +
-      C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
-    '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
+    '<div class="kpis">' + KP('Ads tracked', (adCount.count ?? 0).toLocaleString()) + KP('UGC videos', uTotal.toLocaleString()) +
+      KP('UGC accounts', num(PA && PA.accounts != null ? PA.accounts : new Set(U.map((r) => r.account)).size)) + (U.length ? KP('UGC views', num(views)) : '') + '</div>' +
+    '<div class="pact"><button class="btn ghost" id="seeAds">Browse all ads →</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">Browse all UGC →</button>' : '') + '</div>' +
     statsHtml +
     '<div class="cols ov4" id="s-overview">' + (OV ? BO('Value prop', OV.value_prop) + BO('UGC templates', OV.ugc) + BO('Ad templates', OV.ads) + BO('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml +
     (T.length ? tplHead +
