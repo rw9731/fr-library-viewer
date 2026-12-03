@@ -873,7 +873,7 @@ async function loadExtTrends() {
   $('extList').innerHTML = rows.length ? rows.map((t) => '<div class="xt"><div class="xh"><b>' + esc(t.term) + '</b>' + (t.stage ? '<span class="k ' + esc(t.stage) + '">' + esc(t.stage) + '</span>' : '') + (t.kind ? '<span class="k">' + esc(t.kind) + '</span>' : '') + '</div>' +
     '<div class="m">' + [t.change, safeUrl(t.url) ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(src[t.source] || t.source) + '</a>' : esc(src[t.source] || t.source), 'seen ' + md(t.seen_date)].filter(Boolean).map((x) => x.startsWith('<a') ? x : esc(x)).join(' · ') + '</div>' +
     (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') +
-    '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' + (t.library_products ? ' ·' : '') + String(t.library_products || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => ' <button data-prod="' + esc(x) + '">' + esc(x) + '</button>').join('') : 'Library: none yet, open to ride') + '</div></div>').join('')
+    '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' + (t.library_products ? ' ·' : '') + String(t.library_products || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => ' <button data-prod="' + esc(x) + '">' + esc(x) + '</button>').join('') : 'Library: none yet, open to ride') + '</div></div>').join('')
     : '<p class="count" style="padding:0">Nothing yet. Grokbot adds new ones every morning.</p>';
 }
 $('extList').addEventListener('click', (e) => { const b = e.target.closest('button[data-prod]'); if (!b) return; $('q').value = ''; $('product').value = b.dataset.prod; location.hash = '#videos'; loadVideos(true); });
