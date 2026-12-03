@@ -308,6 +308,9 @@ const FORMATS = ['hook to demo','wall of text','slideshow/faceless','talking hea
 const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,hook,cover_url,eng_rate';
 const MIN_MEDIAN = 1000; // outlier multiples off an account median below this are noise (e.g. 37,066,667x)
 const outlier = (r) => (r.hit_multiple && (r.account_median_views || 0) >= MIN_MEDIAN) ? +r.hit_multiple : null;
+// Hooks copied from the caption (no on-screen text read yet) are not real hooks: drop the marker on cards, hide them in the drawer.
+const capHook = (r) => r.hook_source === 'caption' || /\(from caption\)\s*$/i.test(r.hook || '');
+const cleanHook = (h) => String(h || '').replace(/\s*\(from caption\)\s*$/i, '');
 const fmtER = (x) => (x * 100).toFixed(x >= 0.1 ? 0 : 1) + '%';
 const fmtX = (x) => x >= 1000 ? '999+×' : Math.round(x) + '×';
 const $ = (id) => document.getElementById(id);
@@ -417,7 +420,7 @@ function cardHtml(r, note) {
     '<span class="badge">' + esc(num(r.views)) + ($('sort').value === 'eng_rate' && r.eng_rate != null ? ' · ' + esc(fmtER(r.eng_rate)) + ' ER' : '') + '</span></div>' +
     '<div class="meta"><div class="p">' + esc(r.product || 'No product') + '</div>' +
     '<div class="a">@' + esc(r.account) + ' · ' + esc(day(r.posted_at)) + '</div>' +
-    '<div class="h">' + esc(r.hook || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
+    '<div class="h">' + esc(cleanHook(r.hook)) + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
 }
 function bindCards(root) {
   root.querySelectorAll('img').forEach((img) => img.addEventListener('error', function onErr() {
@@ -810,7 +813,7 @@ async function openVideo(p, v) {
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
     S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
-    F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key)) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
+    (capHook(r) ? '' : F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key))) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
     F('Hashtags', r.hashtags) + F('Music', r.music);
   $('x').addEventListener('click', closeDrawer);
