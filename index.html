@@ -103,6 +103,12 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .row select,.row input{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:14px}
 .row select{-webkit-appearance:none;appearance:none;padding-right:32px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238a8a90' stroke-width='1.6'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center}
 .note{font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:4px;margin-top:4px}
+.why{margin:8px 0 4px;padding:8px 10px;border-left:3px solid light-dark(#257de0,#338ced);background:var(--chip);border-radius:0 8px 8px 0;font-size:14px;line-height:1.45}
+.why b{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:2px}
+.k.sge{background:light-dark(#257de0,#338ced);color:#fff}
+.sgel{font-size:13px;line-height:1.5;margin:4px 0 0}.sgel a{color:inherit}
+.xt{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:8px}.xt th,.xt td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}.xt td.n,.xt th.n{text-align:right;font-variant-numeric:tabular-nums}
+.lens details{margin:0 0 12px}.lens .m{font-size:13px;color:var(--mute)}.lens summary{cursor:pointer;font-weight:600}
 .meta .sk1{font-size:12px;font-weight:600;color:var(--hot);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sec{padding:14px max(3vw,14px) 0}
 .sec summary{font-size:15px}
@@ -229,9 +235,13 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <select id="vEdit"><option value="">All edit styles</option></select>
     <select id="vAction"><option value="">All on-screen actions</option></select>
     <select id="vBusy"><option value="">Any</option></select>
+    <select id="vCta"><option value="">Any CTA</option></select>
+    <select id="vReveal"><option value="">Any product reveal</option></select>
+    <select id="vAcct"><option value="">Any account type</option></select>
+    <select id="vCover"><option value="">Any cover</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
     <select id="since"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
-    <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option><option value="eng_rate">Top engagement</option></select>
+    <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option><option value="eng_rate">Top engagement</option><option value="share_rate">Top share rate</option><option value="save_rate">Top save rate</option><option value="comment_rate">Top comment rate</option></select>
   </div>
   <div class="filters hidden" id="adFilterBar">
     <input id="aq" type="search" placeholder="Search ad copy, hooks, advertisers">
@@ -280,11 +290,16 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <select id="tSort"><option value="last_seen">Most recent</option><option value="first_seen">Newest first seen</option><option value="products_recent">Most brands</option></select></div>
   <div class="count" id="tcount" style="padding:0 0 10px"></div>
   <div id="trendList"></div>
+  <div class="lens">
+    <div class="sechd2" style="margin-top:34px"><h2>Sounds and account matrix</h2><span>Two angles Social Growth Engineers reads hits with, computed from our own UGC library.</span></div>
+    <details id="sndBox"><summary>Sounds reused across apps</summary><div class="m" style="margin-top:6px">Non-original sounds used by 2+ apps in our library. Rising = more uses in the last 14 days than the 14 before.</div><div style="overflow-x:auto"><table class="xt" id="sndT"></table></div></details>
+    <details id="accBox"><summary>Account matrix by app</summary><div class="m" style="margin-top:6px">How many accounts carry each app, how many are app-dedicated (4+ videos for that one app), and whether reach depends on one account. Click an app to see its videos.</div><div style="overflow-x:auto"><table class="xt" id="accT"></table></div></details>
+  </div>
 </main>
 <main id="vHooks" class="trends hidden">
   <div class="row"><select id="hLayer"><option value="hook">Hook formulas</option><option value="trend">Trends / memes</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
     <select id="hFam"><option value="">All families</option></select>
-    <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option></select></div>
+    <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select></div>
   <div class="count" id="hcount" style="padding:0 0 10px"></div>
   <div id="hookList"></div>
 </main>
@@ -305,7 +320,11 @@ const SB_URL = 'https://mjgsarlvstmutxkxlmix.supabase.co';
 const SB_KEY = 'sb_publishable_NteJUberxd_e9zYHR8wAow_nTM2wYHr';
 const PAGE = 60;
 const FORMATS = ['hook to demo','wall of text','slideshow/faceless','talking head/ storytelling','Green screen','ai ugc','others'];
-const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,hook,cover_url,eng_rate';
+const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,hook,cover_url,eng_rate,share_rate,save_rate,comment_rate';
+const RATE = { share_rate: 'shares', save_rate: 'saves', comment_rate: 'comments' }, RATE_MIN_VIEWS = 10000;
+const fmtRate = (x) => x == null ? '–' : (x * 100 >= 10 ? (x * 100).toFixed(0) : (x * 100).toFixed(x * 100 >= 1 ? 1 : 2)) + '%';
+const REVEAL = { hook: 'Product in the hook', early: 'Product early (first third)', middle: 'Product mid-video', late: 'Delayed reveal (last third)', never: 'Product never named' };
+const CTA_L = { 'none': 'No CTA', 'soft mention': 'Soft mention only', 'comment bait': 'Comment bait', 'follow part2': 'Follow for part 2', 'link in bio': 'Link in bio / search it', 'hard download': 'Hard download ask' };
 const MIN_MEDIAN = 1000; // outlier multiples off an account median below this are noise (e.g. 37,066,667x)
 const outlier = (r) => (r.hit_multiple && (r.account_median_views || 0) >= MIN_MEDIAN) ? +r.hit_multiple : null;
 // Hooks copied from the caption (no on-screen text read yet) are not real hooks: drop the marker on cards, hide them in the drawer.
@@ -326,7 +345,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', aObj:'Objection', hLayer:'Layer', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vCover:'Cover', aObj:'Objection', hLayer:'Layer', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -401,12 +420,13 @@ function buildQuery(cols, withCount) {
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const ht = $('hookTpl').value; if (ht) qy = qy.eq('hook_template_key', ht);
-  [['vTrend', 'trend_key'], ['vFmt', 'format_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style'], ['vAction', 'action'], ['vBusy', 'hands_busy']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
+  [['vTrend', 'trend_key'], ['vFmt', 'format_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style'], ['vAction', 'action'], ['vBusy', 'hands_busy'], ['vCta', 'cta_type'], ['vReveal', 'product_reveal'], ['vAcct', 'account_type'], ['vCover', 'cover_product']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
   if (vVar) qy = qy.eq('variant_group', vVar);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
   const s = +$('since').value; if (s) qy = qy.gte('posted_at', new Date(Date.now() - s * 864e5).toISOString());
   if ($('sort').value === 'hit_multiple') qy = qy.gte('account_median_views', MIN_MEDIAN);
   if ($('sort').value === 'eng_rate') qy = qy.not('eng_rate', 'is', null);
+  if (RATE[$('sort').value]) qy = qy.not($('sort').value, 'is', null).gte('views', RATE_MIN_VIEWS);
   return qy.order($('sort').value, { ascending: false, nullsFirst: false });
 }
 
@@ -417,7 +437,7 @@ function cardHtml(r, note) {
     '<div class="nocover' + (cover ? ' hidden' : '') + '"><b>' + esc((r.product || r.account || '·').trim().charAt(0).toUpperCase()) + '</b><span>' + (unavailable.has(r.platform + '|' + r.video_id) ? 'Deleted on TikTok' : (cover ? 'Cover unavailable' : 'No cover yet')) + '</span></div>' +
     '<span class="plat">' + (r.platform === 'instagram' ? 'IG' : 'TT') + '</span>' +
     (outlier(r) >= 3 ? '<span class="hit">' + esc(fmtX(outlier(r))) + '</span>' : '') +
-    '<span class="badge">' + esc(num(r.views)) + ($('sort').value === 'eng_rate' && r.eng_rate != null ? ' · ' + esc(fmtER(r.eng_rate)) + ' ER' : '') + '</span></div>' +
+    '<span class="badge">' + esc(num(r.views)) + ($('sort').value === 'eng_rate' && r.eng_rate != null ? ' · ' + esc(fmtER(r.eng_rate)) + ' ER' : '') + (RATE[$('sort').value] && r[$('sort').value] != null ? ' · ' + esc(fmtRate(r[$('sort').value])) + ' ' + RATE[$('sort').value] : '') + '</span></div>' +
     '<div class="meta"><div class="p">' + esc(r.product || 'No product') + '</div>' +
     '<div class="a">@' + esc(r.account) + ' · ' + esc(day(r.posted_at)) + '</div>' +
     '<div class="h">' + esc(cleanHook(r.hook)) + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
@@ -454,7 +474,7 @@ async function loadVideos(reset) {
   $('more').classList.toggle('hidden', data.length < PAGE || (total != null && offset >= total));
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
-['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy','vCta','vReveal','vAcct','vCover'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
 io.observe($('more'));
@@ -811,7 +831,8 @@ async function openVideo(p, v) {
     '<h2>' + esc(r.product || 'No product') + '</h2>' +
     '<div style="color:var(--mute)">' + (acct ? '<a href="' + esc(acct) + '" target="_blank" rel="noopener" style="color:inherit">@' + esc(r.account) + '</a>' : '@' + esc(r.account)) +
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
-    '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
+    '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') +
+    (r.share_rate != null ? S('Share rate', fmtRate(r.share_rate)) : '') + (r.save_rate != null ? S('Save rate', fmtRate(r.save_rate)) : '') + (r.comment_rate != null ? S('Comment rate', fmtRate(r.comment_rate)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
     S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
     (capHook(r) ? '' : F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key))) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral_en || r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
@@ -822,7 +843,8 @@ async function openVideo(p, v) {
 }
 function layerFields(r) {
   return F('Trend / meme', tplName(r.trend_key)) + F('Production format', tplName(r.format_key)) + F('Story arc', tplName(r.story_key)) + F('Creator persona', r.persona) + F('Edit style', r.edit_style) +
-    F('On-screen action', [r.action, r.prop].filter(Boolean).join(' · ')) + F('Hands busy while talking', r.hands_busy === 'yes' ? 'Yes' : '') + F('Setting', r.setting && r.setting !== 'other' ? r.setting.replace(/_/g, ' ') : '');
+    F('On-screen action', [r.action, r.prop].filter(Boolean).join(' · ')) + F('Hands busy while talking', r.hands_busy === 'yes' ? 'Yes' : '') + F('Setting', r.setting && r.setting !== 'other' ? r.setting.replace(/_/g, ' ') : '') +
+    F('CTA type', CTA_L[r.cta_type] || r.cta_type) + F('Product reveal', REVEAL[r.product_reveal] || r.product_reveal) + F('Account type', r.account_type) + F('Cover shows the product', r.cover_product === 'yes' ? 'Yes' : r.cover_product === 'no' ? 'No' : '');
 }
 function varRow(r, kind) {
   if (!r.variant_group || !(+r.variant_size > 1)) return '';
@@ -863,6 +885,29 @@ async function loadTrends() {
 }
 ['tStatus','tKind','tSort'].forEach((id) => $(id).addEventListener('change', loadTrends));
 
+// ---- Account matrix (view public.product_accounts) and cross-app sounds (view public.sound_trends) ----
+$('accBox').addEventListener('toggle', async () => {
+  if (!$('accBox').open || $('accT').dataset.done) return;
+  $('accT').innerHTML = '<tr><td>Loading…</td></tr>';
+  const { data, error } = await sb.from('product_accounts').select('*').order('accounts', { ascending: false }).limit(150);
+  if (error) { $('accT').innerHTML = '<tr><td>Could not load: ' + esc(error.message) + '</td></tr>'; return; }
+  $('accT').dataset.done = '1';
+  $('accT').innerHTML = '<tr><th>App</th><th class="n">Accounts</th><th class="n">App-dedicated</th><th class="n">Brand</th><th class="n">Videos</th><th class="n">Videos / account</th><th class="n">Median views / account</th><th class="n">Top account share of views</th><th class="n">Active 30d</th></tr>' +
+    data.map((r) => '<tr><td><button class="link" data-accp="' + esc(r.product) + '">' + esc(r.product) + '</button></td><td class="n">' + num(r.accounts) + '</td><td class="n">' + num(r.dedicated_accounts) + '</td><td class="n">' + num(r.brand_accounts) + '</td><td class="n">' + num(r.videos) +
+      '</td><td class="n">' + esc(r.videos_per_account) + '</td><td class="n">' + num(r.median_views_per_account) + '</td><td class="n">' + (r.top_account_share != null ? Math.round(r.top_account_share * 100) + '%' : '–') + '</td><td class="n">' + num(r.active_accounts_30d) + '</td></tr>').join('');
+  $('accT').querySelectorAll('[data-accp]').forEach((b) => b.addEventListener('click', () => { $('product').value = b.dataset.accp; location.hash = '#videos'; loadVideos(true); }));
+});
+$('sndBox').addEventListener('toggle', async () => {
+  if (!$('sndBox').open || $('sndT').dataset.done) return;
+  $('sndT').innerHTML = '<tr><td>Loading…</td></tr>';
+  const { data, error } = await sb.from('sound_trends').select('*').order('products', { ascending: false }).order('videos', { ascending: false }).limit(120);
+  if (error) { $('sndT').innerHTML = '<tr><td>Could not load: ' + esc(error.message) + '</td></tr>'; return; }
+  $('sndT').dataset.done = '1';
+  $('sndT').innerHTML = '<tr><th>Sound</th><th class="n">Apps</th><th class="n">Videos</th><th class="n">Median views</th><th class="n">Best</th><th>Last used</th><th>Status</th><th>Used by</th></tr>' +
+    data.map((r) => '<tr><td>' + esc(r.sound) + '</td><td class="n">' + num(r.products) + '</td><td class="n">' + num(r.videos) + '</td><td class="n">' + num(r.median_views) + '</td><td class="n">' + num(r.max_views) +
+      '</td><td>' + esc(r.last_posted || '') + '</td><td>' + esc(r.status) + '</td><td style="color:var(--mute)">' + esc((r.product_list || '').slice(0, 140)) + '</td></tr>').join('');
+});
+
 // ---- External trends (memes / formats / sounds found by Grokbot daily; table public.trends_external) ----
 async function loadExtTrends() {
   $('extList').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
@@ -890,6 +935,12 @@ const LAYERS = {
   story: { v: 'vStory', a: 'aStory', what: 'story arcs: the narrative the video runs from hook to product (caught via the app, anxiety then product, result first then how…).' },
 };
 const layerOf = (t) => t.layer || ({ tr_: 'trend', fm_: 'format', st_: 'story' }[(t.key || '').slice(0, 3)]) || 'hook';
+function sgeRefs(s) {
+  return String(s || '').split(' || ').filter(Boolean).map((x) => {
+    const m = x.match(/^(.*) \(([0-9-]*)\) (https?:\/\/\S+)$/); if (!m) return '<div>' + esc(x) + '</div>';
+    const u = safeUrl(m[3]); return '<div>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(m[1]) + '</a>' : esc(m[1])) + ' <span style="color:var(--mute)">' + esc(m[2]) + '</span></div>';
+  }).join('');
+}
 const tplName = (k) => !k ? '' : HT.get(k) ? HT.get(k).name : k.replace(/^(tr|fm|st)_/, '').replace(/_/g, ' ');
 function tplLabel(t, k) { if (!t && !k) return ''; const n = k && HT.get(k) ? HT.get(k).name : ''; return (n ? n + ': ' : '') + (t || ''); }
 function loadHT() {
@@ -898,6 +949,11 @@ function loadHT() {
     const opts = (src, f) => (data || []).filter((r) => r.src === src && r.field === f).map((r) => '<option value="' + esc(r.value) + '">' + esc(r.value) + ' (' + num(r.n) + ')</option>').join('');
     if ((data || []).some((r) => r.field === 'hands_busy')) $('vBusy').insertAdjacentHTML('beforeend', '<option value="yes">Hands busy while talking</option><option value="no">Not hands busy</option>');
     [['vPersona', 'ugc', 'persona'], ['vEdit', 'ugc', 'edit_style'], ['vAction', 'ugc', 'action'], ['aPersona', 'ads', 'persona'], ['aEdit', 'ads', 'edit_style'], ['aObj', 'ads', 'objection']].forEach(([id, src, f]) => $(id).insertAdjacentHTML('beforeend', opts(src, f)));
+    const lab = (f, L) => (data || []).filter((r) => r.src === 'ugc' && r.field === f).map((r) => '<option value="' + esc(r.value) + '">' + esc(L[r.value] || r.value) + ' (' + num(r.n) + ')</option>').join('');
+    $('vCta').insertAdjacentHTML('beforeend', lab('cta_type', CTA_L));
+    $('vReveal').insertAdjacentHTML('beforeend', lab('product_reveal', REVEAL));
+    $('vAcct').insertAdjacentHTML('beforeend', lab('account_type', { 'brand': 'Brand account', 'app-dedicated UGC': 'App-dedicated UGC account (4+ videos, one app)', 'multi-brand creator': 'Multi-brand creator', 'one-off creator': 'One-off creator' }));
+    $('vCover').insertAdjacentHTML('beforeend', lab('cover_product', { yes: 'Cover shows the product / app', no: 'Cover hides the product' }));
   });
   htLoaded = Promise.all([values, sb.from('hook_templates').select('*').then(({ data }) => {
     (data || []).forEach((t) => HT.set(t.key, t));
@@ -923,10 +979,14 @@ async function loadHooks() {
   $('hFam').closest('.pill')?.classList.toggle('hidden', layer !== 'hook');
   const list = [...HT.values()].filter((t) => layerOf(t) === layer && (!fam || t.family === fam)).sort((a, b) => (b[key] || 0) - (a[key] || 0) || (b.ugc_views || 0) - (a.ugc_views || 0));
   const ex = (s) => (s || '').split(' | ').filter(Boolean).map((e) => '<div>' + esc(e) + '</div>').join('');
-  $('hookList').innerHTML = list.map((t) => '<div class="tr"><h3>' + esc(t.name) + ' <span class="k">' + esc(layer === 'hook' ? (t.family || '').replace(/_/g, ' ') : layer) + '</span></h3>' +
-    '<div class="fx">' + esc(layer === 'hook' ? t.formula : (t.signals || t.formula)) + '</div><div class="m">' + esc(t.definition) + '<br>' + (t.brands || 0) + ' brands (' + (t.organic_brands || 0) + ' organic, ' + (t.paid_brands || 0) + ' paid) · ' +
+  $('hookList').innerHTML = list.map((t) => '<div class="tr"><h3>' + esc(t.name) + ' <span class="k">' + esc(layer === 'hook' ? (t.family || '').replace(/_/g, ' ') : layer) + '</span>' +
+    (t.source === 'sge' ? ' <span class="k sge">from SGE</span>' : '') + (t.source === 'sge' && !(t.brands > 0) ? ' <span class="k">not in our library yet</span>' : '') + '</h3>' +
+    '<div class="fx">' + esc(layer === 'hook' ? t.formula : (t.signals || t.formula)) + '</div>' +
+    (t.mechanic ? '<div class="why"><b>Why it works</b>' + esc(t.mechanic) + (t.lesson ? '<br><span style="color:var(--mute)">When to use: ' + esc(t.lesson) + '</span>' : '') + '</div>' : '') +
+    '<div class="m">' + esc(t.definition) + '<br>' + (t.brands || 0) + ' brands (' + (t.organic_brands || 0) + ' organic, ' + (t.paid_brands || 0) + ' paid) · ' +
     num(t.ugc_videos || 0) + ' videos · ' + num(t.ugc_views || 0) + ' views · ' + num(t.ads || 0) + ' ads · ' + num(t.ad_est_impressions || 0) + ' est. ad impressions</div>' +
     (t.top_organic ? '<div class="eg"><b>Top organic</b>' + ex(t.top_organic) + '</div>' : '') + (t.top_paid ? '<div class="eg"><b>Top paid</b>' + ex(t.top_paid) + '</div>' : '') +
+    (t.sge_refs ? '<details class="eg"><summary><b>SGE breakdowns (' + (t.sge_n || 0) + ')</b></summary><div class="sgel">' + sgeRefs(t.sge_refs) + '</div></details>' : '') +
     '<div class="acts">' + (t.ugc_videos ? '<button class="btn ghost" data-hv="' + esc(t.key) + '">Organic videos →</button>' : '') + (t.ads ? '<button class="btn ghost" data-ha="' + esc(t.key) + '">Ads →</button>' : '') + '</div></div>').join('');
   $('hcount').textContent = list.length + ' ' + LAYERS[layer].what;
   $('hookList').querySelectorAll('[data-hv]').forEach((b) => b.addEventListener('click', () => goTpl(layer, b.dataset.hv, 'videos')));
