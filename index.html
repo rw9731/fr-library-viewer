@@ -180,7 +180,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .kpis{display:flex;flex-wrap:wrap;gap:8px 0;margin:16px 0 14px}.kpi{display:flex;flex-direction:column;padding:0 24px;border-left:1px solid var(--line)}.kpi:first-child{padding-left:0;border-left:0}
 .kpi b{font-size:22px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.kpi span{font-size:11px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
 .pact{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.pact .btn{height:36px;padding:0 14px;font-size:14px}
-.tract{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:10px;margin:10px 0;align-items:start}.tract .stats{margin:0;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.tract{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:10px;margin:10px 0;align-items:start}.tract .stats{margin:0;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.tract.noheat{grid-template-columns:1fr}
 @media(max-width:760px){.tract{grid-template-columns:1fr}.kpi{padding:0 14px}}
 .sig{display:grid;grid-template-columns:132px 1fr 30px;gap:4px 8px;align-items:center;font-size:12px;color:var(--mute);margin-top:6px}.sig i{display:block;height:6px;border-radius:3px;background:var(--hot)}.sig .bg{background:var(--chip);border-radius:3px}
 .srcs{font-size:12px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}.srcs a{color:inherit;margin-right:10px}
@@ -756,10 +756,10 @@ async function renderProfile(name) {
   const subs = (bpg.data || []).filter((r) => r.role !== 'excluded' && r.role !== 'main');
   const BC = bc.data || [];
   const bcCreators = [...BC.reduce((m, r) => m.set(r.creator, (m.get(r.creator) || []).concat(r)), new Map())].sort((a, b) => b[1].length - a[1].length);
-  const statsHtml = !st && !subs.length && !BC.length ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '')) + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
+  const statsHtml = !st && !subs.length && !BC.length ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (st.heat_rank == null ? '' : isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '') + ' · ') + (st.updated ? 'researched ' + esc(st.updated) + '; check sources' : 'revenue researched 2026-12-04; check sources') : '') + '</span></div>' +
     (st ? (st.one_liner ? '<div class="pos" style="margin:4px 0 2px">' + esc(st.one_liner) + (st.parent_company ? ' · part of ' + esc(st.parent_company) : '') + '</div>' : '') +
-      '<div class="tract">' +
-      '<div class="stat"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
+      '<div class="tract' + (st.heat_score == null ? ' noheat' : '') + '">' +
+      (st.heat_score == null ? '' : '<div class="stat"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>') +
       '<div class="stats">' +
       S('Revenue', st.revenue_usd ? money(st.revenue_usd) : '', [esc(st.revenue_metric || ''), esc(st.revenue_as_of || ''), st.revenue_confidence ? esc(st.revenue_confidence) : '', src(st.revenue_source)].filter(Boolean).join(' · ') +
         (st.revenue_prior_usd && st.revenue_usd ? '<br>from ' + esc(money(st.revenue_prior_usd)) + ' (' + esc(st.revenue_prior_as_of || '') + ') · ' + (st.revenue_usd / st.revenue_prior_usd).toFixed(1) + '×' : '')) +
