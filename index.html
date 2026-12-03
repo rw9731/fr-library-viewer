@@ -133,6 +133,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
 .chip{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mute)}.chip b{font-size:16px;color:var(--ink);margin-right:5px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}
+.ovl{margin:0;padding-left:17px;font-size:14px;line-height:1.45}.ovl li{margin:3px 0}.box p{margin:0 0 4px;font-size:14px}
 .cols.ov4{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .box h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -723,6 +724,9 @@ async function renderProfile(name) {
     ug[k].slice(0, 6).map((r) => cardHtml(r)).join('') + '</div></div>').join('') : '<p style="color:var(--mute)">No organic UGC for ' + esc(name) + ' in the library yet.</p>';
   const views = U.reduce((t, r) => t + (r.views || 0), 0), boosted = U.filter((r) => truthy(r.is_ad)).length;
   const C = (label, v) => '<span class="chip"><b>' + esc(v) + '</b>' + label + '</span>';
+  // Overview fields are written as "- " bullet lines: render them as real lists.
+  const bl = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => /^[-•]\s/.test(x) ? '<li>' + esc(x.replace(/^[-•]\s+/, '')) + '</li>' : '<p>' + esc(x) + '</p>').join('').replace(/(<li>.*?<\/li>)+/g, (m) => '<ul class="ovl">' + m + '</ul>');
+  const BO = (label, v) => v ? '<div class="box"><h4>' + label + '</h4>' + bl(v) + '</div>' : '';
   const B = (label, v, hot) => v ? '<div class="box' + (hot ? ' hot' : '') + '"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
   const topSk = order.find((k) => tail(k) === 0), topFmt = uorder[0];
   const bridgeAuto = (U.length && A.length) ? 'Organic: ' + uTotal.toLocaleString() + ' creator videos, led by "' + topFmt + '" (' + ug[topFmt].length + ').\nPaid: ' + (adCount.count ?? A.length).toLocaleString() + ' ads, led by "' + (topSk || order[0]) + '" (' + groups[topSk || order[0]].length + '/' + A.length + ' of top ads).' + (boosted ? '\n' + boosted + ' of the organic videos are flagged as running as ads.' : '') : '';
@@ -776,7 +780,7 @@ async function renderProfile(name) {
       C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
     '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
     statsHtml +
-    '<div class="cols ov4" id="s-overview">' + (OV ? B('Value prop', OV.value_prop) + B('UGC templates', OV.ugc) + B('Ad templates', OV.ads) + B('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml +
+    '<div class="cols ov4" id="s-overview">' + (OV ? BO('Value prop', OV.value_prop) + BO('UGC templates', OV.ugc) + BO('Ad templates', OV.ads) + BO('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml +
     (T.length ? tplHead +
       tplCards : '') +
     (T.length ? '<details class="more2" id="s-ads"><summary>All top ads by skeleton (' + A.length + ')</summary>' : '<div class="sechead" id="s-ads"><h2>Paid templates</h2><span>their top ads grouped by skeleton · click a card to play</span></div>') +
