@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -82,39 +82,39 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 <body>
 <div id="login" class="center hidden">
   <h1>FR Library</h1>
-  <p>团队内部看片库。用白名单里的邮箱登录，我们会发一封带登录链接的邮件。</p>
-  <form id="loginForm"><input id="email" type="email" placeholder="you@frcreations.co" required autocomplete="email"><button class="btn full" type="submit">发送登录链接</button></form>
+  <p>FR's internal UGC library. Sign in with an allowlisted email and we'll send you a login link.</p>
+  <form id="loginForm"><input id="email" type="email" placeholder="you@frcreations.co" required autocomplete="email"><button class="btn full" type="submit">Send login link</button></form>
   <div id="loginMsg" class="msg"></div>
 </div>
-<div id="denied" class="center hidden"><h1>没有权限</h1><p id="deniedMsg"></p><button class="btn ghost" id="out2">换个邮箱</button></div>
+<div id="denied" class="center hidden"><h1>No access</h1><p id="deniedMsg"></p><button class="btn ghost" id="out2">Use another email</button></div>
 
 <div id="app" class="hidden">
 <header>
   <div class="top">
     <div class="brand">FR Library</div>
-    <nav class="tabs"><a href="#videos" id="tVideos">视频</a><a href="#boards" id="tBoards">收藏板</a></nav>
-    <div class="who"><span id="me"></span><button class="link" id="out">退出</button></div>
+    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#boards" id="tBoards">Boards</a></nav>
+    <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
-    <input id="q" type="search" placeholder="搜 hook / 文案 / 脚本 / 账号">
-    <input id="product" list="productList" placeholder="产品（全部）"><datalist id="productList"></datalist>
-    <select id="platform"><option value="">全部平台</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
-    <select id="format"><option value="">全部形式</option></select>
-    <select id="minViews"><option value="0">播放不限</option><option value="100000">10万+</option><option value="500000">50万+</option><option value="1000000">100万+</option><option value="5000000">500万+</option></select>
-    <select id="since"><option value="">全部时间</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="365">近一年</option></select>
-    <select id="sort"><option value="views">按播放</option><option value="posted_at">按最新</option><option value="hit_multiple">按爆款倍数</option></select>
+    <input id="q" type="search" placeholder="Search hook, caption, script, account">
+    <input id="product" list="productList" placeholder="Product (all)"><datalist id="productList"></datalist>
+    <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
+    <select id="format"><option value="">All formats</option></select>
+    <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
+    <select id="since"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
+    <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option></select>
   </div>
 </header>
 <main id="vVideos">
   <div class="count" id="count"></div>
   <div class="grid" id="grid"></div>
-  <button class="more hidden" id="more">加载更多</button>
+  <button class="more hidden" id="more">Load more</button>
 </main>
 <main id="vBoards" class="boards hidden">
-  <div class="row"><input id="newBoard" placeholder="新收藏板名称，比如 Hi3D 选题"><button class="btn" id="addBoard">新建</button></div>
+  <div class="row"><input id="newBoard" placeholder="New board name, e.g. Hi3D ideas"><button class="btn" id="addBoard">Create</button></div>
   <div id="boardList" class="blist"></div>
   <div id="boardView" class="hidden">
-    <div class="row" style="margin-top:18px"><button class="btn ghost" id="backBoards">← 全部收藏板</button><h2 id="boardTitle" style="margin:0 8px;font-size:22px"></h2><button class="link" id="delBoard">删除这个板</button></div>
+    <div class="row" style="margin-top:18px"><button class="btn ghost" id="backBoards">← All boards</button><h2 id="boardTitle" style="margin:0 8px;font-size:22px"></h2><button class="link" id="delBoard">Delete board</button></div>
     <div class="grid" id="boardGrid" style="padding-inline:0"></div>
   </div>
 </main>
@@ -138,7 +138,7 @@ const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n/1e3) + 'K' : String(n);
-const day = (d) => d ? new Date(d).toLocaleDateString('zh-CN', {year:'numeric', month:'2-digit', day:'2-digit'}) : '';
+const day = (d) => d ? new Date(d).toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'}) : '';
 const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : '';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let me = null, offset = 0, total = 0, loading = false, boards = [], currentBoard = null;
@@ -152,7 +152,7 @@ async function boot() {
   if (!session) { show('login'); return; }
   me = session.user.email;
   const { data: ok, error } = await sb.rpc('is_viewer');
-  if (error || !ok) { $('deniedMsg').textContent = (me || '') + ' 不在白名单里。找 Reina 加一下，或者换白名单里的邮箱登录。'; show('denied'); return; }
+  if (error || !ok) { $('deniedMsg').textContent = (me || '') + ' is not on the allowlist. Ask Reina to add it, or sign in with an allowlisted email.'; show('denied'); return; }
   $('me').textContent = me;
   show('app');
   loadProducts();
@@ -163,9 +163,9 @@ async function boot() {
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = $('email').value.trim().toLowerCase();
-  $('loginMsg').textContent = '发送中…';
+  $('loginMsg').textContent = 'Sending…';
   const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-  $('loginMsg').textContent = error ? '发送失败：' + error.message : '已发送，去邮箱点登录链接（可能在垃圾邮件里）。';
+  $('loginMsg').textContent = error ? 'Could not send: ' + error.message : 'Sent. Check your inbox for the login link (it may land in spam).';
 });
 async function signOut() { await sb.auth.signOut(); location.hash = ''; show('login'); }
 $('out').addEventListener('click', signOut);
@@ -193,11 +193,11 @@ function cardHtml(r, note) {
   const cover = safeUrl(r.cover_url);
   return '<div class="card" tabindex="0" data-p="' + esc(r.platform) + '" data-v="' + esc(r.video_id) + '">' +
     '<div class="thumb">' + (cover ? '<img loading="lazy" alt="" src="' + esc(cover) + '">' : '') +
-    '<div class="nocover' + (cover ? ' hidden' : '') + '">封面未归档</div>' +
+    '<div class="nocover' + (cover ? ' hidden' : '') + '">No cover yet</div>' +
     '<span class="plat">' + (r.platform === 'instagram' ? 'IG' : 'TT') + '</span>' +
     (r.hit_multiple >= 3 ? '<span class="hit">' + esc(Math.round(r.hit_multiple)) + '×</span>' : '') +
     '<span class="badge">' + esc(num(r.views)) + '</span></div>' +
-    '<div class="meta"><div class="p">' + esc(r.product || '未标产品') + '</div>' +
+    '<div class="meta"><div class="p">' + esc(r.product || 'No product') + '</div>' +
     '<div class="a">@' + esc(r.account) + ' · ' + esc(day(r.posted_at)) + '</div>' +
     '<div class="h">' + esc(r.hook || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
 }
@@ -207,15 +207,15 @@ function bindCards(root) {
 
 async function loadVideos(reset) {
   if (loading) return; loading = true;
-  if (reset) { offset = 0; $('grid').innerHTML = ''; $('count').textContent = '加载中…'; }
+  if (reset) { offset = 0; $('grid').innerHTML = ''; $('count').textContent = 'Loading…'; }
   const { data, error, count } = await buildQuery(CARD_COLS, reset).range(offset, offset + PAGE - 1);
   loading = false;
-  if (error) { $('count').textContent = '读取失败：' + error.message; return; }
+  if (error) { $('count').textContent = 'Could not load: ' + error.message; return; }
   if (reset) total = count ?? 0;
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => cardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('grid').appendChild(tmp.firstChild);
   offset += data.length;
-  $('count').textContent = total.toLocaleString() + ' 条视频' + (offset < total ? '，已显示 ' + offset.toLocaleString() : '');
+  $('count').textContent = total.toLocaleString() + ' videos' + (offset < total ? ', showing ' + offset.toLocaleString() : '');
   $('more').classList.toggle('hidden', offset >= total || !data.length);
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
@@ -241,30 +241,30 @@ const S = (label, v) => '<div class="stat"><b>' + esc(v) + '</b><span>' + label 
 
 async function openVideo(p, v) {
   $('drawer').classList.remove('hidden');
-  $('player').innerHTML = ''; $('info').innerHTML = '<p>加载中…</p>';
+  $('player').innerHTML = ''; $('info').innerHTML = '<p>Loading…</p>';
   const { data: r, error } = await sb.from('ugc').select('*').eq('platform', p).eq('video_id', v).single();
-  if (error || !r) { $('info').textContent = '读取失败：' + (error?.message || ''); return; }
+  if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
   const src = embedUrl(r), link = safeUrl(r.url);
-  $('player').innerHTML = (src ? '<iframe src="' + esc(src) + '" allow="encrypted-media; fullscreen" allowfullscreen></iframe>' : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">这个平台不支持内嵌</div>') +
-    (link ? '<div class="alt"><a href="' + esc(link) + '" target="_blank" rel="noopener">打开原视频 ↗</a></div>' : '');
+  $('player').innerHTML = (src ? '<iframe src="' + esc(src) + '" allow="encrypted-media; fullscreen" allowfullscreen></iframe>' : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">This platform cannot be embedded</div>') +
+    (link ? '<div class="alt"><a href="' + esc(link) + '" target="_blank" rel="noopener">Open original ↗</a></div>' : '');
   const acct = safeUrl(r.account_url);
   const boardOpts = boards.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
-  $('info').innerHTML = '<button class="close" id="x" aria-label="关闭">×</button>' +
-    '<h2>' + esc(r.product || '未标产品') + '</h2>' +
+  $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
+    '<h2>' + esc(r.product || 'No product') + '</h2>' +
     '<div style="color:var(--mute)">' + (acct ? '<a href="' + esc(acct) + '" target="_blank" rel="noopener" style="color:inherit">@' + esc(r.account) + '</a>' : '@' + esc(r.account)) +
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
-    '<div class="stats">' + S('播放', num(r.views)) + S('点赞', num(r.likes)) + S('评论', num(r.comments)) + S('分享', num(r.shares)) + S('收藏', num(r.saves)) +
-    S('爆款倍数', r.hit_multiple ? (+r.hit_multiple).toFixed(1) + '×' : '–') + S('粉丝', num(r.followers)) + S('账号中位播放', num(r.account_median_views)) + S('时长', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
-    '<div class="row"><select id="bSel">' + (boardOpts || '<option value="">先去「收藏板」建一个</option>') + '</select><input id="bNote" placeholder="备注（可选）" style="flex:1 1 160px"><button class="btn" id="bAdd"' + (boardOpts ? '' : ' disabled') + '>加入收藏板</button></div>' +
+    '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) +
+    S('Outlier', r.hit_multiple ? (+r.hit_multiple).toFixed(1) + '×' : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
+    '<div class="row"><select id="bSel">' + (boardOpts || '<option value="">Create a board first</option>') + '</select><input id="bNote" placeholder="Note (optional)" style="flex:1 1 160px"><button class="btn" id="bAdd"' + (boardOpts ? '' : ' disabled') + '>Add to board</button></div>' +
     '<div id="bMsg" class="msg"></div>' +
-    F('Hook', r.hook) + F('为什么火', r.why_viral) + F('出镜', r.on_camera) + F('CTA', r.cta) + F('可复用度', r.reusability) +
-    F('Caption', r.caption) + (r.script ? '<details open><summary>完整脚本</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">复制脚本</button></details>' : '') +
-    F('Hashtags', r.hashtags) + F('音乐', r.music) + F('归属证据', r.attribution_evidence) + F('备注', r.notes);
+    F('Hook', r.hook) + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
+    F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
+    F('Hashtags', r.hashtags) + F('Music', r.music) + F('Attribution evidence', r.attribution_evidence) + F('Notes', r.notes);
   $('x').addEventListener('click', closeDrawer);
-  $('cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.script); $('cp').textContent = '已复制'; } catch { $('cp').textContent = '复制失败'; } });
+  $('cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.script); $('cp').textContent = 'Copied'; } catch { $('cp').textContent = 'Copy failed'; } });
   $('bAdd')?.addEventListener('click', async () => {
     const { error: e2 } = await sb.from('board_items').upsert({ board_id: $('bSel').value, ref_table: 'ugc', ref_key: r.platform + '|' + r.video_id, note: $('bNote').value.trim() || null });
-    $('bMsg').textContent = e2 ? '没加上：' + e2.message : '已加入。';
+    $('bMsg').textContent = e2 ? 'Not added: ' + e2.message : 'Added.';
     if (!e2) loadBoards();
   });
 }
@@ -274,7 +274,7 @@ $('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) clo
 async function loadBoards() {
   const { data } = await sb.from('boards').select('id,name,created_by,created_at,board_items(count)').order('created_at', { ascending: false });
   boards = data || [];
-  $('boardList').innerHTML = boards.length ? boards.map((b) => '<div class="bcard" data-b="' + esc(b.id) + '"><b>' + esc(b.name) + '</b><span>' + esc(b.board_items?.[0]?.count ?? 0) + ' 条 · ' + esc((b.created_by || '').split('@')[0]) + '</span></div>').join('') : '<p style="color:var(--mute)">还没有收藏板。建一个，然后在视频详情里点「加入收藏板」。</p>';
+  $('boardList').innerHTML = boards.length ? boards.map((b) => '<div class="bcard" data-b="' + esc(b.id) + '"><b>' + esc(b.name) + '</b><span>' + esc(b.board_items?.[0]?.count ?? 0) + ' items · ' + esc((b.created_by || '').split('@')[0]) + '</span></div>').join('') : '<p style="color:var(--mute)">No boards yet. Create one, then use "Add to board" on any video.</p>';
 }
 $('addBoard').addEventListener('click', async () => {
   const name = $('newBoard').value.trim(); if (!name) return;
@@ -285,16 +285,16 @@ $('boardList').addEventListener('click', (e) => { const b = e.target.closest('.b
 $('backBoards').addEventListener('click', () => { currentBoard = null; $('boardView').classList.add('hidden'); $('boardList').classList.remove('hidden'); loadBoards(); });
 $('delBoard').addEventListener('click', async () => {
   if (!currentBoard) return;
-  if ($('delBoard').dataset.armed !== '1') { $('delBoard').dataset.armed = '1'; $('delBoard').textContent = '再点一次确认删除'; return; }
+  if ($('delBoard').dataset.armed !== '1') { $('delBoard').dataset.armed = '1'; $('delBoard').textContent = 'Click again to delete'; return; }
   await sb.from('boards').delete().eq('id', currentBoard.id);
-  $('delBoard').dataset.armed = ''; $('delBoard').textContent = '删除这个板'; $('backBoards').click();
+  $('delBoard').dataset.armed = ''; $('delBoard').textContent = 'Delete board'; $('backBoards').click();
 });
 async function openBoard(id) {
   currentBoard = boards.find((b) => b.id === id); if (!currentBoard) return;
   $('boardList').classList.add('hidden'); $('boardView').classList.remove('hidden');
-  $('boardTitle').textContent = currentBoard.name; $('boardGrid').innerHTML = '<p>加载中…</p>';
+  $('boardTitle').textContent = currentBoard.name; $('boardGrid').innerHTML = '<p>Loading…</p>';
   const { data: items } = await sb.from('board_items').select('ref_key,note,added_at').eq('board_id', id).order('added_at', { ascending: false });
-  if (!items?.length) { $('boardGrid').innerHTML = '<p style="color:var(--mute)">这个板还是空的。</p>'; return; }
+  if (!items?.length) { $('boardGrid').innerHTML = '<p style="color:var(--mute)">This board is empty.</p>'; return; }
   const pairs = items.map((i) => i.ref_key.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[1]));
   const { data: rows } = await sb.from('ugc').select(CARD_COLS).or(pairs.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(','));
   const byKey = new Map((rows || []).map((r) => [r.platform + '|' + r.video_id, r]));
