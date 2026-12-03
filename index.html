@@ -92,23 +92,38 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 <header>
   <div class="top">
     <div class="brand">FR Library</div>
-    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#boards" id="tBoards">Boards</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#boards" id="tBoards">Boards</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
     <input id="q" type="search" placeholder="Search hook, caption, script, account">
     <input id="product" list="productList" placeholder="Product (all)"><datalist id="productList"></datalist>
+    <select id="attr"><option value="confirmed">Confirmed products</option><option value="">Include unconfirmed</option><option value="unconfirmed">Unconfirmed only</option></select>
     <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
     <select id="format"><option value="">All formats</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
     <select id="since"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
     <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option></select>
   </div>
+  <div class="filters hidden" id="adFilterBar">
+    <input id="aq" type="search" placeholder="Search ad copy, headline, hook, advertiser">
+    <input id="aproduct" list="adProductList" placeholder="Product (all)"><datalist id="adProductList"></datalist>
+    <select id="achannel"><option value="">All channels</option><option>facebook</option><option>instagram</option><option>tiktok</option><option>youtube</option><option>admob</option><option>twitter</option></select>
+    <select id="aos"><option value="">All OS</option><option>iOS</option><option>Android</option><option>Web</option></select>
+    <select id="amedia"><option value="">Video + image</option><option value="video">Video only</option><option value="image">Image only</option></select>
+    <select id="aseen"><option value="">Any time</option><option value="14">Seen in last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+    <select id="asort"><option value="est_impressions">Most impressions</option><option value="heat">Heat</option><option value="days_running">Longest running</option><option value="last_seen">Recently seen</option></select>
+  </div>
 </header>
 <main id="vVideos">
   <div class="count" id="count"></div>
   <div class="grid" id="grid"></div>
   <button class="more hidden" id="more">Load more</button>
+</main>
+<main id="vAds" class="hidden">
+  <div class="count" id="acount"></div>
+  <div class="grid" id="agrid"></div>
+  <button class="more hidden" id="amore">Load more</button>
 </main>
 <main id="vBoards" class="boards hidden">
   <div class="row"><input id="newBoard" placeholder="New board name, e.g. Hi3D ideas"><button class="btn" id="addBoard">Create</button></div>
@@ -155,7 +170,7 @@ async function boot() {
   if (error || !ok) { $('deniedMsg').textContent = (me || '') + ' is not on the allowlist. Ask Reina to add it, or sign in with an allowlisted email.'; show('denied'); return; }
   $('me').textContent = me;
   show('app');
-  loadProducts();
+  loadProducts(); loadAdProducts();
   await loadBoards();
   route();
 }
@@ -182,6 +197,7 @@ function buildQuery(cols, withCount) {
   const q = $('q').value.replace(/[,()*%\\]/g, ' ').trim();
   if (q) qy = qy.or(['caption','hook','script','account'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('product').value.trim(); if (p) qy = qy.eq('product', p);
+  const at0 = $('attr').value; if (!p && at0 === 'confirmed') qy = qy.neq('product', 'Unconfirmed'); else if (!p && at0 === 'unconfirmed') qy = qy.eq('product', 'Unconfirmed');
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
@@ -219,15 +235,65 @@ async function loadVideos(reset) {
   $('more').classList.toggle('hidden', offset >= total || !data.length);
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
-['platform','format','minViews','since','sort'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+['attr','platform','format','minViews','since','sort'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
 io.observe($('more'));
 
-document.addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openVideo(c.dataset.p, c.dataset.v); });
+// ── Ads (BigSpy) ──
+const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url';
+let aOffset = 0, aTotal = 0, aLoading = false;
+async function loadAdProducts() {
+  const { data } = await sb.from('ads_product_counts').select('product,n').order('n', { ascending: false }).limit(1000);
+  $('adProductList').innerHTML = (data || []).map((r) => '<option value="' + esc(r.product) + '">' + esc(r.n) + ' ads</option>').join('');
+}
+function buildAdQuery(withCount) {
+  let qy = sb.from('ads').select(AD_COLS, withCount ? { count: 'exact' } : undefined);
+  const q = $('aq').value.replace(/[,()*%\\]/g, ' ').trim();
+  if (q) qy = qy.or(['ad_copy','headline','hook_text','script','advertiser_page'].map((c) => c + '.ilike.*' + q + '*').join(','));
+  const p = $('aproduct').value.trim(); if (p) qy = qy.eq('product', p);
+  const ch = $('achannel').value; if (ch) qy = qy.eq('channel', ch);
+  const os = $('aos').value; if (os) qy = qy.eq('os', os);
+  const m = $('amedia').value; if (m === 'video') qy = qy.not('video_url', 'is', null); else if (m === 'image') qy = qy.is('video_url', null);
+  const s = +$('aseen').value; if (s) qy = qy.gte('last_seen', new Date(Date.now() - s * 864e5).toISOString().slice(0, 10));
+  return qy.order($('asort').value, { ascending: false, nullsFirst: false });
+}
+function adCardHtml(r, note) {
+  const img = safeUrl(r.preview_url);
+  return '<div class="card" tabindex="0" data-k="' + esc(r.source + '|' + r.ad_key) + '">' +
+    '<div class="thumb">' + (img ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(img) + '">' : '') +
+    '<div class="nocover' + (img ? ' hidden' : '') + '">No preview</div>' +
+    '<span class="plat">' + esc(r.channel || '') + (r.video_url ? ' ▶' : '') + '</span>' +
+    (r.days_running >= 30 ? '<span class="hit">' + esc(r.days_running) + 'd</span>' : '') +
+    '<span class="badge">' + esc(num(r.est_impressions)) + '</span></div>' +
+    '<div class="meta"><div class="p">' + esc(r.product || '') + '</div>' +
+    '<div class="a">' + esc(r.advertiser_page || '') + ' · last seen ' + esc(day(r.last_seen)) + '</div>' +
+    '<div class="h">' + esc(r.headline || r.hook_text || r.ad_copy || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
+}
+async function loadAds(reset) {
+  if (aLoading) return; aLoading = true;
+  if (reset) { aOffset = 0; $('agrid').innerHTML = ''; $('acount').textContent = 'Loading…'; }
+  const { data, error, count } = await buildAdQuery(reset).range(aOffset, aOffset + PAGE - 1);
+  aLoading = false;
+  if (error) { $('acount').textContent = 'Could not load: ' + error.message; return; }
+  if (reset) aTotal = count ?? 0;
+  const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => adCardHtml(r)).join('');
+  bindCards(tmp); while (tmp.firstChild) $('agrid').appendChild(tmp.firstChild);
+  aOffset += data.length;
+  $('acount').textContent = aTotal.toLocaleString() + ' ads' + (aOffset < aTotal ? ', showing ' + aOffset.toLocaleString() : '');
+  $('amore').classList.toggle('hidden', aOffset >= aTotal || !data.length);
+}
+let at; ['aq','aproduct'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(at); at = setTimeout(() => loadAds(true), 350); }));
+['achannel','aos','amedia','aseen','asort'].forEach((id) => $(id).addEventListener('change', () => loadAds(true)));
+$('amore').addEventListener('click', () => loadAds(false));
+const aio = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('amore').classList.contains('hidden')) loadAds(false); });
+aio.observe($('amore'));
+
+function openCard(c) { if (c.dataset.k) openAd(c.dataset.k); else openVideo(c.dataset.p, c.dataset.v); }
+document.addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
-  const c = e.target.closest?.('.card'); if (c && e.key === 'Enter') openVideo(c.dataset.p, c.dataset.v);
+  const c = e.target.closest?.('.card'); if (c && e.key === 'Enter') openCard(c);
 });
 
 function embedUrl(r) {
@@ -238,6 +304,41 @@ function embedUrl(r) {
 }
 const F = (label, v) => v ? '<div class="field"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
 const S = (label, v) => '<div class="stat"><b>' + esc(v) + '</b><span>' + label + '</span></div>';
+function boardRow() {
+  const opts = boards.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
+  return '<div class="row"><select id="bSel">' + (opts || '<option value="">Create a board first</option>') + '</select><input id="bNote" placeholder="Note (optional)" style="flex:1 1 160px"><button class="btn" id="bAdd"' + (opts ? '' : ' disabled') + '>Add to board</button></div><div id="bMsg" class="msg"></div>';
+}
+function bindBoardAdd(refTable, refKey) {
+  $('bAdd')?.addEventListener('click', async () => {
+    const { error } = await sb.from('board_items').upsert({ board_id: $('bSel').value, ref_table: refTable, ref_key: refKey, note: $('bNote').value.trim() || null });
+    $('bMsg').textContent = error ? 'Not added: ' + error.message : 'Added.';
+    if (!error) loadBoards();
+  });
+}
+
+async function openAd(k) {
+  const [src, key] = k.split('|');
+  $('drawer').classList.remove('hidden');
+  $('player').innerHTML = ''; $('info').innerHTML = '<p>Loading…</p>';
+  const { data: r, error } = await sb.from('ads').select('*').eq('source', src).eq('ad_key', key).single();
+  if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
+  const vid = safeUrl(r.video_url), img = safeUrl(r.preview_url);
+  $('player').innerHTML = vid ? '<video controls playsinline preload="metadata" style="width:100%;height:100%;background:#000"' + (img ? ' poster="' + esc(img) + '"' : '') + ' src="' + esc(vid) + '"></video>'
+    : img ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(img) + '" style="width:100%;height:100%;object-fit:contain;background:#000">'
+    : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No preview</div>';
+  $('player').querySelector('video')?.addEventListener('error', () => { $('player').insertAdjacentHTML('beforeend', '<div class="alt">Video link did not load (BigSpy links can expire)</div>'); }, { once: true });
+  $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
+    '<h2>' + esc(r.product || '') + '</h2>' +
+    '<div style="color:var(--mute)">' + esc(r.advertiser_page || '') + ' · ' + esc([r.channel, r.os, r.market, r.copy_language].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="stats">' + S('Est. impressions', num(r.est_impressions)) + S('Heat', r.heat ?? '–') + S('Days running', r.days_running ?? '–') +
+    S('First seen', day(r.first_seen) || '–') + S('Last seen', day(r.last_seen) || '–') + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
+    boardRow() +
+    F('Headline', r.headline) + F('Ad copy', r.ad_copy) + F('On-screen hook', r.hook_text) +
+    (r.script ? '<details open><summary>Voiceover script</summary><div class="field"><div>' + esc(r.script) + '</div></div></details>' : '') +
+    F('Selling angle', r.selling_angle) + F('Format', r.format_major) + F('IP / fandom', r.ip_fandom) + F('Ad key', r.source + ' · ' + r.ad_key);
+  $('x').addEventListener('click', closeDrawer);
+  bindBoardAdd('ads', r.source + '|' + r.ad_key);
+}
 
 async function openVideo(p, v) {
   $('drawer').classList.remove('hidden');
@@ -248,25 +349,19 @@ async function openVideo(p, v) {
   $('player').innerHTML = (src ? '<iframe src="' + esc(src) + '" allow="encrypted-media; fullscreen" allowfullscreen></iframe>' : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">This platform cannot be embedded</div>') +
     (link ? '<div class="alt"><a href="' + esc(link) + '" target="_blank" rel="noopener">Open original ↗</a></div>' : '');
   const acct = safeUrl(r.account_url);
-  const boardOpts = boards.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
   $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
     '<h2>' + esc(r.product || 'No product') + '</h2>' +
     '<div style="color:var(--mute)">' + (acct ? '<a href="' + esc(acct) + '" target="_blank" rel="noopener" style="color:inherit">@' + esc(r.account) + '</a>' : '@' + esc(r.account)) +
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) +
     S('Outlier', r.hit_multiple ? (+r.hit_multiple).toFixed(1) + '×' : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
-    '<div class="row"><select id="bSel">' + (boardOpts || '<option value="">Create a board first</option>') + '</select><input id="bNote" placeholder="Note (optional)" style="flex:1 1 160px"><button class="btn" id="bAdd"' + (boardOpts ? '' : ' disabled') + '>Add to board</button></div>' +
-    '<div id="bMsg" class="msg"></div>' +
+    boardRow() +
     F('Hook', r.hook) + F('Why it went viral', r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
     F('Hashtags', r.hashtags) + F('Music', r.music) + F('Attribution evidence', r.attribution_evidence) + F('Notes', r.notes);
   $('x').addEventListener('click', closeDrawer);
   $('cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.script); $('cp').textContent = 'Copied'; } catch { $('cp').textContent = 'Copy failed'; } });
-  $('bAdd')?.addEventListener('click', async () => {
-    const { error: e2 } = await sb.from('board_items').upsert({ board_id: $('bSel').value, ref_table: 'ugc', ref_key: r.platform + '|' + r.video_id, note: $('bNote').value.trim() || null });
-    $('bMsg').textContent = e2 ? 'Not added: ' + e2.message : 'Added.';
-    if (!e2) loadBoards();
-  });
+  bindBoardAdd('ugc', r.platform + '|' + r.video_id);
 }
 function closeDrawer() { $('drawer').classList.add('hidden'); $('player').innerHTML = ''; }
 $('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) closeDrawer(); });
@@ -293,21 +388,29 @@ async function openBoard(id) {
   currentBoard = boards.find((b) => b.id === id); if (!currentBoard) return;
   $('boardList').classList.add('hidden'); $('boardView').classList.remove('hidden');
   $('boardTitle').textContent = currentBoard.name; $('boardGrid').innerHTML = '<p>Loading…</p>';
-  const { data: items } = await sb.from('board_items').select('ref_key,note,added_at').eq('board_id', id).order('added_at', { ascending: false });
+  const { data: items } = await sb.from('board_items').select('ref_table,ref_key,note,added_at').eq('board_id', id).order('added_at', { ascending: false });
   if (!items?.length) { $('boardGrid').innerHTML = '<p style="color:var(--mute)">This board is empty.</p>'; return; }
-  const pairs = items.map((i) => i.ref_key.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[1]));
-  const { data: rows } = await sb.from('ugc').select(CARD_COLS).or(pairs.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(','));
-  const byKey = new Map((rows || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  const ok = (x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]);
+  const pairs = items.filter((i) => i.ref_table === 'ugc').map((i) => i.ref_key.split('|')).filter(ok);
+  const adKeys = items.filter((i) => i.ref_table === 'ads').map((i) => i.ref_key.split('|')).filter(ok).map((x) => x[1]);
+  const [u, a] = await Promise.all([
+    pairs.length ? sb.from('ugc').select(CARD_COLS).or(pairs.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] },
+    adKeys.length ? sb.from('ads').select(AD_COLS).in('ad_key', adKeys) : { data: [] },
+  ]);
+  const byKey = new Map([...(u.data || []).map((r) => ['ugc:' + r.platform + '|' + r.video_id, r]), ...(a.data || []).map((r) => ['ads:' + r.source + '|' + r.ad_key, r])]);
   const tmp = document.createElement('div');
-  tmp.innerHTML = items.map((i) => byKey.get(i.ref_key) ? cardHtml(byKey.get(i.ref_key), i.note) : '').join('');
+  tmp.innerHTML = items.map((i) => { const r = byKey.get(i.ref_table + ':' + i.ref_key); return !r ? '' : i.ref_table === 'ads' ? adCardHtml(r, i.note) : cardHtml(r, i.note); }).join('');
   bindCards(tmp); $('boardGrid').innerHTML = ''; while (tmp.firstChild) $('boardGrid').appendChild(tmp.firstChild);
 }
 
 function route() {
-  const b = location.hash === '#boards';
-  $('vVideos').classList.toggle('hidden', b); $('filterBar').classList.toggle('hidden', b); $('vBoards').classList.toggle('hidden', !b);
-  $('tVideos').classList.toggle('on', !b); $('tBoards').classList.toggle('on', b);
-  if (!b && !$('grid').children.length) loadVideos(true);
+  const h = location.hash, b = h === '#boards', a = h === '#ads', v = !a && !b;
+  $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
+  $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
+  $('vBoards').classList.toggle('hidden', !b);
+  $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tBoards').classList.toggle('on', b);
+  if (v && !$('grid').children.length) loadVideos(true);
+  if (a && !$('agrid').children.length) loadAds(true);
 }
 window.addEventListener('hashchange', route);
 boot();
