@@ -137,6 +137,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .box h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .box div{white-space:pre-wrap;overflow-wrap:anywhere}
 .box.hot{border-color:var(--hot)}
+.plays{margin:10px 0 0;padding-left:18px;line-height:1.6;max-width:880px}.plays li{margin:5px 0}.plays li.hot{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;list-style:none;margin-left:-18px}.pacc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.pacc a{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--ink);text-decoration:none}.pacc a:hover{border-color:var(--mute)}.pacc a span{color:var(--mute);margin-left:6px}
 .sechead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:30px 0 2px;border-top:1px solid var(--line);padding-top:16px}.sechead h2{margin:0;font-size:21px}.sechead span{color:var(--mute);font-size:13px}
 .tpl{margin:16px 0}.tpl .th{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.tpl .th b{font-size:15px}.tpl .th span{color:var(--mute);font-size:13px}
 .strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:8px}
@@ -644,7 +645,7 @@ async function renderProfile(name) {
   $('prof').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
   const p = playbooks.find((x) => x.product === name) || { product: name };
-  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc] = await Promise.all([
+  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc, plays, mcand] = await Promise.all([
     sb.from('templates').select('*').eq('product', name),
     sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ads').select('ad_key', { count: 'exact', head: true }).eq('product', name),
@@ -654,8 +655,11 @@ async function renderProfile(name) {
     sb.from('branded_content').select('creator,post_date,type,link,brand_handle').eq('brand', name).order('post_date', { ascending: false }).limit(200),
     loadStats(),
     sb.from('product_accounts').select('*').eq('product', name).maybeSingle(),
+    sb.from('product_plays').select('*').eq('product', name),
+    sb.from('matrix_candidates').select('seed,status').eq('product', name).limit(5000),
   ]);
   const PA = pacc && pacc.data;
+  const PL = (plays && plays.data) || [], MC = (mcand && mcand.data) || [];
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const A = ads.data || [], U = ugc.data || [];
   const T = (tpls.data || []).sort((a, b) => ((b.organic_videos || 0) + (b.paid_ads || 0)) - ((a.organic_videos || 0) + (a.paid_ads || 0)));
@@ -751,8 +755,13 @@ async function renderProfile(name) {
       S('App in handle', num(PA.app_named_accounts), 'persona accounts named after the app') + S('Official', num(PA.brand_accounts), 'brand-run handles') +
       S('Median views / account', num(PA.median_views_per_account), '') + S('Top account share', PA.top_account_share != null ? Math.round(PA.top_account_share * 100) + '%' : '', 'of all library views for this app') +
       S('Active last 30d', num(PA.active_accounts_30d), PA.posts_per_active_account_week ? PA.posts_per_active_account_week + ' posts / account / week' : '') + '</div></div>' : '');
+  // Operating plays written up per product (table product_plays), e.g. a partner-program account matrix.
+  const mcLine = MC.length ? ' · ' + MC.filter((c) => c.seed).length + ' verified accounts, ' + MC.filter((c) => !c.seed && c.status !== 'rejected').length + ' more in review' : '';
+  const playsHtml = PL.map((pl) => '<div class="sechead" id="s-play-' + esc(pl.play) + '"><h2>' + esc(pl.title || 'Play') + '</h2><span>organic account network' + mcLine + (pl.updated ? ' · updated ' + esc(pl.updated) : '') + '</span></div>' +
+    '<ul class="plays">' + (pl.points || []).map((x) => '<li' + (/^steal this$/i.test(x.h || '') ? ' class="hot"' : '') + '><b>' + esc(x.h) + '.</b> ' + esc(x.t) + '</li>').join('') + '</ul>' +
+    ((pl.accounts || []).length ? '<div class="pacc">' + pl.accounts.map((a) => '<a href="https://www.instagram.com/' + encodeURIComponent(a.handle) + '/" target="_blank" rel="noopener">@' + esc(a.handle) + (a.note ? '<span>' + esc(a.note) + '</span>' : '') + '</a>').join('') + '</div>' : '')).join('');
   const multi = (x) => { const v = [x.o, x.pd].filter(Boolean).map((y) => y.idx); return v.length ? Math.max(...v) : 0; };
-  const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
+  const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(PL.map((pl) => ['s-play-' + pl.play, pl.title || 'Play'])).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.map((x, i) => ['s-tpl-' + i, x.t.template, multi(x)]))
     .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]);
   const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m]) => '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') ? ' class="sub"' : '') + '>' + esc(label) +
@@ -763,7 +772,7 @@ async function renderProfile(name) {
       C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
     '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
     statsHtml +
-    '<div class="cols" id="s-overview">' + B('The play', p.the_play) + B('Steal this', p.steal_this, true) + B('UGC × Ads', p.bridge || bridgeAuto) + '</div>' +
+    '<div class="cols" id="s-overview">' + B('The play', p.the_play) + B('Steal this', p.steal_this, true) + B('UGC × Ads', p.bridge || bridgeAuto) + '</div>' + playsHtml +
     (T.length ? tplHead +
       (p.ugc_play ? '<div class="cols">' + B('Organic play', p.ugc_play) + '</div>' : '') + tplCards : '') +
     (T.length ? '<details class="more2" id="s-ads"><summary>All top ads by skeleton (' + A.length + ')</summary>' : '<div class="sechead" id="s-ads"><h2>Paid templates</h2><span>their top ads grouped by skeleton · click a card to play</span></div>') +
