@@ -98,7 +98,6 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
   <div class="filters" id="filterBar">
     <input id="q" type="search" placeholder="Search hook, caption, script, account">
     <input id="product" list="productList" placeholder="Product (all)"><datalist id="productList"></datalist>
-    <select id="attr"><option value="confirmed">Confirmed products</option><option value="">Include unconfirmed</option><option value="unconfirmed">Unconfirmed only</option></select>
     <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
     <select id="format"><option value="">All formats</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
@@ -197,7 +196,7 @@ function buildQuery(cols, withCount) {
   const q = $('q').value.replace(/[,()*%\\]/g, ' ').trim();
   if (q) qy = qy.or(['caption','hook','script','account'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('product').value.trim(); if (p) qy = qy.eq('product', p);
-  const at0 = $('attr').value; if (!p && at0 === 'confirmed') qy = qy.neq('product', 'Unconfirmed'); else if (!p && at0 === 'unconfirmed') qy = qy.eq('product', 'Unconfirmed');
+  if (!p) qy = qy.neq('product', 'Unconfirmed'); // unattributed rows stay out of the wall until confirmed
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
@@ -235,7 +234,7 @@ async function loadVideos(reset) {
   $('more').classList.toggle('hidden', offset >= total || !data.length);
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
-['attr','platform','format','minViews','since','sort'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+['platform','format','minViews','since','sort'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
 io.observe($('more'));
@@ -244,7 +243,8 @@ io.observe($('more'));
 const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url';
 let aOffset = 0, aTotal = 0, aLoading = false;
 async function loadAdProducts() {
-  const { data } = await sb.from('ads_product_counts').select('product,n').order('n', { ascending: false }).limit(1000);
+  const { data, error } = await sb.from('ads_product_counts').select('product,n').order('n', { ascending: false }).limit(1000);
+  if (error) { $('adProductList').innerHTML = $('productList').innerHTML; return; } // view not created yet: fall back to the products list
   $('adProductList').innerHTML = (data || []).map((r) => '<option value="' + esc(r.product) + '">' + esc(r.n) + ' ads</option>').join('');
 }
 function buildAdQuery(withCount) {
