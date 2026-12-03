@@ -281,7 +281,7 @@ let me = null, offset = 0, total = 0, loading = false, boards = [], currentBoard
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -832,8 +832,8 @@ async function loadHooks() {
     (t.top_organic ? '<div class="eg"><b>Top organic</b>' + ex(t.top_organic) + '</div>' : '') + (t.top_paid ? '<div class="eg"><b>Top paid</b>' + ex(t.top_paid) + '</div>' : '') +
     '<div class="acts">' + (t.ugc_videos ? '<button class="btn ghost" data-hv="' + esc(t.key) + '">Organic videos →</button>' : '') + (t.ads ? '<button class="btn ghost" data-ha="' + esc(t.key) + '">Ads →</button>' : '') + '</div></div>').join('');
   $('hcount').textContent = list.length + ' hook templates mined from the top organic videos and ads across all brands. Each video and ad is tagged with its own slot formula plus the template it uses.';
-  $('hookList').querySelectorAll('[data-hv]').forEach((b) => b.addEventListener('click', () => { $('hookTpl').value = b.dataset.hv; $('product').value = ''; location.hash = '#videos'; loadVideos(true); }));
-  $('hookList').querySelectorAll('[data-ha]').forEach((b) => b.addEventListener('click', () => { $('ahookTpl').value = b.dataset.ha; $('aproduct').value = ''; location.hash = '#ads'; loadAds(true); }));
+  $('hookList').querySelectorAll('[data-hv]').forEach((b) => b.addEventListener('click', () => { $('hookTpl').value = b.dataset.hv; $('product').value = ''; refreshPills(); location.hash = '#videos'; loadVideos(true); }));
+  $('hookList').querySelectorAll('[data-ha]').forEach((b) => b.addEventListener('click', () => { $('ahookTpl').value = b.dataset.ha; $('aproduct').value = ''; refreshPills(); location.hash = '#ads'; loadAds(true); }));
 }
 ['hFam', 'hSort'].forEach((id) => $(id).addEventListener('change', loadHooks));
 $('hookTpl').addEventListener('change', () => loadVideos(true));
