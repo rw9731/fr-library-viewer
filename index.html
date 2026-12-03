@@ -293,7 +293,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
   <div class="lens">
     <div class="sechd2" style="margin-top:34px"><h2>Sounds and account matrix</h2><span>Two angles Social Growth Engineers reads hits with, computed from our own UGC library.</span></div>
     <details id="sndBox"><summary>Sounds reused across apps</summary><div class="m" style="margin-top:6px">Non-original sounds used by 2+ apps in our library. Rising = more uses in the last 14 days than the 14 before.</div><div style="overflow-x:auto"><table class="xt" id="sndT"></table></div></details>
-    <details id="accBox"><summary>Account matrix by app</summary><div class="m" style="margin-top:6px">How many accounts carry each app, how many are app-dedicated (4+ videos for that one app), and whether reach depends on one account. Click an app to see its videos.</div><div style="overflow-x:auto"><table class="xt" id="accT"></table></div></details>
+    <details id="accBox"><summary>Account matrix by app</summary><div class="m" style="margin-top:6px">How many accounts carry each app, how many are app-dedicated (4+ videos for that one app) or persona accounts with the app in the handle, and whether reach depends on one account. Click an app to see its videos.</div><div style="overflow-x:auto"><table class="xt" id="accT"></table></div></details>
   </div>
 </main>
 <main id="vHooks" class="trends hidden">
@@ -324,6 +324,7 @@ const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,
 const RATE = { share_rate: 'shares', save_rate: 'saves', comment_rate: 'comments' }, RATE_MIN_VIEWS = 10000;
 const fmtRate = (x) => x == null ? '–' : (x * 100 >= 10 ? (x * 100).toFixed(0) : (x * 100).toFixed(x * 100 >= 1 ? 1 : 2)) + '%';
 const REVEAL = { hook: 'Product in the hook', early: 'Product early (first third)', middle: 'Product mid-video', late: 'Delayed reveal (last third)', never: 'Product never named' };
+const ACCT_L = { 'brand official': 'Official brand account', 'app-named persona': 'Persona account with the app in its handle', 'app-dedicated UGC': 'App-dedicated UGC account (4+ videos, one app)', 'multi-brand creator': 'Multi-brand creator', 'one-off creator': 'One-off creator' };
 const CTA_L = { 'none': 'No CTA', 'soft mention': 'Soft mention only', 'comment bait': 'Comment bait', 'follow part2': 'Follow for part 2', 'link in bio': 'Link in bio / search it', 'hard download': 'Hard download ask' };
 const MIN_MEDIAN = 1000; // outlier multiples off an account median below this are noise (e.g. 37,066,667x)
 const outlier = (r) => (r.hit_multiple && (r.account_median_views || 0) >= MIN_MEDIAN) ? +r.hit_multiple : null;
@@ -844,7 +845,7 @@ async function openVideo(p, v) {
 function layerFields(r) {
   return F('Trend / meme', tplName(r.trend_key)) + F('Production format', tplName(r.format_key)) + F('Story arc', tplName(r.story_key)) + F('Creator persona', r.persona) + F('Edit style', r.edit_style) +
     F('On-screen action', [r.action, r.prop].filter(Boolean).join(' · ')) + F('Hands busy while talking', r.hands_busy === 'yes' ? 'Yes' : '') + F('Setting', r.setting && r.setting !== 'other' ? r.setting.replace(/_/g, ' ') : '') +
-    F('CTA type', CTA_L[r.cta_type] || r.cta_type) + F('Product reveal', REVEAL[r.product_reveal] || r.product_reveal) + F('Account type', r.account_type) + F('Cover shows the product', r.cover_product === 'yes' ? 'Yes' : r.cover_product === 'no' ? 'No' : '');
+    F('CTA type', CTA_L[r.cta_type] || r.cta_type) + F('Product reveal', REVEAL[r.product_reveal] || r.product_reveal) + F('Account type', ACCT_L[r.account_type] || r.account_type) + F('Cover shows the product', r.cover_product === 'yes' ? 'Yes' : r.cover_product === 'no' ? 'No' : '');
 }
 function varRow(r, kind) {
   if (!r.variant_group || !(+r.variant_size > 1)) return '';
@@ -892,8 +893,8 @@ $('accBox').addEventListener('toggle', async () => {
   const { data, error } = await sb.from('product_accounts').select('*').order('accounts', { ascending: false }).limit(150);
   if (error) { $('accT').innerHTML = '<tr><td>Could not load: ' + esc(error.message) + '</td></tr>'; return; }
   $('accT').dataset.done = '1';
-  $('accT').innerHTML = '<tr><th>App</th><th class="n">Accounts</th><th class="n">App-dedicated</th><th class="n">Brand</th><th class="n">Videos</th><th class="n">Videos / account</th><th class="n">Median views / account</th><th class="n">Top account share of views</th><th class="n">Active 30d</th></tr>' +
-    data.map((r) => '<tr><td><button class="link" data-accp="' + esc(r.product) + '">' + esc(r.product) + '</button></td><td class="n">' + num(r.accounts) + '</td><td class="n">' + num(r.dedicated_accounts) + '</td><td class="n">' + num(r.brand_accounts) + '</td><td class="n">' + num(r.videos) +
+  $('accT').innerHTML = '<tr><th>App</th><th class="n">Accounts</th><th class="n">App-dedicated</th><th class="n">App in handle</th><th class="n">Official</th><th class="n">Videos</th><th class="n">Videos / account</th><th class="n">Median views / account</th><th class="n">Top account share of views</th><th class="n">Active 30d</th></tr>' +
+    data.map((r) => '<tr><td><button class="link" data-accp="' + esc(r.product) + '">' + esc(r.product) + '</button></td><td class="n">' + num(r.accounts) + '</td><td class="n">' + num(r.dedicated_accounts) + '</td><td class="n">' + num(r.app_named_accounts) + '</td><td class="n">' + num(r.brand_accounts) + '</td><td class="n">' + num(r.videos) +
       '</td><td class="n">' + esc(r.videos_per_account) + '</td><td class="n">' + num(r.median_views_per_account) + '</td><td class="n">' + (r.top_account_share != null ? Math.round(r.top_account_share * 100) + '%' : '–') + '</td><td class="n">' + num(r.active_accounts_30d) + '</td></tr>').join('');
   $('accT').querySelectorAll('[data-accp]').forEach((b) => b.addEventListener('click', () => { $('product').value = b.dataset.accp; location.hash = '#videos'; loadVideos(true); }));
 });
@@ -952,7 +953,7 @@ function loadHT() {
     const lab = (f, L) => (data || []).filter((r) => r.src === 'ugc' && r.field === f).map((r) => '<option value="' + esc(r.value) + '">' + esc(L[r.value] || r.value) + ' (' + num(r.n) + ')</option>').join('');
     $('vCta').insertAdjacentHTML('beforeend', lab('cta_type', CTA_L));
     $('vReveal').insertAdjacentHTML('beforeend', lab('product_reveal', REVEAL));
-    $('vAcct').insertAdjacentHTML('beforeend', lab('account_type', { 'brand': 'Brand account', 'app-dedicated UGC': 'App-dedicated UGC account (4+ videos, one app)', 'multi-brand creator': 'Multi-brand creator', 'one-off creator': 'One-off creator' }));
+    $('vAcct').insertAdjacentHTML('beforeend', lab('account_type', ACCT_L));
     $('vCover').insertAdjacentHTML('beforeend', lab('cover_product', { yes: 'Cover shows the product / app', no: 'Cover hides the product' }));
   });
   htLoaded = Promise.all([values, sb.from('hook_templates').select('*').then(({ data }) => {
