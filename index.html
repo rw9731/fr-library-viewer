@@ -743,7 +743,7 @@ async function renderProfile(name) {
   const subs = (bpg.data || []).filter((r) => r.role !== 'excluded' && r.role !== 'main');
   const BC = bc.data || [];
   const bcCreators = [...BC.reduce((m, r) => m.set(r.creator, (m.get(r.creator) || []).concat(r)), new Map())].sort((a, b) => b[1].length - a[1].length);
-  const statsHtml = !st && !subs.length && !BC.length && !PA ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '')) + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
+  const statsHtml = !st && !subs.length && !BC.length ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '')) + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
     (st ? (st.one_liner ? '<div class="pos" style="margin:4px 0 2px">' + esc(st.one_liner) + (st.parent_company ? ' · part of ' + esc(st.parent_company) : '') + '</div>' : '') +
       '<div class="tract">' +
       '<div class="stat"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
@@ -759,11 +759,7 @@ async function renderProfile(name) {
     (subs.length ? '<div class="box" style="margin-top:12px"><h4>Other ad pages in their library</h4><div>' + subs.map((r) => esc(r.advertiser) + ' (' + esc(r.role) + (r.sub_brand ? ': ' + esc(r.sub_brand) : '') + ', ' + esc(r.ads) + ' ads)').join('\n') + '</div></div>' : '') +
     (BC.length ? '<div class="box" style="margin-top:12px" id="s-bc"><h4>Paid-partnership posts (Meta branded content) · ' + BC.length + ' posts by ' + bcCreators.length + ' creators</h4><div class="bclist">' +
       bcCreators.slice(0, 40).map(([c, rs]) => '<a href="' + esc(safeUrl(rs[0].link) || ('https://www.instagram.com/' + encodeURIComponent(c) + '/')) + '" target="_blank" rel="noopener">@' + esc(c) + '<span>' + rs.length + ' · ' + esc(rs[0].post_date || '') + '</span></a>').join('') + '</div></div>' : '') +
-    (PA ? '<div class="box" style="margin-top:12px" id="s-acc"><h4>Organic account matrix (our UGC library)</h4><div class="stats">' +
-      S('Accounts', num(PA.accounts), num(PA.videos) + ' videos · ' + esc(PA.videos_per_account) + ' per account') + S('App-dedicated', num(PA.dedicated_accounts), '4+ videos for this app') +
-      S('App in handle', num(PA.app_named_accounts), 'persona accounts named after the app') + S('Official', num(PA.brand_accounts), 'brand-run handles') +
-      S('Median views / account', num(PA.median_views_per_account), '') + S('Top account share', PA.top_account_share != null ? Math.round(PA.top_account_share * 100) + '%' : '', 'of all library views for this app') +
-      S('Active last 30d', num(PA.active_accounts_30d), PA.posts_per_active_account_week ? PA.posts_per_active_account_week + ' posts / account / week' : '') + '</div></div>' : '');
+    '';
   // Operating plays written up per product (table product_plays), e.g. a partner-program account matrix.
   const mcLine = MC.length ? ' · ' + MC.filter((c) => c.seed).length + ' verified accounts, ' + MC.filter((c) => !c.seed && c.status !== 'rejected').length + ' more in review' : '';
   const playsHtml = PL.map((pl) => '<div class="sechead" id="s-play-' + esc(pl.play) + '"><h2>' + esc(pl.title || 'Play') + '</h2><span>organic account network' + mcLine + (pl.updated ? ' · updated ' + esc(pl.updated) : '') + '</span></div>' +
