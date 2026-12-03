@@ -761,7 +761,8 @@ async function renderProfile(name) {
       '<div class="tract">' +
       '<div class="stat"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
       '<div class="stats">' +
-      S('Revenue', st.revenue_usd ? money(st.revenue_usd) : '', [esc(st.revenue_metric || ''), esc(st.revenue_as_of || ''), src(st.revenue_source)].filter(Boolean).join(' · ')) +
+      S('Revenue', st.revenue_usd ? money(st.revenue_usd) : '', [esc(st.revenue_metric || ''), esc(st.revenue_as_of || ''), st.revenue_confidence ? esc(st.revenue_confidence) : '', src(st.revenue_source)].filter(Boolean).join(' · ') +
+        (st.revenue_prior_usd && st.revenue_usd ? '<br>from ' + esc(money(st.revenue_prior_usd)) + ' (' + esc(st.revenue_prior_as_of || '') + ') · ' + (st.revenue_usd / st.revenue_prior_usd).toFixed(1) + '×' : '')) +
       S('Valuation', st.valuation_usd ? money(st.valuation_usd) : '', esc(st.valuation_as_of || '')) +
       S('Raised', st.funding_usd ? money(st.funding_usd) : '', [esc(st.last_round || ''), esc(st.last_round_date || ''), st.lead_investors ? 'led by ' + esc(st.lead_investors) : ''].filter(Boolean).join(' · ')) +
       S('Web traffic', st.monthly_visits ? num(st.monthly_visits) + '/mo' : st.tranco_rank ? 'Top ' + num(st.tranco_rank) : '', [st.monthly_visits ? src(st.visits_source) : '', st.tranco_rank ? 'Tranco rank #' + esc(Number(st.tranco_rank).toLocaleString()) : '', st.website ? src('https://' + String(st.website).replace(/^https?:\/\//, ''), st.website) : ''].filter(Boolean).join(' · ')) +
