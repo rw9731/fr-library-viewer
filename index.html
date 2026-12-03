@@ -856,7 +856,7 @@ async function openVideo(p, v) {
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') +
     (r.share_rate != null ? S('Share rate', fmtRate(r.share_rate)) : '') + (r.save_rate != null ? S('Save rate', fmtRate(r.save_rate)) : '') + (r.comment_rate != null ? S('Comment rate', fmtRate(r.comment_rate)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
     S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
-    (capHook(r) ? '' : F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key))) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral_en || r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
+    (capHook(r) ? '' : F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key))) + F('Visual hook', r.visual_hook) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral_en || r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
     F('Hashtags', r.hashtags) + F('Music', r.music);
   $('x').addEventListener('click', closeDrawer);
