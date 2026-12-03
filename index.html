@@ -165,6 +165,16 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
 .trends{padding:16px max(3vw,14px) 40px}
 .trends .row{margin-bottom:12px}
+.sechd2{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 12px}.sechd2 h2{margin:0;font-size:21px}.sechd2 span{color:var(--mute);font-size:13px}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.xt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.xt .xh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xt .xh b{font-size:17px;line-height:1.25}
+.xt .m{color:var(--mute);font-size:12.5px}.xt .m a{color:inherit}
+.xt .w{font-size:14px}
+.xt .lib{font-size:12.5px;color:var(--mute);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.xt .lib button{border:1px solid var(--line);background:none;border-radius:999px;padding:2px 9px;font-size:12px;color:var(--ink)}.xt .lib button:hover{border-color:var(--line2)}
+.xt .k{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute)}
+.xt .k.peaking{background:var(--hot);color:#fff}.xt .k.emerging{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.xt .k.cooling{background:var(--chip);color:var(--mute)}
 .tr{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
 .tr h3{margin:0;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tr .k{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--mute)}
@@ -262,12 +272,10 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
   <div class="pgrid" id="pgrid"></div>
 </main>
 <main id="vTrends" class="trends hidden">
-  <div class="fchart" id="fChart"><h3>Creative mix by quarter (ads)</h3>
-    <div class="m">Share of tracked ads in each creative bucket, grouped by the quarter BigSpy first saw the ad.</div>
-    <div class="row"><select id="fcSeg"><option>All apps</option><option>Creative AI apps</option><option>Productivity / edu / other</option></select>
-      <select id="fcMetric"><option value="reach_pct">Share of est. reach</option><option value="count_pct">Share of ads</option><option value="top_quartile_pct">Share of top-25% ads by reach</option><option value="long_running_pct">Share of ads running 30d+</option></select></div>
-    <div id="fcBody"><p class="m"><span class="spin" aria-hidden="true"></span>Loading</p></div></div>
-  <div class="row"><select id="tStatus"><option value="">Rising + watch</option><option value="rising">Rising only (3+ brands)</option></select>
+  <div class="sechd2"><h2>Trending memes &amp; formats</h2><span>Picked up daily by Grokbot from Google Trends, Know Your Meme and the X accounts we follow. Library = videos in our library already riding it.</span></div>
+  <div id="extList" class="xgrid"></div>
+  <div class="sechd2" style="margin-top:34px"><h2>Spreading across brands in our library</h2><span>Hashtags and sounds that suddenly show up across several brands at once.</span></div>
+  <div class="row"><select id="tStatus"><option value="rising">Rising (3+ brands)</option><option value="">Rising + watch</option></select>
     <select id="tKind"><option value="">Hashtags + sounds</option><option value="hashtag">Hashtags</option><option value="sound">Sounds</option></select>
     <select id="tSort"><option value="last_seen">Most recent</option><option value="first_seen">Newest first seen</option><option value="products_recent">Most brands</option></select></div>
   <div class="count" id="tcount" style="padding:0 0 10px"></div>
@@ -852,6 +860,24 @@ async function loadTrends() {
 }
 ['tStatus','tKind','tSort'].forEach((id) => $(id).addEventListener('change', loadTrends));
 
+// ---- External trends (memes / formats / sounds found by Grokbot daily; table public.trends_external) ----
+async function loadExtTrends() {
+  $('extList').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const { data, error } = await sb.from('trends_external').select('*').order('seen_date', { ascending: false }).limit(200);
+  if (error) { $('extList').innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(error.message) + '</p>'; return; }
+  const seen = new Set(), rows = (data || []).filter((t) => { const k = t.term.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  const st = { peaking: 0, rising: 1, emerging: 2, cooling: 3 };
+  rows.sort((a, b) => (b.seen_date || '').localeCompare(a.seen_date || '') || ((st[a.stage] ?? 4) - (st[b.stage] ?? 4)) || ((b.library_hits || 0) - (a.library_hits || 0)));
+  const src = { google_trends: 'Google Trends', kym: 'Know Your Meme', x: 'X', library: 'Our library', tiktok: 'TikTok' };
+  const md = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  $('extList').innerHTML = rows.length ? rows.map((t) => '<div class="xt"><div class="xh"><b>' + esc(t.term) + '</b>' + (t.stage ? '<span class="k ' + esc(t.stage) + '">' + esc(t.stage) + '</span>' : '') + (t.kind ? '<span class="k">' + esc(t.kind) + '</span>' : '') + '</div>' +
+    '<div class="m">' + [t.change, safeUrl(t.url) ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(src[t.source] || t.source) + '</a>' : esc(src[t.source] || t.source), 'seen ' + md(t.seen_date)].filter(Boolean).map((x) => x.startsWith('<a') ? x : esc(x)).join(' · ') + '</div>' +
+    (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') +
+    '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' + (t.library_products ? ' ·' : '') + String(t.library_products || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => ' <button data-prod="' + esc(x) + '">' + esc(x) + '</button>').join('') : 'Library: none yet, open to ride') + '</div></div>').join('')
+    : '<p class="count" style="padding:0">Nothing yet. Grokbot adds new ones every morning.</p>';
+}
+$('extList').addEventListener('click', (e) => { const b = e.target.closest('button[data-prod]'); if (!b) return; $('q').value = ''; $('product').value = b.dataset.prod; location.hash = '#videos'; loadVideos(true); });
+
 // ---- Templates: hook formulas + creator-native layers (trend / format / story), Claude-tagged 2026-12-03 ----
 const HT = new Map(); let htLoaded = null;
 const LAYERS = {
@@ -907,39 +933,7 @@ async function loadHooks() {
 $('hookTpl').addEventListener('change', () => loadVideos(true));
 $('ahookTpl').addEventListener('change', () => loadAds(true));
 
-// ---- Creative mix by quarter (view public.format_trend: ads bucketed UGC / Animated-AI / Polished / Static by first-seen quarter) ----
-const FC_BUCKETS = [['UGC', '--c1'], ['Animated / AI', '--c2'], ['Polished', '--c3'], ['Static', '--c4']];
-let fcRows = null;
-async function loadFormatTrend() {
-  if (!fcRows) {
-    const { data, error } = await sb.from('format_trend').select('seg,quarter,bucket,n,count_pct,reach_pct,top_quartile_pct,long_running_pct');
-    if (error) { $('fcBody').innerHTML = '<p class="m">Could not load: ' + esc(error.message) + '</p>'; return; }
-    fcRows = data || [];
-  }
-  const seg = $('fcSeg').value, m = $('fcMetric').value, mLabel = $('fcMetric').selectedOptions[0].textContent.toLowerCase();
-  const rows = fcRows.filter((r) => r.seg === seg);
-  const qs = [...new Set(rows.map((r) => r.quarter))].sort();
-  if (!qs.length) { $('fcBody').innerHTML = '<p class="m">No data for this segment yet.</p>'; return; }
-  const cell = (q, b) => rows.find((r) => r.quarter === q && r.bucket === b);
-  const val = (q, b) => +(cell(q, b)?.[m] || 0);
-  const tot = (q) => FC_BUCKETS.reduce((s, [b]) => s + val(q, b), 0) || 1;
-  const nq = (q) => FC_BUCKETS.reduce((s, [b]) => s + (+(cell(q, b)?.n || 0)), 0);
-  const pct = (v) => Math.round(v) + '%';
-  const first = qs[0], last = qs[qs.length - 1];
-  const lead = FC_BUCKETS.slice(0, 2).map(([b]) => b + ' ' + pct(val(first, b)) + ' → ' + pct(val(last, b))).join(' · ');
-  $('fcBody').innerHTML = '<div class="m"><b>' + esc(seg) + '</b>, ' + esc(mLabel) + ', ' + esc(first) + ' → ' + esc(last) + ': ' + esc(lead) + '</div>' +
-    '<div class="fc-leg">' + FC_BUCKETS.map(([b, c]) => '<span><i style="background:var(' + c + ')"></i>' + esc(b) + '</span>').join('') + '</div>' +
-    '<div class="fc-plot" style="--nq:' + qs.length + '">' + qs.map((q) => '<div class="fc-col">' + FC_BUCKETS.map(([b, c]) => { const v = val(q, b); return v ? '<div class="fc-seg" style="flex:' + (v / tot(q)).toFixed(4) + ' 0 0;background:var(' + c + ')" data-tip="' + esc(q + ' · ' + b + ': ' + pct(v) + ' of ' + mLabel.replace(/^share of /, '') + ' (' + (cell(q, b)?.n || 0) + ' ads)') + '"></div>' : ''; }).join('') + '</div>').join('') + '</div>' +
-    '<div class="fc-x" style="--nq:' + qs.length + '">' + qs.map((q) => '<div><b>' + esc(q) + '</b>' + num(nq(q)) + ' ads</div>').join('') + '</div>' +
-    '<details><summary class="m" style="cursor:pointer;margin-top:8px">Table</summary><table class="fc-t"><tr><th>Quarter</th>' + FC_BUCKETS.map(([b]) => '<th>' + esc(b) + '</th>').join('') + '<th>Ads</th></tr>' +
-    qs.map((q) => '<tr><td>' + esc(q) + '</td>' + FC_BUCKETS.map(([b]) => '<td>' + pct(val(q, b)) + '</td>').join('') + '<td>' + nq(q).toLocaleString() + '</td></tr>').join('') + '</table></details>';
-}
-{
-  const tip = document.createElement('div'); tip.className = 'fc-tip hidden'; document.body.appendChild(tip);
-  $('fChart').addEventListener('mousemove', (e) => { const s = e.target.closest('[data-tip]'); if (!s) { tip.classList.add('hidden'); return; } tip.textContent = s.dataset.tip; tip.classList.remove('hidden'); tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
-  $('fChart').addEventListener('mouseleave', () => tip.classList.add('hidden'));
-}
-['fcSeg', 'fcMetric'].forEach((id) => $(id).addEventListener('change', loadFormatTrend));
+
 
 function route() {
   const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', v = !a && !pb && !tr && !pf && !hk;
@@ -948,7 +942,7 @@ function route() {
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
   $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf);
   $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr);
-  if (tr && !$('trendList').children.length) { loadTrends(); loadFormatTrend(); }
+  if (tr && !$('trendList').children.length) { loadExtTrends(); loadTrends(); }
   if (hk && !$('hookList').children.length) loadHooks();
   loadHT();
   if (v && !$('grid').children.length) loadVideos(true);
