@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://mjgsarlvstmutxkxlmix.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist:wght@700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
@@ -354,8 +356,7 @@ async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { show('login'); return; }
   me = session.user.email;
-  const { data: ok, error } = await sb.rpc('is_viewer');
-  if (error || !ok) { $('deniedMsg').textContent = (me || '') + ' is not on the allowlist. Ask Reina to add it, or sign in with an allowlisted email.'; show('denied'); return; }
+  sb.rpc('is_viewer').then(({ data: ok, error }) => { if (error || !ok) { $('deniedMsg').textContent = (me || '') + ' is not on the allowlist. Ask Reina to add it, or sign in with an allowlisted email.'; show('denied'); } });
   $('me').textContent = me;
   show('app');
   loadProducts(); loadAdProducts(); loadSkeletons();
@@ -381,7 +382,7 @@ async function loadProducts() {
 }
 
 function buildQuery(cols, withCount) {
-  let qy = sb.from('ugc').select(cols, withCount ? { count: 'exact' } : undefined);
+  let qy = sb.from('ugc').select(cols, withCount === 'head' ? { count: 'exact', head: true } : withCount ? { count: 'exact' } : undefined);
   const q = $('q').value.replace(/[,()*%\\]/g, ' ').trim();
   if (q) qy = qy.or(['caption','hook','script','account'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('product').value.trim(); if (p) qy = qy.eq('product', p);
@@ -418,19 +419,28 @@ function bindCards(root) {
   }));
 }
 
+let vSeq = 0;
+function vCount() {
+  $('count').innerHTML = (total == null ? '<span class="spin" aria-hidden="true"></span>Counting' : esc(total.toLocaleString() + ' videos')) + (total == null || offset < total ? esc(', showing ' + offset.toLocaleString()) : '') + (vVar ? ' · variants of one script <button class="link" id="clrVVar">show all</button>' : '');
+  $('clrVVar')?.addEventListener('click', () => { vVar = ''; loadVideos(true); });
+}
 async function loadVideos(reset) {
-  if (loading) return; loading = true; refreshPills();
-  if (reset) { offset = 0; $('grid').innerHTML = skelCards(12); $('count').innerHTML = LOADING; }
-  const { data, error, count } = await buildQuery(CARD_COLS, reset).range(offset, offset + PAGE - 1);
+  if (!reset && loading) return;
+  const my = reset ? ++vSeq : vSeq; loading = true; refreshPills();
+  if (reset) {
+    offset = 0; total = null; $('grid').innerHTML = skelCards(12); $('count').innerHTML = LOADING;
+    buildQuery('video_id', 'head').then(({ count }) => { if (my !== vSeq) return; total = count ?? 0; if (!loading) vCount(); });
+  }
+  const { data, error } = await buildQuery(CARD_COLS, false).range(offset, offset + PAGE - 1);
+  if (my !== vSeq) return; // a newer search or filter replaced this one
   loading = false;
   if (error) { $('grid').innerHTML = ''; $('count').textContent = 'Could not load: ' + error.message; return; }
-  if (reset) { total = count ?? 0; $('grid').innerHTML = ''; }
+  if (reset) $('grid').innerHTML = '';
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => cardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('grid').appendChild(tmp.firstChild);
   offset += data.length;
-  $('count').innerHTML = esc(total.toLocaleString() + ' videos' + (offset < total ? ', showing ' + offset.toLocaleString() : '')) + (vVar ? ' · variants of one script <button class="link" id="clrVVar">show all</button>' : '');
-  $('clrVVar')?.addEventListener('click', () => { vVar = ''; loadVideos(true); });
-  $('more').classList.toggle('hidden', offset >= total || !data.length);
+  vCount();
+  $('more').classList.toggle('hidden', data.length < PAGE || (total != null && offset >= total));
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
 ['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
@@ -447,7 +457,7 @@ async function loadAdProducts() {
   $('adProductList').innerHTML = (data || []).map((r) => '<option value="' + esc(r.product) + '">' + esc(r.n) + ' ads</option>').join('');
 }
 function buildAdQuery(withCount) {
-  let qy = sb.from('ads').select(AD_COLS, withCount ? { count: 'exact' } : undefined);
+  let qy = sb.from('ads').select(withCount === 'head' ? 'ad_key' : AD_COLS, withCount === 'head' ? { count: 'exact', head: true } : withCount ? { count: 'exact' } : undefined);
   const q = $('aq').value.replace(/[,()*%\\]/g, ' ').trim();
   if (q) qy = qy.or(['ad_copy','headline','hook_text','script','advertiser_page','beats','selling_angle'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('aproduct').value.trim(); if (p) qy = qy.eq('product', p);
@@ -476,19 +486,28 @@ function adCardHtml(r, note) {
     (r.skeleton ? '<div class="sk1">' + esc(r.skeleton) + (r.production ? ' · ' + esc(r.production) : '') + '</div>' : '') +
     '<div class="h">' + esc(r.hook_text || r.headline || r.ad_copy || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
 }
+let aSeq = 0;
+function aCount() {
+  $('acount').innerHTML = (aTotal == null ? '<span class="spin" aria-hidden="true"></span>Counting' : esc(aTotal.toLocaleString() + ' ads')) + (aTotal == null || aOffset < aTotal ? esc(', showing ' + aOffset.toLocaleString()) : '') + (aVar ? ' · variants of one script <button class="link" id="clrAVar">show all</button>' : '');
+  $('clrAVar')?.addEventListener('click', () => { aVar = ''; loadAds(true); });
+}
 async function loadAds(reset) {
-  if (aLoading) return; aLoading = true; refreshPills();
-  if (reset) { aOffset = 0; $('agrid').innerHTML = skelCards(12); $('acount').innerHTML = LOADING; }
-  const { data, error, count } = await buildAdQuery(reset).range(aOffset, aOffset + PAGE - 1);
+  if (!reset && aLoading) return;
+  const my = reset ? ++aSeq : aSeq; aLoading = true; refreshPills();
+  if (reset) {
+    aOffset = 0; aTotal = null; $('agrid').innerHTML = skelCards(12); $('acount').innerHTML = LOADING;
+    buildAdQuery('head').then(({ count }) => { if (my !== aSeq) return; aTotal = count ?? 0; if (!aLoading) aCount(); });
+  }
+  const { data, error } = await buildAdQuery(false).range(aOffset, aOffset + PAGE - 1);
+  if (my !== aSeq) return;
   aLoading = false;
   if (error) { $('agrid').innerHTML = ''; $('acount').textContent = 'Could not load: ' + error.message; return; }
-  if (reset) { aTotal = count ?? 0; $('agrid').innerHTML = ''; }
+  if (reset) $('agrid').innerHTML = '';
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => adCardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('agrid').appendChild(tmp.firstChild);
   aOffset += data.length;
-  $('acount').innerHTML = esc(aTotal.toLocaleString() + ' ads' + (aOffset < aTotal ? ', showing ' + aOffset.toLocaleString() : '')) + (aVar ? ' · variants of one script <button class="link" id="clrAVar">show all</button>' : '');
-  $('clrAVar')?.addEventListener('click', () => { aVar = ''; loadAds(true); });
-  $('amore').classList.toggle('hidden', aOffset >= aTotal || !data.length);
+  aCount();
+  $('amore').classList.toggle('hidden', data.length < PAGE || (aTotal != null && aOffset >= aTotal));
 }
 let at; ['aq','aproduct'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(at); at = setTimeout(() => loadAds(true), 350); }));
 ['achannel','aos','amedia','aseen','asort','askeleton','aprod','atagged','aTrend','aFmt','aStory','aPersona','aObj','aEdit'].forEach((id) => $(id).addEventListener('change', () => loadAds(true)));
@@ -517,22 +536,28 @@ async function loadSkeletons() {
       '</td><td class="n">' + esc(num(s.avg_est_impressions)) + '</td><td class="n">' + esc(s.real_person_share || '') + '</td><td>' + esc(s.example_brands || '') + '</td></tr>').join('');
 }
 $('skTable')?.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-s]'); if (tr) goAds({ askeleton: tr.dataset.s }); });
+const PB_CACHE = 'fr_pb_cache_v1';
+function applyThumbs(rows) {
+  // Playbooks are UGC + ads together: alternate top UGC covers (by views) and top ads (tagged first, by impressions), up to 4 each; extras replace images that fail to load.
+  const byKind = {}; pbThumbs = {};
+  rows.forEach((r) => { const u = safeUrl(r.url); if (!u) return; const b = (byKind[r.product] = byKind[r.product] || { ugc: [], ad: [] }); (b[r.kind] || (b[r.kind] = [])).push(u); });
+  Object.entries(byKind).forEach(([prod, b]) => { const pool = []; for (let i = 0; i < 4; i++) { if (b.ugc[i]) pool.push({ u: b.ugc[i], k: 'UGC' }); if (b.ad[i]) pool.push({ u: b.ad[i], k: 'Ad' }); } pbThumbs[prod] = pool; });
+}
+let pbFresh = false;
 async function loadPlaybooks() {
-  if (!playbooks.length) {
-    $('pcount').innerHTML = LOADING; $('pgrid').innerHTML = skelPb(9);
-    const [{ data, error }] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats()]);
-    if (error) { $('pcount').textContent = 'Could not load: ' + error.message; return; }
-    playbooks = data || [];
-    // Playbooks are UGC + ads together: alternate top UGC covers (by views) and top ads (tagged first, by impressions), up to 4 each; extras replace images that fail to load.
-    const byKind = {};
-    for (let from = 0; from < 6000; from += 1000) {
-      const { data: th } = await sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999);
-      (th || []).forEach((r) => { const u = safeUrl(r.url); if (!u) return; const b = (byKind[r.product] = byKind[r.product] || { ugc: [], ad: [] }); (b[r.kind] || (b[r.kind] = [])).push(u); });
-      if (!th || th.length < 1000) break;
-    }
-    Object.entries(byKind).forEach(([prod, b]) => { const pool = []; for (let i = 0; i < 4; i++) { if (b.ugc[i]) pool.push({ u: b.ugc[i], k: 'UGC' }); if (b.ad[i]) pool.push({ u: b.ad[i], k: 'Ad' }); } pbThumbs[prod] = pool; });
-  }
-  renderPlaybooks();
+  if (pbFresh) { renderPlaybooks(); return; }
+  let cached = null; try { cached = JSON.parse(localStorage.getItem(PB_CACHE) || 'null'); } catch { cached = null; }
+  if (cached && !playbooks.length) { playbooks = cached.playbooks; pstats = cached.pstats; pcounts = cached.pcounts; applyThumbs(cached.thumbs); renderPlaybooks(); }
+  else if (!playbooks.length) { $('pcount').innerHTML = LOADING; $('pgrid').innerHTML = skelPb(9); }
+  const th = (from) => sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999);
+  pstats = {}; pcounts = {};
+  const [pb, , t0, t1, t2] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), th(0), th(1000), th(2000)]);
+  if (pb.error) { if (!playbooks.length) $('pcount').textContent = 'Could not load: ' + pb.error.message; return; }
+  playbooks = pb.data || []; pbFresh = true;
+  const thumbs = [...(t0.data || []), ...(t1.data || []), ...(t2.data || [])];
+  applyThumbs(thumbs);
+  try { localStorage.setItem(PB_CACHE, JSON.stringify({ playbooks, pstats, pcounts, thumbs })); } catch { /* storage full or blocked: fine, just no cache */ }
+  if (location.hash === '#playbooks') renderPlaybooks();
 }
 const pbPh = (name) => '<div class="ph0"><b>' + esc(String(name || '·').trim().charAt(0).toUpperCase()) + '</b></div>';
 function renderPlaybooks() {
