@@ -53,6 +53,12 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .pill select,.row .pill select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;font-size:16px}
 .reset{height:38px;padding:0 6px;border:0;background:none;color:var(--mute);font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px}.reset:hover{color:var(--ink)}
 .count{padding:10px max(3vw,14px) 0;color:var(--mute);font-size:13px}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--mute);border-radius:50%;vertical-align:-2px;margin-right:8px;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shim{background:linear-gradient(100deg,var(--chip) 30%,var(--card) 50%,var(--chip) 70%);background-size:300% 100%;animation:shim 1.3s ease-in-out infinite;border-radius:6px}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.spin,.shim{animation:none}}
+.skc{pointer-events:none}.skc .l{height:11px;margin-top:7px}.skc .l.w6{width:60%}.skc .l.w8{width:85%}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;padding:12px max(3vw,14px) 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
 .card:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
@@ -254,7 +260,6 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
   <button class="more hidden" id="amore">Load more</button>
 </main>
 <main id="vPlaybooks" class="hidden">
-  <div class="sec"><details id="skBox"><summary>Skeletons: the reusable ad structures across all brands (click one to see its ads)</summary><div style="overflow-x:auto"><table class="sk" id="skTable"></table></div></details></div>
   <div class="count" id="pcount"></div>
   <div class="pgrid" id="pgrid"></div>
 </main>
@@ -263,7 +268,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <div class="m">Share of tracked ads in each creative bucket, grouped by the quarter BigSpy first saw the ad.</div>
     <div class="row"><select id="fcSeg"><option>All apps</option><option>Creative AI apps</option><option>Productivity / edu / other</option></select>
       <select id="fcMetric"><option value="reach_pct">Share of est. reach</option><option value="count_pct">Share of ads</option><option value="top_quartile_pct">Share of top-25% ads by reach</option><option value="long_running_pct">Share of ads running 30d+</option></select></div>
-    <div id="fcBody"><p class="m">Loading…</p></div></div>
+    <div id="fcBody"><p class="m"><span class="spin" aria-hidden="true"></span>Loading</p></div></div>
   <div class="row"><select id="tStatus"><option value="">Rising + watch</option><option value="rising">Rising only (3+ brands)</option></select>
     <select id="tKind"><option value="">Hashtags + sounds</option><option value="hashtag">Hashtags</option><option value="sound">Sounds</option></select>
     <select id="tSort"><option value="last_seen">Most recent</option><option value="first_seen">Newest first seen</option><option value="products_recent">Most brands</option></select></div>
@@ -352,6 +357,9 @@ function refreshPills() { document.querySelectorAll('.pill select').forEach(sync
 document.querySelectorAll('.filters input').forEach((i) => i.addEventListener('input', syncResets));
 enhancePills(document);
 
+const LOADING = '<span class="spin" aria-hidden="true"></span>Loading';
+const skelCards = (n) => Array.from({ length: n }, () => '<div class="card skc" aria-hidden="true"><div class="thumb shim" style="border-radius:0"></div><div class="meta"><div class="shim l w6"></div><div class="shim l w8"></div></div></div>').join('');
+const skelPb = (n) => Array.from({ length: n }, () => '<div class="pcard skc" aria-hidden="true"><div class="pthumbs">' + '<div class="shim" style="aspect-ratio:9/16"></div>'.repeat(3) + '</div><div class="shim l w6"></div><div class="shim l w8"></div><div class="shim l w8"></div></div>').join('');
 function show(id) { ['login','denied','app'].forEach((x) => $(x).classList.toggle('hidden', x !== id)); }
 
 async function boot() {
@@ -364,7 +372,7 @@ async function boot() {
   show('app');
   loadProducts(); loadAdProducts(); loadSkeletons();
   sb.from('ugc_unavailable').select('platform,video_id').limit(5000).then(({ data }) => { unavailable = new Set((data || []).map((u) => u.platform + '|' + u.video_id)); document.querySelectorAll('.card[data-v]').forEach((c) => { if (unavailable.has(c.dataset.p + '|' + c.dataset.v)) { const n = c.querySelector('.nocover span'); if (n) n.textContent = 'Deleted on TikTok'; } }); });
-  await loadBoards();
+  loadBoards();
   route();
 }
 
@@ -425,11 +433,11 @@ function bindCards(root) {
 
 async function loadVideos(reset) {
   if (loading) return; loading = true; refreshPills();
-  if (reset) { offset = 0; $('grid').innerHTML = ''; $('count').textContent = 'Loading…'; }
+  if (reset) { offset = 0; $('grid').innerHTML = skelCards(12); $('count').innerHTML = LOADING; }
   const { data, error, count } = await buildQuery(CARD_COLS, reset).range(offset, offset + PAGE - 1);
   loading = false;
-  if (error) { $('count').textContent = 'Could not load: ' + error.message; return; }
-  if (reset) total = count ?? 0;
+  if (error) { $('grid').innerHTML = ''; $('count').textContent = 'Could not load: ' + error.message; return; }
+  if (reset) { total = count ?? 0; $('grid').innerHTML = ''; }
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => cardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('grid').appendChild(tmp.firstChild);
   offset += data.length;
@@ -483,11 +491,11 @@ function adCardHtml(r, note) {
 }
 async function loadAds(reset) {
   if (aLoading) return; aLoading = true; refreshPills();
-  if (reset) { aOffset = 0; $('agrid').innerHTML = ''; $('acount').textContent = 'Loading…'; }
+  if (reset) { aOffset = 0; $('agrid').innerHTML = skelCards(12); $('acount').innerHTML = LOADING; }
   const { data, error, count } = await buildAdQuery(reset).range(aOffset, aOffset + PAGE - 1);
   aLoading = false;
-  if (error) { $('acount').textContent = 'Could not load: ' + error.message; return; }
-  if (reset) aTotal = count ?? 0;
+  if (error) { $('agrid').innerHTML = ''; $('acount').textContent = 'Could not load: ' + error.message; return; }
+  if (reset) { aTotal = count ?? 0; $('agrid').innerHTML = ''; }
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => adCardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('agrid').appendChild(tmp.firstChild);
   aOffset += data.length;
@@ -517,14 +525,14 @@ async function loadSkeletons() {
   const { data } = await sb.from('skeletons').select('*').order('ads', { ascending: false });
   skeletons = data || [];
   $('askeleton').innerHTML = '<option value="">All skeletons</option>' + skeletons.map((s) => '<option>' + esc(s.name) + '</option>').join(''); syncPill($('askeleton'));
-  $('skTable').innerHTML = '<tr><th>Skeleton</th><th>Beats</th><th>Ads</th><th>Brands</th><th>Avg reach / ad</th><th>Real person</th><th>Brands running it</th></tr>' +
+  if ($('skTable')) $('skTable').innerHTML = '<tr><th>Skeleton</th><th>Beats</th><th>Ads</th><th>Brands</th><th>Avg reach / ad</th><th>Real person</th><th>Brands running it</th></tr>' +
     skeletons.map((s) => '<tr data-s="' + esc(s.name) + '"><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.definition) + '</td><td class="n">' + esc(s.ads) + '</td><td class="n">' + esc(s.brands) +
       '</td><td class="n">' + esc(num(s.avg_est_impressions)) + '</td><td class="n">' + esc(s.real_person_share || '') + '</td><td>' + esc(s.example_brands || '') + '</td></tr>').join('');
 }
-$('skTable').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-s]'); if (tr) goAds({ askeleton: tr.dataset.s }); });
+$('skTable')?.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-s]'); if (tr) goAds({ askeleton: tr.dataset.s }); });
 async function loadPlaybooks() {
   if (!playbooks.length) {
-    $('pcount').textContent = 'Loading…';
+    $('pcount').innerHTML = LOADING; $('pgrid').innerHTML = skelPb(9);
     const [{ data, error }] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats()]);
     if (error) { $('pcount').textContent = 'Could not load: ' + error.message; return; }
     playbooks = data || [];
@@ -575,7 +583,7 @@ function openPlaybook(name) { location.hash = '#pb=' + encodeURIComponent(name);
 const truthy = (v) => v === true || /^(true|yes|y|1)$/i.test(String(v ?? '').trim());
 async function renderProfile(name) {
   window.scrollTo(0, 0);
-  $('prof').innerHTML = '<p>Loading…</p>';
+  $('prof').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
   const p = playbooks.find((x) => x.product === name) || { product: name };
   const [tpls, ads, adCount, ugc, ugcCount, bpg, bc] = await Promise.all([
@@ -753,7 +761,7 @@ function bindBoardAdd(refTable, refKey) {
 async function openAd(k) {
   const [src, key] = k.split('|');
   $('drawer').classList.remove('hidden');
-  $('player').innerHTML = ''; $('info').innerHTML = '<p>Loading…</p>';
+  $('player').innerHTML = ''; $('info').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   const { data: r, error } = await sb.from('ads').select('*').eq('source', src).eq('ad_key', key).single();
   if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
   const vid = safeUrl(r.video_url), img = safeUrl(r.preview_url);
@@ -781,7 +789,7 @@ async function openAd(k) {
 
 async function openVideo(p, v) {
   $('drawer').classList.remove('hidden');
-  $('player').innerHTML = ''; $('info').innerHTML = '<p>Loading…</p>';
+  $('player').innerHTML = ''; $('info').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   const { data: r, error } = await sb.from('ugc').select('*').eq('platform', p).eq('video_id', v).single();
   if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
   const src = embedUrl(r), link = safeUrl(r.url);
@@ -843,7 +851,7 @@ $('delBoard').addEventListener('click', async () => {
 async function openBoard(id) {
   currentBoard = boards.find((b) => b.id === id); if (!currentBoard) return;
   $('boardList').classList.add('hidden'); $('boardView').classList.remove('hidden');
-  $('boardTitle').textContent = currentBoard.name; $('boardGrid').innerHTML = '<p>Loading…</p>';
+  $('boardTitle').textContent = currentBoard.name; $('boardGrid').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   const { data: items } = await sb.from('board_items').select('ref_table,ref_key,note,added_at').eq('board_id', id).order('added_at', { ascending: false });
   if (!items?.length) { $('boardGrid').innerHTML = '<p style="color:var(--mute)">This board is empty.</p>'; return; }
   const ok = (x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]);
@@ -861,7 +869,7 @@ async function openBoard(id) {
 
 // ── Trends (library radar: hashtags / sounds suddenly used by several brands; table public.trends, refreshed daily 10:00 SGT) ──
 async function loadTrends() {
-  $('tcount').textContent = 'Loading…'; $('trendList').innerHTML = '';
+  $('tcount').innerHTML = LOADING; $('trendList').innerHTML = '';
   let qy = sb.from('trends').select('*');
   if ($('tStatus').value) qy = qy.eq('status', $('tStatus').value);
   if ($('tKind').value) qy = qy.eq('kind', $('tKind').value);
@@ -919,7 +927,7 @@ function goTpl(layer, key, where) {
   else { vVar = ''; $(LAYERS[layer].v).value = key; refreshPills(); location.hash = '#videos'; loadVideos(true); }
 }
 async function loadHooks() {
-  $('hcount').textContent = 'Loading…';
+  $('hcount').innerHTML = LOADING;
   await loadHT();
   const layer = $('hLayer').value, fam = layer === 'hook' ? $('hFam').value : '', key = $('hSort').value;
   $('hFam').closest('.pill')?.classList.toggle('hidden', layer !== 'hook');
