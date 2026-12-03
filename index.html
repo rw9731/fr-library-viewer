@@ -8,7 +8,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#151515">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist:wght@700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
@@ -25,7 +26,7 @@ button{cursor:pointer}
 .hidden{display:none!important}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:16px;padding:12px max(3vw,14px)}
-.brand{font-size:20px;color:#151515;white-space:nowrap;line-height:1}.brand .fr{font-family:Geist,Inter,sans-serif;font-weight:700}.brand .cr{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}.brand .lib{font-family:Inter,sans-serif;font-size:12px;font-weight:500;color:var(--mute);margin-left:8px;letter-spacing:.06em;text-transform:uppercase}
+.brand{font-size:20px;color:var(--ink);white-space:nowrap;line-height:1}.brand .fr{font-family:Geist,Inter,sans-serif;font-weight:700}.brand .cr{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}.brand .lib{font-family:Inter,sans-serif;font-size:12px;font-weight:500;color:var(--mute);margin-left:8px;letter-spacing:.06em;text-transform:uppercase}
 .tabs{display:flex;gap:4px}
 .tabs a{padding:7px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}
 .tabs a.on{background:var(--chip);color:var(--ink)}
@@ -113,7 +114,8 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .pcard .play{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .toplist a{color:inherit}
 .pcard .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
-.pcard .pthumbs img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:var(--chip);display:block}
+.pcard .pthumbs img,.pcard .pthumbs .ph0{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:var(--chip);display:block}
+.pcard .pthumbs .ph0{display:grid;place-items:center;background:linear-gradient(165deg,var(--chip),var(--bg))}.pcard .pthumbs .ph0 b{font:italic 400 40px/1 "Instrument Serif",Georgia,serif;color:var(--ink);opacity:.28}
 .prof{padding:14px max(3vw,14px) 56px}
 .prof h1{margin:8px 0 2px;font-size:30px;line-height:1.1;letter-spacing:-.01em}
 .prof .pos{color:var(--mute)}
@@ -142,7 +144,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .toc button.on{background:var(--chip);color:var(--ink);font-weight:600}
 .toc button.sub{padding-left:14px;font-size:12.5px}
 .toc .x{color:var(--hot);font-weight:600;margin-left:4px;white-space:nowrap}
-.pcard .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pcard .rk{font-size:12px;font-weight:700;color:#fff;background:var(--hot);border-radius:6px;padding:1px 7px}.pcard .rk.t2{background:var(--ink)}.pcard .rk.t3{background:var(--chip);color:var(--mute)}
+.pcard .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pcard .rk{font-size:12px;font-weight:700;color:#fff;background:var(--hot);border-radius:6px;padding:1px 7px}.pcard .rk.t2{background:var(--ink);color:var(--bg)}.pcard .rk.t3{background:var(--chip);color:var(--mute)}
 .pdiv{grid-column:1/-1;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}.pdiv b{color:var(--ink);font-size:15px;margin-right:6px}
 .pcard .kp{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0}
@@ -525,11 +527,16 @@ async function loadPlaybooks() {
     const [{ data, error }] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats()]);
     if (error) { $('pcount').textContent = 'Could not load: ' + error.message; return; }
     playbooks = data || [];
-    const { data: th } = await sb.from('ads').select('product,preview_url').not('tagged', 'is', null).not('preview_url', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(3000);
-    (th || []).forEach((r) => { const u = safeUrl(r.preview_url); if (!u) return; (pbThumbs[r.product] = pbThumbs[r.product] || []); if (pbThumbs[r.product].length < 3) pbThumbs[r.product].push(u); });
+    // Up to 4 top ads (tagged first, by impressions) then up to 4 top UGC covers per product; extras replace images that fail to load.
+    for (let from = 0; from < 6000; from += 1000) {
+      const { data: th } = await sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999);
+      (th || []).forEach((r) => { const u = safeUrl(r.url); if (u) (pbThumbs[r.product] = pbThumbs[r.product] || []).push(u); });
+      if (!th || th.length < 1000) break;
+    }
   }
   renderPlaybooks();
 }
+const pbPh = (name) => '<div class="ph0"><b>' + esc(String(name || '·').trim().charAt(0).toUpperCase()) + '</b></div>';
 function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
   const by = $('psort').value;
@@ -540,11 +547,17 @@ function renderPlaybooks() {
   const kp = (st) => !st ? '' : [st.revenue_usd ? money(st.revenue_usd) + ' ' + (/arr|run/i.test(st.revenue_metric || '') ? 'ARR' : 'rev') : '', st.valuation_usd ? money(st.valuation_usd) + ' val' : st.funding_usd ? money(st.funding_usd) + ' raised' : '', st.x_followers ? num(st.x_followers) + ' on X' : ''].filter(Boolean).join(' · ');
   const firstLab = by === 'heat' ? rows.findIndex((p) => isLab(p.product)) : -1;
   $('pgrid').innerHTML = rows.map((p, i) => (i === firstLab ? '<div class="pdiv"><b>Model labs &amp; chatbots</b>benchmarks, ranked among themselves; too big and too well-funded to compare with the apps above</div>' : '') + '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
-    ((pbThumbs[p.product] || []).length ? '<div class="pthumbs">' + pbThumbs[p.product].slice(0, 3).map((u) => '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(u) + '">').join('') + '</div>' : '') +
+    '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => (pbThumbs[p.product] || [])[k] ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(pbThumbs[p.product][k]) + '">' : pbPh(p.product)).join('') + '</div>' +
     '<div class="ph">' + (isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
     '<b>' + esc(p.product) + '</b></div>' + (kp(pstats[p.product]) ? '<div class="kp">' + esc(kp(pstats[p.product])) + '</div>' : '') + '<div class="pos">' + esc(p.positioning || '') +
     '</div><div class="play">' + esc(p.the_play || '') + '</div></div>').join('');
-  $('pgrid').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
+  $('pgrid').querySelectorAll('.pthumbs img').forEach((img) => img.addEventListener('error', function onErr() {
+    const box = img.parentElement, pool = pbThumbs[box?.closest('.pcard')?.dataset.pb] || [], i = +box.dataset.next;
+    const used = new Set([...box.querySelectorAll('img')].map((x) => x.getAttribute('src')));
+    let k = i; while (k < pool.length && used.has(pool[k])) k++;
+    if (k < pool.length) { box.dataset.next = k + 1; img.src = pool[k]; return; }
+    img.removeEventListener('error', onErr); img.outerHTML = pbPh(box.closest('.pcard').dataset.pb);
+  }));
 }
 $('pq').addEventListener('input', renderPlaybooks);
 $('psort').addEventListener('change', renderPlaybooks);
