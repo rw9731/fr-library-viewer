@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>FR Library</title>
+<title>FR Creations · Library</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist:wght@700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a working tool for two researchers, quiet and dense
    IDEA: a photographer's contact sheet: frames in a grid, loupe opens one
@@ -21,7 +21,7 @@ button{cursor:pointer}
 .hidden{display:none!important}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:16px;padding:12px max(3vw,14px)}
-.brand{font-weight:700;font-size:18px;letter-spacing:-.01em}
+.brand{font-size:20px;color:#151515;white-space:nowrap;line-height:1}.brand .fr{font-family:Geist,Inter,sans-serif;font-weight:700}.brand .cr{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}.brand .lib{font-family:Inter,sans-serif;font-size:12px;font-weight:500;color:var(--mute);margin-left:8px;letter-spacing:.06em;text-transform:uppercase}
 .tabs{display:flex;gap:4px}
 .tabs a{padding:7px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}
 .tabs a.on{background:var(--chip);color:var(--ink)}
@@ -105,7 +105,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 </head>
 <body>
 <div id="login" class="center hidden">
-  <h1>FR Library</h1>
+  <h1 class="brand" style="font-size:34px"><span class="fr">FR</span><span class="cr"> Creations</span></h1><p style="margin:6px 0 0;color:var(--mute)">Library</p>
   <p>FR's internal UGC library. Sign in with an allowlisted email and we'll send you a login link.</p>
   <form id="loginForm"><input id="email" type="email" placeholder="you@frcreations.co" required autocomplete="email"><button class="btn full" type="submit">Send login link</button></form>
   <div id="loginMsg" class="msg"></div>
@@ -115,7 +115,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 <div id="app" class="hidden">
 <header>
   <div class="top">
-    <div class="brand">FR Library</div>
+    <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
     <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#trends" id="tTrends">Trends</a><a href="#boards" id="tBoards">Boards</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
