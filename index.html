@@ -13,7 +13,7 @@
    PICTURE: the cover wall itself
    COLOUR and TYPE: ink ground, paper cards, one signal red for hits; Inter
    LAYOUT: sticky filter bar, auto-fill grid, side drawer for one video */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3f0,#111214);--card:light-dark(#ffffff,#1b1c1f);--ink:light-dark(#16171a,#ecebe8);--mute:light-dark(#6b6b70,#9a9aa0);--line:light-dark(#e2e0db,#2a2b2f);--hot:#e5372b;--chip:light-dark(#eceae5,#25262a)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f3f0,#111214);--card:light-dark(#ffffff,#1b1c1f);--ink:light-dark(#16171a,#ecebe8);--mute:light-dark(#6b6b70,#9a9aa0);--line:light-dark(#e2e0db,#2a2b2f);--hot:#e5372b;--chip:light-dark(#eceae5,#25262a);--line2:light-dark(#c9c6bf,#3d3e43);--ring:light-dark(rgba(22,23,26,.10),rgba(236,235,232,.16))}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -27,16 +27,34 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .tabs a.on{background:var(--chip);color:var(--ink)}
 .who{margin-left:auto;color:var(--mute);font-size:13px;display:flex;gap:10px;align-items:center}
 .link{background:none;border:0;color:var(--mute);text-decoration:underline;padding:0}
-.filters{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(3vw,14px) 12px}
-.filters input,.filters select{height:40px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 10px;font-size:15px}
-#q{flex:1 1 220px}#product{flex:1 1 180px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px max(3vw,14px) 12px}
+.filters input,.trends .row input{height:38px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:14px;outline:none;transition:border-color .12s,box-shadow .12s}
+.filters input::placeholder{color:var(--mute)}
+.filters input:hover{border-color:var(--line2)}
+.filters input:focus{border-color:var(--ink);box-shadow:0 0 0 3px var(--ring)}
+.filters input.on{border-color:var(--ink)}
+.filters input[type=search]{padding-left:36px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8a90' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 12px 50%}
+#q,#aq{flex:1 1 240px}#product,#aproduct{flex:0 1 200px}
+.pill{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 32px 0 13px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;line-height:1;white-space:nowrap;cursor:pointer;user-select:none;transition:border-color .12s,background .12s,box-shadow .12s}
+.pill:hover{border-color:var(--line2)}
+.pill:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px var(--ring)}
+.pill::after{content:"";position:absolute;right:13px;top:50%;width:6px;height:6px;margin-top:-5px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);opacity:.5;pointer-events:none}
+.pill .pl{font-weight:500}
+.pill .pv{font-weight:600;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.pill.idle .pv{display:none}
+.pill.set .pl,.pill.sortp .pl{color:var(--mute)}
+.pill.set{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pill.set .pl{color:inherit;opacity:.65}
+.pill.sortp{margin-left:auto}
+.pill select,.row .pill select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;font-size:16px}
+.reset{height:38px;padding:0 6px;border:0;background:none;color:var(--mute);font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px}.reset:hover{color:var(--ink)}
 .count{padding:10px max(3vw,14px) 0;color:var(--mute);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;padding:12px max(3vw,14px) 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
 .card:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .thumb{position:relative;aspect-ratio:9/16;background:var(--chip)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb .nocover{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:12px;padding:10px;text-align:center}
+.thumb .nocover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mute);font-size:12px;padding:12px;text-align:center;background:linear-gradient(165deg,var(--chip),var(--bg))}
+.thumb .nocover b{font:italic 400 46px/1 "Instrument Serif",Georgia,serif;color:var(--ink);opacity:.28}
 .badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-weight:700;font-size:13px;padding:2px 7px;border-radius:6px}
 .hit{position:absolute;right:8px;top:8px;background:var(--hot);color:#fff;font-weight:700;font-size:12px;padding:2px 6px;border-radius:6px}
 .plat{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:1px 6px;border-radius:5px}
@@ -69,7 +87,8 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .field div{white-space:pre-wrap;overflow-wrap:anywhere}
 details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row select,.row input{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card)}
+.row select,.row input{height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:14px}
+.row select{-webkit-appearance:none;appearance:none;padding-right:32px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238a8a90' stroke-width='1.6'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center}
 .boards{padding:16px max(3vw,14px) 40px}
 .blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
 .bcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
@@ -162,8 +181,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
-    <input id="q" type="search" placeholder="Search hook, caption, script, account">
-    <input id="product" list="productList" placeholder="Product (all)"><datalist id="productList"></datalist>
+    <input id="q" type="search" placeholder="Search hooks, scripts, accounts">
+    <input id="product" list="productList" placeholder="All products" autocomplete="off"><datalist id="productList"></datalist>
     <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
     <select id="format"><option value="">All formats</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
@@ -171,8 +190,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option></select>
   </div>
   <div class="filters hidden" id="adFilterBar">
-    <input id="aq" type="search" placeholder="Search ad copy, headline, hook, advertiser">
-    <input id="aproduct" list="adProductList" placeholder="Product (all)"><datalist id="adProductList"></datalist>
+    <input id="aq" type="search" placeholder="Search ad copy, hooks, advertisers">
+    <input id="aproduct" list="adProductList" placeholder="All products" autocomplete="off"><datalist id="adProductList"></datalist>
     <select id="achannel"><option value="">All channels</option><option>facebook</option><option>instagram</option><option>tiktok</option><option>youtube</option><option>admob</option><option>twitter</option></select>
     <select id="aos"><option value="">All OS</option><option>iOS</option><option>Android</option><option>Web</option></select>
     <select id="amedia"><option value="">Video + image</option><option value="video">Video only</option><option value="image">Image only</option></select>
@@ -249,6 +268,39 @@ let me = null, offset = 0, total = 0, loading = false, boards = [], currentBoard
 
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
+// ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
+const PILL = { platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const isSortSel = (sel) => /sort$/i.test(sel.id);
+function syncPill(sel) {
+  const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
+  const o = sel.options[sel.selectedIndex], txt = o ? o.textContent : '';
+  const sort = isSortSel(sel), idle = !sort && sel.selectedIndex <= 0;
+  w.querySelector('.pv').textContent = txt; w.title = (PILL[sel.id] || '') + ': ' + txt;
+  w.classList.toggle('idle', idle); w.classList.toggle('set', !sort && !idle);
+}
+function enhancePills(root) {
+  root.querySelectorAll('select[id]').forEach((sel) => {
+    if (!PILL[sel.id] || sel.parentElement.classList.contains('pill')) return;
+    const w = document.createElement('label'); w.className = 'pill' + (isSortSel(sel) ? ' sortp' : '');
+    w.innerHTML = '<span class="pl"></span><span class="pv"></span>'; w.querySelector('.pl').textContent = PILL[sel.id];
+    sel.before(w); w.appendChild(sel);
+    sel.addEventListener('change', () => { syncPill(sel); syncResets(); }); syncPill(sel);
+  });
+}
+function barActive(bar) { return [...bar.querySelectorAll('input')].some((i) => i.value.trim()) || [...bar.querySelectorAll('.pill:not(.sortp) select')].some((s) => s.selectedIndex > 0); }
+function syncResets() {
+  document.querySelectorAll('.filters input:not([type=search])').forEach((i) => i.classList.toggle('on', !!i.value.trim()));
+  document.querySelectorAll('.reset').forEach((b) => b.classList.toggle('hidden', !barActive($(b.dataset.bar))));
+}
+function refreshPills() { document.querySelectorAll('.pill select').forEach(syncPill); syncResets(); }
+[['filterBar', () => loadVideos(true)], ['adFilterBar', () => loadAds(true)]].forEach(([id, reload]) => {
+  const bar = $(id), b = document.createElement('button'); b.className = 'reset hidden'; b.dataset.bar = id; b.textContent = 'Clear filters';
+  b.addEventListener('click', () => { bar.querySelectorAll('input').forEach((i) => { i.value = ''; }); bar.querySelectorAll('.pill:not(.sortp) select').forEach((s) => { s.selectedIndex = 0; }); refreshPills(); reload(); });
+  const sortPill = bar.querySelector('select[id$="sort"]'); sortPill ? sortPill.before(b) : bar.appendChild(b);
+});
+document.querySelectorAll('.filters input').forEach((i) => i.addEventListener('input', syncResets));
+enhancePills(document);
+
 function show(id) { ['login','denied','app'].forEach((x) => $(x).classList.toggle('hidden', x !== id)); }
 
 async function boot() {
@@ -260,7 +312,7 @@ async function boot() {
   $('me').textContent = me;
   show('app');
   loadProducts(); loadAdProducts(); loadSkeletons();
-  sb.from('ugc_unavailable').select('platform,video_id').limit(5000).then(({ data }) => { unavailable = new Set((data || []).map((u) => u.platform + '|' + u.video_id)); document.querySelectorAll('.card[data-v]').forEach((c) => { if (unavailable.has(c.dataset.p + '|' + c.dataset.v)) { const n = c.querySelector('.nocover'); if (n) n.textContent = 'Deleted on TikTok'; } }); });
+  sb.from('ugc_unavailable').select('platform,video_id').limit(5000).then(({ data }) => { unavailable = new Set((data || []).map((u) => u.platform + '|' + u.video_id)); document.querySelectorAll('.card[data-v]').forEach((c) => { if (unavailable.has(c.dataset.p + '|' + c.dataset.v)) { const n = c.querySelector('.nocover span'); if (n) n.textContent = 'Deleted on TikTok'; } }); });
   await loadBoards();
   route();
 }
@@ -300,7 +352,7 @@ function cardHtml(r, note) {
   const cover = safeUrl(r.cover_url);
   return '<div class="card" tabindex="0" data-p="' + esc(r.platform) + '" data-v="' + esc(r.video_id) + '">' +
     '<div class="thumb">' + (cover ? '<img loading="lazy" alt="" src="' + esc(cover) + '">' : '') +
-    '<div class="nocover' + (cover ? ' hidden' : '') + '">' + (unavailable.has(r.platform + '|' + r.video_id) ? 'Deleted on TikTok' : 'No cover yet') + '</div>' +
+    '<div class="nocover' + (cover ? ' hidden' : '') + '"><b>' + esc((r.product || r.account || '·').trim().charAt(0).toUpperCase()) + '</b><span>' + (unavailable.has(r.platform + '|' + r.video_id) ? 'Deleted on TikTok' : (cover ? 'Cover unavailable' : 'No cover yet')) + '</span></div>' +
     '<span class="plat">' + (r.platform === 'instagram' ? 'IG' : 'TT') + '</span>' +
     (outlier(r) >= 3 ? '<span class="hit">' + esc(fmtX(outlier(r))) + '</span>' : '') +
     '<span class="badge">' + esc(num(r.views)) + '</span></div>' +
@@ -309,11 +361,15 @@ function cardHtml(r, note) {
     '<div class="h">' + esc(r.hook || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
 }
 function bindCards(root) {
-  root.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.remove(); img.parentElement?.querySelector('.nocover')?.classList.remove('hidden'); }, { once: true }));
+  root.querySelectorAll('img').forEach((img) => img.addEventListener('error', function onErr() {
+    const tries = +(img.dataset.t || 0), box = img.parentElement;
+    if (tries < 2 && /^https:/.test(img.src)) { img.dataset.t = tries + 1; img.style.visibility = 'hidden'; img.addEventListener('load', () => { img.style.visibility = ''; }, { once: true }); setTimeout(() => { const u = new URL(img.src); u.searchParams.set('r', String(tries + 1)); img.src = u.href; }, 1200 * (tries + 1)); return; }
+    img.removeEventListener('error', onErr); img.remove(); box?.querySelector('.nocover')?.classList.remove('hidden');
+  }));
 }
 
 async function loadVideos(reset) {
-  if (loading) return; loading = true;
+  if (loading) return; loading = true; refreshPills();
   if (reset) { offset = 0; $('grid').innerHTML = ''; $('count').textContent = 'Loading…'; }
   const { data, error, count } = await buildQuery(CARD_COLS, reset).range(offset, offset + PAGE - 1);
   loading = false;
@@ -367,7 +423,7 @@ function adCardHtml(r, note) {
     '<div class="h">' + esc(r.hook_text || r.headline || r.ad_copy || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
 }
 async function loadAds(reset) {
-  if (aLoading) return; aLoading = true;
+  if (aLoading) return; aLoading = true; refreshPills();
   if (reset) { aOffset = 0; $('agrid').innerHTML = ''; $('acount').textContent = 'Loading…'; }
   const { data, error, count } = await buildAdQuery(reset).range(aOffset, aOffset + PAGE - 1);
   aLoading = false;
@@ -400,7 +456,7 @@ async function loadStats() {
 async function loadSkeletons() {
   const { data } = await sb.from('skeletons').select('*').order('ads', { ascending: false });
   skeletons = data || [];
-  $('askeleton').innerHTML = '<option value="">All skeletons</option>' + skeletons.map((s) => '<option>' + esc(s.name) + '</option>').join('');
+  $('askeleton').innerHTML = '<option value="">All skeletons</option>' + skeletons.map((s) => '<option>' + esc(s.name) + '</option>').join(''); syncPill($('askeleton'));
   $('skTable').innerHTML = '<tr><th>Skeleton</th><th>Beats</th><th>Ads</th><th>Brands</th><th>Avg reach / ad</th><th>Real person</th><th>Brands running it</th></tr>' +
     skeletons.map((s) => '<tr data-s="' + esc(s.name) + '"><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.definition) + '</td><td class="n">' + esc(s.ads) + '</td><td class="n">' + esc(s.brands) +
       '</td><td class="n">' + esc(num(s.avg_est_impressions)) + '</td><td class="n">' + esc(s.real_person_share || '') + '</td><td>' + esc(s.example_brands || '') + '</td></tr>').join('');
