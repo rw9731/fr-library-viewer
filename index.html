@@ -291,9 +291,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
   <div class="count" id="tcount" style="padding:0 0 10px"></div>
   <div id="trendList"></div>
   <div class="lens">
-    <div class="sechd2" style="margin-top:34px"><h2>Sounds and account matrix</h2><span>Two angles Social Growth Engineers reads hits with, computed from our own UGC library.</span></div>
-    <details id="sndBox"><summary>Sounds reused across apps</summary><div class="m" style="margin-top:6px">Non-original sounds used by 2+ apps in our library. Rising = more uses in the last 14 days than the 14 before.</div><div style="overflow-x:auto"><table class="xt" id="sndT"></table></div></details>
-    <details id="accBox"><summary>Account matrix by app</summary><div class="m" style="margin-top:6px">How many accounts carry each app, how many are app-dedicated (4+ videos for that one app) or persona accounts with the app in the handle, and whether reach depends on one account. Click an app to see its videos.</div><div style="overflow-x:auto"><table class="xt" id="accT"></table></div></details>
+    <div class="sechd2" style="margin-top:34px"><h2>Sounds reused across apps</h2><span>Non-original sounds used by 2+ apps in our UGC library. Rising = more uses in the last 14 days than the 14 before.</span></div>
+    <details id="sndBox" open><summary>Show table</summary><div style="overflow-x:auto"><table class="xt" id="sndT"></table></div></details>
   </div>
 </main>
 <main id="vHooks" class="trends hidden">
@@ -630,7 +629,7 @@ async function renderProfile(name) {
   $('prof').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
   const p = playbooks.find((x) => x.product === name) || { product: name };
-  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc] = await Promise.all([
+  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc] = await Promise.all([
     sb.from('templates').select('*').eq('product', name),
     sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ads').select('ad_key', { count: 'exact', head: true }).eq('product', name),
@@ -639,7 +638,9 @@ async function renderProfile(name) {
     sb.from('brand_pages').select('advertiser,role,sub_brand,ads,est_impressions,note').eq('product', name).order('ads', { ascending: false }),
     sb.from('branded_content').select('creator,post_date,type,link,brand_handle').eq('brand', name).order('post_date', { ascending: false }).limit(200),
     loadStats(),
+    sb.from('product_accounts').select('*').eq('product', name).maybeSingle(),
   ]);
+  const PA = pacc && pacc.data;
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const A = ads.data || [], U = ugc.data || [];
   const T = (tpls.data || []).sort((a, b) => ((b.organic_videos || 0) + (b.paid_ads || 0)) - ((a.organic_videos || 0) + (a.paid_ads || 0)));
@@ -711,7 +712,7 @@ async function renderProfile(name) {
   const subs = (bpg.data || []).filter((r) => r.role !== 'excluded' && r.role !== 'main');
   const BC = bc.data || [];
   const bcCreators = [...BC.reduce((m, r) => m.set(r.creator, (m.get(r.creator) || []).concat(r)), new Map())].sort((a, b) => b[1].length - a[1].length);
-  const statsHtml = !st && !subs.length && !BC.length ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '')) + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
+  const statsHtml = !st && !subs.length && !BC.length && !PA ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '')) + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
     (st ? (st.one_liner ? '<div class="pos" style="margin:4px 0 2px">' + esc(st.one_liner) + (st.parent_company ? ' · part of ' + esc(st.parent_company) : '') + '</div>' : '') +
       '<div class="stats">' +
       '<div class="stat wide"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
@@ -729,7 +730,12 @@ async function renderProfile(name) {
       (st.sources ? '<div class="srcs">Sources: ' + String(st.sources).split(/\s+/).filter(safeUrl).map((u) => src(u)).join('') + '</div>' : '') : '') +
     (subs.length ? '<div class="box" style="margin-top:12px"><h4>Other ad pages in their library</h4><div>' + subs.map((r) => esc(r.advertiser) + ' (' + esc(r.role) + (r.sub_brand ? ': ' + esc(r.sub_brand) : '') + ', ' + esc(r.ads) + ' ads)').join('\n') + '</div></div>' : '') +
     (BC.length ? '<div class="box" style="margin-top:12px" id="s-bc"><h4>Paid-partnership posts (Meta branded content) · ' + BC.length + ' posts by ' + bcCreators.length + ' creators</h4><div class="bclist">' +
-      bcCreators.slice(0, 40).map(([c, rs]) => '<a href="' + esc(safeUrl(rs[0].link) || ('https://www.instagram.com/' + encodeURIComponent(c) + '/')) + '" target="_blank" rel="noopener">@' + esc(c) + '<span>' + rs.length + ' · ' + esc(rs[0].post_date || '') + '</span></a>').join('') + '</div></div>' : '');
+      bcCreators.slice(0, 40).map(([c, rs]) => '<a href="' + esc(safeUrl(rs[0].link) || ('https://www.instagram.com/' + encodeURIComponent(c) + '/')) + '" target="_blank" rel="noopener">@' + esc(c) + '<span>' + rs.length + ' · ' + esc(rs[0].post_date || '') + '</span></a>').join('') + '</div></div>' : '') +
+    (PA ? '<div class="box" style="margin-top:12px" id="s-acc"><h4>Organic account matrix (our UGC library)</h4><div class="stats">' +
+      S('Accounts', num(PA.accounts), num(PA.videos) + ' videos · ' + esc(PA.videos_per_account) + ' per account') + S('App-dedicated', num(PA.dedicated_accounts), '4+ videos for this app') +
+      S('App in handle', num(PA.app_named_accounts), 'persona accounts named after the app') + S('Official', num(PA.brand_accounts), 'brand-run handles') +
+      S('Median views / account', num(PA.median_views_per_account), '') + S('Top account share', PA.top_account_share != null ? Math.round(PA.top_account_share * 100) + '%' : '', 'of all library views for this app') +
+      S('Active last 30d', num(PA.active_accounts_30d), PA.posts_per_active_account_week ? PA.posts_per_active_account_week + ' posts / account / week' : '') + '</div></div>' : '');
   const multi = (x) => { const v = [x.o, x.pd].filter(Boolean).map((y) => y.idx); return v.length ? Math.max(...v) : 0; };
   const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.map((x, i) => ['s-tpl-' + i, x.t.template, multi(x)]))
@@ -864,6 +870,7 @@ $('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) clo
 
 // ── Trends (library radar: hashtags / sounds suddenly used by several brands; table public.trends, refreshed daily 10:00 SGT) ──
 async function loadTrends() {
+  loadSounds();
   $('tcount').innerHTML = LOADING; $('trendList').innerHTML = '';
   let qy = sb.from('trends').select('*');
   if ($('tStatus').value) qy = qy.eq('status', $('tStatus').value);
@@ -887,18 +894,7 @@ async function loadTrends() {
 ['tStatus','tKind','tSort'].forEach((id) => $(id).addEventListener('change', loadTrends));
 
 // ---- Account matrix (view public.product_accounts) and cross-app sounds (view public.sound_trends) ----
-$('accBox').addEventListener('toggle', async () => {
-  if (!$('accBox').open || $('accT').dataset.done) return;
-  $('accT').innerHTML = '<tr><td>Loading…</td></tr>';
-  const { data, error } = await sb.from('product_accounts').select('*').order('accounts', { ascending: false }).limit(150);
-  if (error) { $('accT').innerHTML = '<tr><td>Could not load: ' + esc(error.message) + '</td></tr>'; return; }
-  $('accT').dataset.done = '1';
-  $('accT').innerHTML = '<tr><th>App</th><th class="n">Accounts</th><th class="n">App-dedicated</th><th class="n">App in handle</th><th class="n">Official</th><th class="n">Videos</th><th class="n">Videos / account</th><th class="n">Median views / account</th><th class="n">Top account share of views</th><th class="n">Active 30d</th></tr>' +
-    data.map((r) => '<tr><td><button class="link" data-accp="' + esc(r.product) + '">' + esc(r.product) + '</button></td><td class="n">' + num(r.accounts) + '</td><td class="n">' + num(r.dedicated_accounts) + '</td><td class="n">' + num(r.app_named_accounts) + '</td><td class="n">' + num(r.brand_accounts) + '</td><td class="n">' + num(r.videos) +
-      '</td><td class="n">' + esc(r.videos_per_account) + '</td><td class="n">' + num(r.median_views_per_account) + '</td><td class="n">' + (r.top_account_share != null ? Math.round(r.top_account_share * 100) + '%' : '–') + '</td><td class="n">' + num(r.active_accounts_30d) + '</td></tr>').join('');
-  $('accT').querySelectorAll('[data-accp]').forEach((b) => b.addEventListener('click', () => { $('product').value = b.dataset.accp; location.hash = '#videos'; loadVideos(true); }));
-});
-$('sndBox').addEventListener('toggle', async () => {
+async function loadSounds() {
   if (!$('sndBox').open || $('sndT').dataset.done) return;
   $('sndT').innerHTML = '<tr><td>Loading…</td></tr>';
   const { data, error } = await sb.from('sound_trends').select('*').order('products', { ascending: false }).order('videos', { ascending: false }).limit(120);
@@ -907,7 +903,8 @@ $('sndBox').addEventListener('toggle', async () => {
   $('sndT').innerHTML = '<tr><th>Sound</th><th class="n">Apps</th><th class="n">Videos</th><th class="n">Median views</th><th class="n">Best</th><th>Last used</th><th>Status</th><th>Used by</th></tr>' +
     data.map((r) => '<tr><td>' + esc(r.sound) + '</td><td class="n">' + num(r.products) + '</td><td class="n">' + num(r.videos) + '</td><td class="n">' + num(r.median_views) + '</td><td class="n">' + num(r.max_views) +
       '</td><td>' + esc(r.last_posted || '') + '</td><td>' + esc(r.status) + '</td><td style="color:var(--mute)">' + esc((r.product_list || '').slice(0, 140)) + '</td></tr>').join('');
-});
+}
+$('sndBox').addEventListener('toggle', loadSounds);
 
 // ---- External trends (memes / formats / sounds found by Grokbot daily; table public.trends_external) ----
 async function loadExtTrends() {
