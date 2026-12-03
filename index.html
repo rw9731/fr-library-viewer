@@ -120,6 +120,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .toc button.sub{padding-left:14px;font-size:12.5px}
 .toc .x{color:var(--hot);font-weight:600;margin-left:4px;white-space:nowrap}
 .pcard .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pcard .rk{font-size:12px;font-weight:700;color:#fff;background:var(--hot);border-radius:6px;padding:1px 7px}.pcard .rk.t2{background:var(--ink)}.pcard .rk.t3{background:var(--chip);color:var(--mute)}
+.pdiv{grid-column:1/-1;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}.pdiv b{color:var(--ink);font-size:15px;margin-right:6px}
 .pcard .kp{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}.stat h4{margin:0;font-size:11px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -388,6 +389,7 @@ function goAds(filters) {
 
 // ── Playbooks + Skeletons ──
 let playbooks = [], skeletons = [], pbThumbs = {}, pstats = {}, pcounts = {};
+const isLab = (name) => (pstats[name]?.segment || '').startsWith('Model lab') ? 1 : 0;
 const money = (n) => !n ? '' : n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1e3) + 'K';
 async function loadStats() {
   if (Object.keys(pstats).length) return;
@@ -420,12 +422,13 @@ function renderPlaybooks() {
   const by = $('psort').value;
   const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.the_play, p.go_to_formats, p.hooks, p.steal_this].join(' ').toLowerCase().includes(q))
     .sort((a, b) => by === 'az' ? a.product.localeCompare(b.product) : by === 'ads' ? (pcounts[b.product] || 0) - (pcounts[a.product] || 0) || a.product.localeCompare(b.product)
-      : (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
-  $('pcount').textContent = rows.length + ' products · ' + (by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers, funding, revenue, web traffic, HN, and how hard they push ads + UGC' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
+      : (isLab(a.product) - isLab(b.product)) || (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
+  $('pcount').textContent = rows.length + ' products · ' + (by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers (X + IG + LinkedIn), fresh funding, traction (revenue / traffic / downloads), ad push, UGC + partnership posts · model labs & chatbots listed last as benchmarks' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
   const kp = (st) => !st ? '' : [st.revenue_usd ? money(st.revenue_usd) + ' ' + (/arr|run/i.test(st.revenue_metric || '') ? 'ARR' : 'rev') : '', st.valuation_usd ? money(st.valuation_usd) + ' val' : st.funding_usd ? money(st.funding_usd) + ' raised' : '', st.x_followers ? num(st.x_followers) + ' on X' : ''].filter(Boolean).join(' · ');
-  $('pgrid').innerHTML = rows.map((p) => '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
+  const firstLab = by === 'heat' ? rows.findIndex((p) => isLab(p.product)) : -1;
+  $('pgrid').innerHTML = rows.map((p, i) => (i === firstLab ? '<div class="pdiv"><b>Model labs &amp; chatbots</b>benchmarks, ranked among themselves; too big and too well-funded to compare with the apps above</div>' : '') + '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
     ((pbThumbs[p.product] || []).length ? '<div class="pthumbs">' + pbThumbs[p.product].slice(0, 3).map((u) => '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(u) + '">').join('') + '</div>' : '') +
-    '<div class="ph">' + (pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
+    '<div class="ph">' + (isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
     '<b>' + esc(p.product) + '</b></div>' + (kp(pstats[p.product]) ? '<div class="kp">' + esc(kp(pstats[p.product])) + '</div>' : '') + '<div class="pos">' + esc(p.positioning || '') +
     '</div><div class="play">' + esc(p.the_play || '') + '</div></div>').join('');
   $('pgrid').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
@@ -521,20 +524,22 @@ async function renderProfile(name) {
   const src = (u, label) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || (u.replace(/^https:\/\/(www\.)?/, '').split('/')[0])) + '</a>' : '';
   const S = (h, v, sub) => v ? '<div class="stat"><h4>' + h + '</h4><div class="v">' + esc(v) + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>' : '';
   let sig = {}; try { sig = JSON.parse(st?.signals || '{}'); } catch (e) { sig = {}; }
-  const SIGL = { buzz: 'X/LinkedIn buzz', x: 'X followers', vc: 'Funding / val.', revenue: 'Revenue', traffic: 'Web traffic', hn: 'Hacker News', paid: 'Ad push', organic: 'UGC reach' };
+  const SIGL = { buzz: 'X/LinkedIn/VC buzz', social: 'Followers', x: 'X followers', vc: 'Fresh funding', traction: 'Traction', revenue: 'Revenue', traffic: 'Web traffic', hn: 'Hacker News', paid: 'Ad push', organic: 'UGC + partner posts' };
   const sigHtml = Object.keys(SIGL).filter((k) => sig[k] != null).map((k) => '<span>' + SIGL[k] + '</span><span class="bg"><i style="width:' + Math.round(sig[k] * 100) + '%"></i></span><span>' + Math.round(sig[k] * 100) + '</span>').join('');
   const subs = (bpg.data || []).filter((r) => r.role !== 'excluded' && r.role !== 'main');
   const BC = bc.data || [];
   const bcCreators = [...BC.reduce((m, r) => m.set(r.creator, (m.get(r.creator) || []).concat(r)), new Map())].sort((a, b) => b[1].length - a[1].length);
-  const statsHtml = !st && !subs.length && !BC.length ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? 'heat #' + esc(st.heat_rank) + ' of ' + Object.keys(pstats).length + ' · ' + esc(st.tier || '') + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
+  const statsHtml = !st && !subs.length && !BC.length ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? (isLab(name) ? 'benchmark group (model labs & chatbots) · #' + esc(st.heat_rank) + ' among labs' : 'heat #' + esc(st.heat_rank) + ' of ' + Object.values(pstats).filter((x) => !isLab(x.product)).length + ' apps · ' + esc(st.tier || '')) + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
     (st ? (st.one_liner ? '<div class="pos" style="margin:4px 0 2px">' + esc(st.one_liner) + (st.parent_company ? ' · part of ' + esc(st.parent_company) : '') + '</div>' : '') +
       '<div class="stats">' +
-      '<div class="stat wide"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · #' + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
+      '<div class="stat wide"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · ' + (isLab(name) ? 'lab #' : '#') + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
       S('Revenue', st.revenue_usd ? money(st.revenue_usd) : '', [esc(st.revenue_metric || ''), esc(st.revenue_as_of || ''), src(st.revenue_source)].filter(Boolean).join(' · ')) +
       S('Valuation', st.valuation_usd ? money(st.valuation_usd) : '', esc(st.valuation_as_of || '')) +
       S('Raised', st.funding_usd ? money(st.funding_usd) : '', [esc(st.last_round || ''), esc(st.last_round_date || ''), st.lead_investors ? 'led by ' + esc(st.lead_investors) : ''].filter(Boolean).join(' · ')) +
       S('Web traffic', st.monthly_visits ? num(st.monthly_visits) + '/mo' : st.tranco_rank ? 'Top ' + num(st.tranco_rank) : '', [st.monthly_visits ? src(st.visits_source) : '', st.tranco_rank ? 'Tranco rank #' + esc(Number(st.tranco_rank).toLocaleString()) : '', st.website ? src('https://' + String(st.website).replace(/^https?:\/\//, ''), st.website) : ''].filter(Boolean).join(' · ')) +
       S('X followers', st.x_followers ? num(st.x_followers) : '', st.x_handle ? src('https://x.com/' + encodeURIComponent(st.x_handle), '@' + st.x_handle) : '') +
+      S('IG followers', st.ig_followers ? num(st.ig_followers) : '', st.ig_handle ? src('https://www.instagram.com/' + encodeURIComponent(String(st.ig_handle).replace(/^@/, '')) + '/', st.ig_handle) + (st.partnership_posts ? ' · ' + esc(st.partnership_posts) + ' paid-partnership posts (6 mo)' : '') : '') +
+      S('LinkedIn followers', st.linkedin_followers ? num(st.linkedin_followers) : '', st.linkedin ? src(st.linkedin, 'LinkedIn page') : '') +
       S('Users', st.users || '', '') + S('Downloads', st.downloads || '', '') +
       S('HN mentions (12m)', st.hn_mentions ? String(st.hn_mentions) : '', '') +
       S('Team', st.employees ? st.employees : '', [st.founded ? 'founded ' + esc(st.founded) : '', esc(st.hq || ''), st.linkedin ? src(st.linkedin, 'LinkedIn') : ''].filter(Boolean).join(' · ')) +
