@@ -332,7 +332,7 @@ const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,
 const RATE = { share_rate: 'shares', save_rate: 'saves', comment_rate: 'comments' }, RATE_MIN_VIEWS = 10000;
 const fmtRate = (x) => x == null ? '–' : (x * 100 >= 10 ? (x * 100).toFixed(0) : (x * 100).toFixed(x * 100 >= 1 ? 1 : 2)) + '%';
 const REVEAL = { hook: 'Product in the hook', early: 'Product early (first third)', middle: 'Product mid-video', late: 'Delayed reveal (last third)', never: 'Product never named' };
-const ACCT_L = { 'brand official': 'Official brand account', 'app-named persona': 'Persona account with the app in its handle', 'app-dedicated UGC': 'App-dedicated UGC account (4+ videos, one app)', 'multi-brand creator': 'Multi-brand creator', 'one-off creator': 'One-off creator' };
+const ACCT_L = { 'brand official': 'Official brand account', 'app-named persona': 'Persona account with the app in its handle', 'app-dedicated UGC': 'App-dedicated UGC account (4+ videos, one app)', 'multi-brand creator': 'Multi-brand creator', 'one-off creator': 'One-off creator', 'UGC matrix': 'UGC matrix account (tracking link in bio, network of handles)' };
 const CTA_L = { 'none': 'No CTA', 'soft mention': 'Soft mention only', 'comment bait': 'Comment bait', 'follow part2': 'Follow for part 2', 'link in bio': 'Link in bio / search it', 'hard download': 'Hard download ask' };
 const MIN_MEDIAN = 1000; // outlier multiples off an account median below this are noise (e.g. 37,066,667x)
 const outlier = (r) => (r.hit_multiple && (r.account_median_views || 0) >= MIN_MEDIAN) ? +r.hit_multiple : null;
