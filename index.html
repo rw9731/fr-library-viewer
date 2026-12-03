@@ -175,6 +175,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .trends{padding:16px max(3vw,14px) 40px}
 .trends .row{margin-bottom:12px}
 .sechd2{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 12px}.sechd2 h2{margin:0;font-size:21px}.sechd2 span{color:var(--mute);font-size:13px}
+.xt .xs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}.xt .xs .card .meta{display:none}.xt .xu{display:flex;flex-wrap:wrap;gap:10px;font-size:13px}.xt .xu a{color:var(--mute)}
 .xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .xt{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 .xt .xh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xt .xh b{font-size:17px;line-height:1.25}
@@ -295,14 +296,8 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="pgrid" id="pgrid"></div>
 </main>
 <main id="vTrends" class="trends hidden">
-  <div class="sechd2"><h2>Trending memes &amp; formats</h2><span>Picked up daily by Grokbot from Google Trends, Know Your Meme and the X accounts we follow. Library = videos in our library already riding it.</span></div>
+  <div class="sechd2"><h2>Trending memes &amp; formats</h2><span>Memes and formats that run for weeks to months (like LARP), not one-day news or evergreen hashtags. Picked up daily by Grokbot; examples are brand videos riding it.</span></div>
   <div id="extList" class="xgrid"></div>
-  <div class="sechd2" style="margin-top:34px"><h2>Spreading across brands in our library</h2><span>Hashtags and sounds that suddenly show up across several brands at once.</span></div>
-  <div class="row"><select id="tStatus"><option value="rising">Rising (3+ brands)</option><option value="">Rising + watch</option></select>
-    <select id="tKind"><option value="">Hashtags + sounds</option><option value="hashtag">Hashtags</option><option value="sound">Sounds</option></select>
-    <select id="tSort"><option value="last_seen">Most recent</option><option value="first_seen">Newest first seen</option><option value="products_recent">Most brands</option></select></div>
-  <div class="count" id="tcount" style="padding:0 0 10px"></div>
-  <div id="trendList"></div>
   <div class="lens">
     <div class="sechd2" style="margin-top:34px"><h2>Sounds reused across apps</h2><span>Non-original sounds used by 2+ apps in our UGC library. Rising = more uses in the last 14 days than the 14 before.</span></div>
     <details id="sndBox" open><summary>Show table</summary><div style="overflow-x:auto"><table class="xt" id="sndT"></table></div></details>
@@ -901,29 +896,7 @@ $('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) clo
 
 
 // ── Trends (library radar: hashtags / sounds suddenly used by several brands; table public.trends, refreshed daily 10:00 SGT) ──
-async function loadTrends() {
-  loadSounds();
-  $('tcount').innerHTML = LOADING; $('trendList').innerHTML = '';
-  let qy = sb.from('trends').select('*');
-  if ($('tStatus').value) qy = qy.eq('status', $('tStatus').value);
-  if ($('tKind').value) qy = qy.eq('kind', $('tKind').value);
-  const { data, error } = await qy.order($('tSort').value, { ascending: false, nullsFirst: false }).order('products_recent', { ascending: false }).limit(150);
-  if (error) { $('tcount').textContent = 'Could not load: ' + error.message; return; }
-  const ids = [...new Set(data.flatMap((t) => (t.examples || []).map((e) => e.v)).filter((v) => /^[A-Za-z0-9_.-]+$/.test(v)))];
-  const covers = new Map();
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data: rows } = await sb.from('ugc').select('platform,video_id,cover_url').in('video_id', ids.slice(i, i + 100));
-    (rows || []).forEach((r) => covers.set(r.platform + '|' + r.video_id, safeUrl(r.cover_url)));
-  }
-  const md = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-  $('trendList').innerHTML = data.map((t) => '<div class="tr"><h3>' + (t.kind === 'hashtag' ? '#' : '♫ ') + esc(t.term) +
-    '<span class="k ' + esc(t.status) + '">' + esc(t.status) + '</span></h3>' +
-    '<div class="m">First seen ' + esc(md(t.first_seen)) + ' · last seen ' + esc(md(t.last_seen)) + ' · ' + esc(t.products_recent) + ' brands · ' + esc(t.videos_recent) + ' videos · ' + esc(num(t.views_recent)) + ' views · ' + esc(t.spike) + '× usual share<br>' + esc((t.brands || []).join(', ')) + '</div>' +
-    '<div class="ex">' + (t.examples || []).map((e) => { const c = covers.get(e.p + '|' + e.v); return '<div class="card" tabindex="0" data-p="' + esc(e.p) + '" data-v="' + esc(e.v) + '"><div class="thumb">' + (c ? '<img loading="lazy" alt="" src="' + esc(c) + '">' : '<div class="nocover">' + esc(e.product) + '</div>') + '<span>' + esc(num(e.views)) + '</span></div></div>'; }).join('') + '</div></div>').join('');
-  bindCards($('trendList'));
-  $('tcount').textContent = data.length + ' trends from the library (hashtags and sounds that suddenly show up across 2+ brands; rising = 3+ brands)';
-}
-['tStatus','tKind','tSort'].forEach((id) => $(id).addEventListener('change', loadTrends));
+// Library hashtag radar removed 2026-12-04 (Reina: hashtags are not trends).
 
 // ---- Account matrix (view public.product_accounts) and cross-app sounds (view public.sound_trends) ----
 async function loadSounds() {
@@ -943,16 +916,22 @@ async function loadExtTrends() {
   $('extList').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   const { data, error } = await sb.from('trends_external').select('*').order('seen_date', { ascending: false }).limit(200);
   if (error) { $('extList').innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(error.message) + '</p>'; return; }
-  const seen = new Set(), rows = (data || []).filter((t) => { const k = t.term.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  const seen = new Set(), rows = (data || []).filter((t) => { const k = t.term.toLowerCase(); if (t.kind === 'phrase' || seen.has(k)) return false; seen.add(k); return true; });
+  const exIds = [...new Set(rows.flatMap((t) => t.example_ids || []))].map((x) => x.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
+  const exRes = exIds.length ? await sb.from('ugc').select(CARD_COLS).or(exIds.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] };
+  const exBy = new Map((exRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  const exHtml = (t) => { const cs = (t.example_ids || []).map((k) => exBy.get(k)).filter(Boolean).slice(0, 4); const urls = String(t.example_urls || '').split(/\s+/).filter(safeUrl).slice(0, 5);
+    return (cs.length ? '<div class="xs">' + cs.map((r) => cardHtml(r)).join('') + '</div>' : '') + (urls.length ? '<div class="xu">' + urls.map((u, i) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">Example ' + (i + 1) + ' ↗</a>').join('') + '</div>' : ''); };
   const st = { peaking: 0, rising: 1, emerging: 2, cooling: 3 };
   rows.sort((a, b) => (b.seen_date || '').localeCompare(a.seen_date || '') || ((st[a.stage] ?? 4) - (st[b.stage] ?? 4)) || ((b.library_hits || 0) - (a.library_hits || 0)));
   const src = { google_trends: 'Google Trends', kym: 'Know Your Meme', x: 'X', library: 'Our library', tiktok: 'TikTok' };
   const md = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   $('extList').innerHTML = rows.length ? rows.map((t) => '<div class="xt"><div class="xh"><b>' + esc(t.term) + '</b>' + (t.stage ? '<span class="k ' + esc(t.stage) + '">' + esc(t.stage) + '</span>' : '') + (t.kind ? '<span class="k">' + esc(t.kind) + '</span>' : '') + '</div>' +
     '<div class="m">' + [t.change, safeUrl(t.url) ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(src[t.source] || t.source) + '</a>' : esc(src[t.source] || t.source), 'seen ' + md(t.seen_date)].filter(Boolean).map((x) => x.startsWith('<a') ? x : esc(x)).join(' · ') + '</div>' +
-    (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') +
+    (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') + exHtml(t) +
     '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' + (t.library_products ? ' ·' : '') + String(t.library_products || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => ' <button data-prod="' + esc(x) + '">' + esc(x) + '</button>').join('') : 'Library: none yet, open to ride') + '</div></div>').join('')
     : '<p class="count" style="padding:0">Nothing yet. Grokbot adds new ones every morning.</p>';
+  bindCards($('extList'));
 }
 $('extList').addEventListener('click', (e) => { const b = e.target.closest('button[data-prod]'); if (!b) return; $('q').value = ''; $('product').value = b.dataset.prod; location.hash = '#videos'; loadVideos(true); });
 
@@ -1035,7 +1014,7 @@ function route() {
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
   $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf);
   $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr);
-  if (tr && !$('trendList').children.length) { loadExtTrends(); loadTrends(); }
+  if (tr && !$('extList').dataset.loaded) { $('extList').dataset.loaded = '1'; loadExtTrends(); loadSounds(); }
   if (hk && !$('hookList').children.length) loadHooks();
   loadHT();
   if (v && !$('grid').children.length) loadVideos(true);
