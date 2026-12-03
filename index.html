@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>FR Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working tool for two researchers, quiet and dense
+   IDEA: a photographer's contact sheet: frames in a grid, loupe opens one
+   PICTURE: the cover wall itself
+   COLOUR and TYPE: ink ground, paper cards, one signal red for hits; Inter
+   LAYOUT: sticky filter bar, auto-fill grid, side drawer for one video */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3f0,#111214);--card:light-dark(#ffffff,#1b1c1f);--ink:light-dark(#16171a,#ecebe8);--mute:light-dark(#6b6b70,#9a9aa0);--line:light-dark(#e2e0db,#2a2b2f);--hot:#e5372b;--chip:light-dark(#eceae5,#25262a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:16px;padding:12px max(3vw,14px)}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.01em}
+.tabs{display:flex;gap:4px}
+.tabs a{padding:7px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:600}
+.tabs a.on{background:var(--chip);color:var(--ink)}
+.who{margin-left:auto;color:var(--mute);font-size:13px;display:flex;gap:10px;align-items:center}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;padding:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:0 max(3vw,14px) 12px}
+.filters input,.filters select{height:40px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 10px;font-size:15px}
+#q{flex:1 1 220px}#product{flex:1 1 180px}
+.count{padding:10px max(3vw,14px) 0;color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;padding:12px max(3vw,14px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.card:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.thumb{position:relative;aspect-ratio:9/16;background:var(--chip)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .nocover{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:12px;padding:10px;text-align:center}
+.badge{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-weight:700;font-size:13px;padding:2px 7px;border-radius:6px}
+.hit{position:absolute;right:8px;top:8px;background:var(--hot);color:#fff;font-weight:700;font-size:12px;padding:2px 6px;border-radius:6px}
+.plat{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:1px 6px;border-radius:5px}
+.meta{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px}
+.meta .p{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .a{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .h{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.more{display:block;margin:0 auto 40px;height:44px;padding:0 22px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.center{max-width:420px;margin:12vh auto;padding:28px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.center h1{margin:0 0 6px;font-size:26px;line-height:1.1}
+.center p{color:var(--mute);margin:0 0 18px}
+.center input{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px;background:var(--bg)}
+.btn{height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.btn.full{width:100%;margin-top:10px}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+.msg{margin-top:12px;font-size:14px;color:var(--mute)}
+.drawer{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:flex;justify-content:flex-end}
+.panel{width:min(980px,100%);height:100%;background:var(--bg);display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);overflow:hidden}
+.player{background:#000;display:flex;flex-direction:column}
+.player iframe{flex:1;border:0;width:100%}
+.player .alt{padding:10px;text-align:center}
+.player .alt a{color:#fff}
+.info{overflow-y:auto;padding:20px 22px 40px}
+.info h2{margin:0 0 4px;font-size:22px;line-height:1.15}
+.close{float:right;height:36px;width:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:17px}.stat span{font-size:12px;color:var(--mute)}
+.field{margin:12px 0}.field h4{margin:0 0 3px;font-size:12px;color:var(--mute);font-weight:600}
+.field div{white-space:pre-wrap;overflow-wrap:anywhere}
+details{margin:12px 0}summary{cursor:pointer;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row select,.row input{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card)}
+.boards{padding:16px max(3vw,14px) 40px}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
+.bcard b{display:block;font-size:16px}.bcard span{color:var(--mute);font-size:13px}
+.note{font-size:12px;color:var(--mute);border-top:1px dashed var(--line);padding-top:4px;margin-top:4px}
+@media(max-width:760px){.panel{grid-template-columns:1fr;grid-template-rows:60vh auto;overflow-y:auto}.info{overflow:visible}.who span{display:none}}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<div id="login" class="center hidden">
+  <h1>FR Library</h1>
+  <p>团队内部看片库。用白名单里的邮箱登录，我们会发一封带登录链接的邮件。</p>
+  <form id="loginForm"><input id="email" type="email" placeholder="you@frcreations.co" required autocomplete="email"><button class="btn full" type="submit">发送登录链接</button></form>
+  <div id="loginMsg" class="msg"></div>
+</div>
+<div id="denied" class="center hidden"><h1>没有权限</h1><p id="deniedMsg"></p><button class="btn ghost" id="out2">换个邮箱</button></div>
+
+<div id="app" class="hidden">
+<header>
+  <div class="top">
+    <div class="brand">FR Library</div>
+    <nav class="tabs"><a href="#videos" id="tVideos">视频</a><a href="#boards" id="tBoards">收藏板</a></nav>
+    <div class="who"><span id="me"></span><button class="link" id="out">退出</button></div>
+  </div>
+  <div class="filters" id="filterBar">
+    <input id="q" type="search" placeholder="搜 hook / 文案 / 脚本 / 账号">
+    <input id="product" list="productList" placeholder="产品（全部）"><datalist id="productList"></datalist>
+    <select id="platform"><option value="">全部平台</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
+    <select id="format"><option value="">全部形式</option></select>
+    <select id="minViews"><option value="0">播放不限</option><option value="100000">10万+</option><option value="500000">50万+</option><option value="1000000">100万+</option><option value="5000000">500万+</option></select>
+    <select id="since"><option value="">全部时间</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90">近 90 天</option><option value="365">近一年</option></select>
+    <select id="sort"><option value="views">按播放</option><option value="posted_at">按最新</option><option value="hit_multiple">按爆款倍数</option></select>
+  </div>
+</header>
+<main id="vVideos">
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+  <button class="more hidden" id="more">加载更多</button>
+</main>
+<main id="vBoards" class="boards hidden">
+  <div class="row"><input id="newBoard" placeholder="新收藏板名称，比如 Hi3D 选题"><button class="btn" id="addBoard">新建</button></div>
+  <div id="boardList" class="blist"></div>
+  <div id="boardView" class="hidden">
+    <div class="row" style="margin-top:18px"><button class="btn ghost" id="backBoards">← 全部收藏板</button><h2 id="boardTitle" style="margin:0 8px;font-size:22px"></h2><button class="link" id="delBoard">删除这个板</button></div>
+    <div class="grid" id="boardGrid" style="padding-inline:0"></div>
+  </div>
+</main>
+</div>
+
+<div id="drawer" class="drawer hidden" role="dialog" aria-modal="true">
+  <div class="panel">
+    <div class="player" id="player"></div>
+    <div class="info" id="info"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const SB_URL = 'https://mjgsarlvstmutxkxlmix.supabase.co';
+const SB_KEY = 'sb_publishable_NteJUberxd_e9zYHR8wAow_nTM2wYHr';
+const PAGE = 60;
+const FORMATS = ['hook to demo','wall of text','slideshow/faceless','talking head/ storytelling','Green screen','ai ugc','others'];
+const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,hook,cover_url';
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n/1e3) + 'K' : String(n);
+const day = (d) => d ? new Date(d).toLocaleDateString('zh-CN', {year:'numeric', month:'2-digit', day:'2-digit'}) : '';
+const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : '';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+let me = null, offset = 0, total = 0, loading = false, boards = [], currentBoard = null;
+
+FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
+
+function show(id) { ['login','denied','app'].forEach((x) => $(x).classList.toggle('hidden', x !== id)); }
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { show('login'); return; }
+  me = session.user.email;
+  const { data: ok, error } = await sb.rpc('is_viewer');
+  if (error || !ok) { $('deniedMsg').textContent = (me || '') + ' 不在白名单里。找 Reina 加一下，或者换白名单里的邮箱登录。'; show('denied'); return; }
+  $('me').textContent = me;
+  show('app');
+  loadProducts();
+  await loadBoards();
+  route();
+}
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('email').value.trim().toLowerCase();
+  $('loginMsg').textContent = '发送中…';
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  $('loginMsg').textContent = error ? '发送失败：' + error.message : '已发送，去邮箱点登录链接（可能在垃圾邮件里）。';
+});
+async function signOut() { await sb.auth.signOut(); location.hash = ''; show('login'); }
+$('out').addEventListener('click', signOut);
+$('out2').addEventListener('click', signOut);
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !me) boot(); });
+
+async function loadProducts() {
+  const { data } = await sb.from('products').select('name').order('views_30d', { ascending: false, nullsFirst: false }).limit(2000);
+  $('productList').innerHTML = (data || []).map((r) => '<option value="' + esc(r.name) + '">').join('');
+}
+
+function buildQuery(cols, withCount) {
+  let qy = sb.from('ugc').select(cols, withCount ? { count: 'exact' } : undefined);
+  const q = $('q').value.replace(/[,()*%\\]/g, ' ').trim();
+  if (q) qy = qy.or(['caption','hook','script','account'].map((c) => c + '.ilike.*' + q + '*').join(','));
+  const p = $('product').value.trim(); if (p) qy = qy.eq('product', p);
+  const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
+  const f = $('format').value; if (f) qy = qy.eq('format', f);
+  const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
+  const s = +$('since').value; if (s) qy = qy.gte('posted_at', new Date(Date.now() - s * 864e5).toISOString());
+  return qy.order($('sort').value, { ascending: false, nullsFirst: false });
+}
+
+function cardHtml(r, note) {
+  const cover = safeUrl(r.cover_url);
+  return '<div class="card" tabindex="0" data-p="' + esc(r.platform) + '" data-v="' + esc(r.video_id) + '">' +
+    '<div class="thumb">' + (cover ? '<img loading="lazy" alt="" src="' + esc(cover) + '">' : '') +
+    '<div class="nocover' + (cover ? ' hidden' : '') + '">封面未归档</div>' +
+    '<span class="plat">' + (r.platform === 'instagram' ? 'IG' : 'TT') + '</span>' +
+    (r.hit_multiple >= 3 ? '<span class="hit">' + esc(Math.round(r.hit_multiple)) + '×</span>' : '') +
+    '<span class="badge">' + esc(num(r.views)) + '</span></div>' +
+    '<div class="meta"><div class="p">' + esc(r.product || '未标产品') + '</div>' +
+    '<div class="a">@' + esc(r.account) + ' · ' + esc(day(r.posted_at)) + '</div>' +
+    '<div class="h">' + esc(r.hook || '') + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
+}
+function bindCards(root) {
+  root.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.remove(); img.parentElement?.querySelector('.nocover')?.classList.remove('hidden'); }, { once: true }));
+}
+
+async function loadVideos(reset) {
+  if (loading) return; loading = true;
+  if (reset) { offset = 0; $('grid').innerHTML = ''; $('count').textContent = '加载中…'; }
+  const { data, error, count } = await buildQuery(CARD_COLS, reset).range(offset, offset + PAGE - 1);
+  loading = false;
+  if (error) { $('count').textContent = '读取失败：' + error.message; return; }
+  if (reset) total = count ?? 0;
+  const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => cardHtml(r)).join('');
+  bindCards(tmp); while (tmp.firstChild) $('grid').appendChild(tmp.firstChild);
+  offset += data.length;
+  $('count').textContent = total.toLocaleString() + ' 条视频' + (offset < total ? '，已显示 ' + offset.toLocaleString() : '');
+  $('more').classList.toggle('hidden', offset >= total || !data.length);
+}
+let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
+['platform','format','minViews','since','sort'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+$('more').addEventListener('click', () => loadVideos(false));
+const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
+io.observe($('more'));
+
+document.addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openVideo(c.dataset.p, c.dataset.v); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDrawer();
+  const c = e.target.closest?.('.card'); if (c && e.key === 'Enter') openVideo(c.dataset.p, c.dataset.v);
+});
+
+function embedUrl(r) {
+  if (r.platform === 'tiktok' && /^\d+$/.test(r.video_id)) return 'https://www.tiktok.com/embed/v2/' + r.video_id;
+  const m = String(r.url || '').match(/instagram\.com\/(reel|p|tv)\/([A-Za-z0-9_-]+)/);
+  if (m) return 'https://www.instagram.com/' + m[1] + '/' + m[2] + '/embed';
+  return '';
+}
+const F = (label, v) => v ? '<div class="field"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
+const S = (label, v) => '<div class="stat"><b>' + esc(v) + '</b><span>' + label + '</span></div>';
+
+async function openVideo(p, v) {
+  $('drawer').classList.remove('hidden');
+  $('player').innerHTML = ''; $('info').innerHTML = '<p>加载中…</p>';
+  const { data: r, error } = await sb.from('ugc').select('*').eq('platform', p).eq('video_id', v).single();
+  if (error || !r) { $('info').textContent = '读取失败：' + (error?.message || ''); return; }
+  const src = embedUrl(r), link = safeUrl(r.url);
+  $('player').innerHTML = (src ? '<iframe src="' + esc(src) + '" allow="encrypted-media; fullscreen" allowfullscreen></iframe>' : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">这个平台不支持内嵌</div>') +
+    (link ? '<div class="alt"><a href="' + esc(link) + '" target="_blank" rel="noopener">打开原视频 ↗</a></div>' : '');
+  const acct = safeUrl(r.account_url);
+  const boardOpts = boards.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
+  $('info').innerHTML = '<button class="close" id="x" aria-label="关闭">×</button>' +
+    '<h2>' + esc(r.product || '未标产品') + '</h2>' +
+    '<div style="color:var(--mute)">' + (acct ? '<a href="' + esc(acct) + '" target="_blank" rel="noopener" style="color:inherit">@' + esc(r.account) + '</a>' : '@' + esc(r.account)) +
+    ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
+    '<div class="stats">' + S('播放', num(r.views)) + S('点赞', num(r.likes)) + S('评论', num(r.comments)) + S('分享', num(r.shares)) + S('收藏', num(r.saves)) +
+    S('爆款倍数', r.hit_multiple ? (+r.hit_multiple).toFixed(1) + '×' : '–') + S('粉丝', num(r.followers)) + S('账号中位播放', num(r.account_median_views)) + S('时长', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
+    '<div class="row"><select id="bSel">' + (boardOpts || '<option value="">先去「收藏板」建一个</option>') + '</select><input id="bNote" placeholder="备注（可选）" style="flex:1 1 160px"><button class="btn" id="bAdd"' + (boardOpts ? '' : ' disabled') + '>加入收藏板</button></div>' +
+    '<div id="bMsg" class="msg"></div>' +
+    F('Hook', r.hook) + F('为什么火', r.why_viral) + F('出镜', r.on_camera) + F('CTA', r.cta) + F('可复用度', r.reusability) +
+    F('Caption', r.caption) + (r.script ? '<details open><summary>完整脚本</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">复制脚本</button></details>' : '') +
+    F('Hashtags', r.hashtags) + F('音乐', r.music) + F('归属证据', r.attribution_evidence) + F('备注', r.notes);
+  $('x').addEventListener('click', closeDrawer);
+  $('cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.script); $('cp').textContent = '已复制'; } catch { $('cp').textContent = '复制失败'; } });
+  $('bAdd')?.addEventListener('click', async () => {
+    const { error: e2 } = await sb.from('board_items').upsert({ board_id: $('bSel').value, ref_table: 'ugc', ref_key: r.platform + '|' + r.video_id, note: $('bNote').value.trim() || null });
+    $('bMsg').textContent = e2 ? '没加上：' + e2.message : '已加入。';
+    if (!e2) loadBoards();
+  });
+}
+function closeDrawer() { $('drawer').classList.add('hidden'); $('player').innerHTML = ''; }
+$('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) closeDrawer(); });
+
+async function loadBoards() {
+  const { data } = await sb.from('boards').select('id,name,created_by,created_at,board_items(count)').order('created_at', { ascending: false });
+  boards = data || [];
+  $('boardList').innerHTML = boards.length ? boards.map((b) => '<div class="bcard" data-b="' + esc(b.id) + '"><b>' + esc(b.name) + '</b><span>' + esc(b.board_items?.[0]?.count ?? 0) + ' 条 · ' + esc((b.created_by || '').split('@')[0]) + '</span></div>').join('') : '<p style="color:var(--mute)">还没有收藏板。建一个，然后在视频详情里点「加入收藏板」。</p>';
+}
+$('addBoard').addEventListener('click', async () => {
+  const name = $('newBoard').value.trim(); if (!name) return;
+  const { error } = await sb.from('boards').insert({ name });
+  if (!error) { $('newBoard').value = ''; loadBoards(); }
+});
+$('boardList').addEventListener('click', (e) => { const b = e.target.closest('.bcard'); if (b) openBoard(b.dataset.b); });
+$('backBoards').addEventListener('click', () => { currentBoard = null; $('boardView').classList.add('hidden'); $('boardList').classList.remove('hidden'); loadBoards(); });
+$('delBoard').addEventListener('click', async () => {
+  if (!currentBoard) return;
+  if ($('delBoard').dataset.armed !== '1') { $('delBoard').dataset.armed = '1'; $('delBoard').textContent = '再点一次确认删除'; return; }
+  await sb.from('boards').delete().eq('id', currentBoard.id);
+  $('delBoard').dataset.armed = ''; $('delBoard').textContent = '删除这个板'; $('backBoards').click();
+});
+async function openBoard(id) {
+  currentBoard = boards.find((b) => b.id === id); if (!currentBoard) return;
+  $('boardList').classList.add('hidden'); $('boardView').classList.remove('hidden');
+  $('boardTitle').textContent = currentBoard.name; $('boardGrid').innerHTML = '<p>加载中…</p>';
+  const { data: items } = await sb.from('board_items').select('ref_key,note,added_at').eq('board_id', id).order('added_at', { ascending: false });
+  if (!items?.length) { $('boardGrid').innerHTML = '<p style="color:var(--mute)">这个板还是空的。</p>'; return; }
+  const pairs = items.map((i) => i.ref_key.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[1]));
+  const { data: rows } = await sb.from('ugc').select(CARD_COLS).or(pairs.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(','));
+  const byKey = new Map((rows || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  const tmp = document.createElement('div');
+  tmp.innerHTML = items.map((i) => byKey.get(i.ref_key) ? cardHtml(byKey.get(i.ref_key), i.note) : '').join('');
+  bindCards(tmp); $('boardGrid').innerHTML = ''; while (tmp.firstChild) $('boardGrid').appendChild(tmp.firstChild);
+}
+
+function route() {
+  const b = location.hash === '#boards';
+  $('vVideos').classList.toggle('hidden', b); $('filterBar').classList.toggle('hidden', b); $('vBoards').classList.toggle('hidden', !b);
+  $('tVideos').classList.toggle('on', !b); $('tBoards').classList.toggle('on', b);
+  if (!b && !$('grid').children.length) loadVideos(true);
+}
+window.addEventListener('hashchange', route);
+boot();
+}
+</script>
+</body>
+</html>
