@@ -91,6 +91,16 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .toplist a{color:inherit}
 @media(max-width:760px){.panel{grid-template-columns:1fr;grid-template-rows:60vh auto;overflow-y:auto}.info{overflow:visible}.who span{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
+.trends{padding:16px max(3vw,14px) 40px}
+.trends .row{margin-bottom:12px}
+.tr{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.tr h3{margin:0;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tr .k{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--mute)}
+.tr .k.rising{background:#fde2dc;color:#b42318}
+.tr .m{color:var(--mute);font-size:13px;margin:4px 0 8px}
+.tr .ex{display:flex;gap:8px;overflow-x:auto}
+.tr .ex .card{flex:0 0 84px}
+.tr .ex .thumb span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -106,7 +116,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 <header>
   <div class="top">
     <div class="brand">FR Library</div>
-    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#boards" id="tBoards">Boards</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">Videos</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#trends" id="tTrends">Trends</a><a href="#boards" id="tBoards">Boards</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -148,6 +158,13 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
   <div class="sec"><details id="skBox"><summary>Skeletons: the reusable ad structures across all brands (click one to see its ads)</summary><div style="overflow-x:auto"><table class="sk" id="skTable"></table></div></details></div>
   <div class="count" id="pcount"></div>
   <div class="pgrid" id="pgrid"></div>
+</main>
+<main id="vTrends" class="trends hidden">
+  <div class="row"><select id="tStatus"><option value="">Rising + watch</option><option value="rising">Rising only (3+ brands)</option></select>
+    <select id="tKind"><option value="">Hashtags + sounds</option><option value="hashtag">Hashtags</option><option value="sound">Sounds</option></select>
+    <select id="tSort"><option value="last_seen">Most recent</option><option value="first_seen">Newest first seen</option><option value="products_recent">Most brands</option></select></div>
+  <div class="count" id="tcount" style="padding:0 0 10px"></div>
+  <div id="trendList"></div>
 </main>
 <main id="vBoards" class="boards hidden">
   <div class="row"><input id="newBoard" placeholder="New board name, e.g. Hi3D ideas"><button class="btn" id="addBoard">Create</button></div>
@@ -492,13 +509,38 @@ async function openBoard(id) {
   bindCards(tmp); $('boardGrid').innerHTML = ''; while (tmp.firstChild) $('boardGrid').appendChild(tmp.firstChild);
 }
 
+// ── Trends (library radar: hashtags / sounds suddenly used by several brands; table public.trends, refreshed daily 10:00 SGT) ──
+async function loadTrends() {
+  $('tcount').textContent = 'Loading…'; $('trendList').innerHTML = '';
+  let qy = sb.from('trends').select('*');
+  if ($('tStatus').value) qy = qy.eq('status', $('tStatus').value);
+  if ($('tKind').value) qy = qy.eq('kind', $('tKind').value);
+  const { data, error } = await qy.order($('tSort').value, { ascending: false, nullsFirst: false }).order('products_recent', { ascending: false }).limit(150);
+  if (error) { $('tcount').textContent = 'Could not load: ' + error.message; return; }
+  const ids = [...new Set(data.flatMap((t) => (t.examples || []).map((e) => e.v)).filter((v) => /^[A-Za-z0-9_.-]+$/.test(v)))];
+  const covers = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data: rows } = await sb.from('ugc').select('platform,video_id,cover_url').in('video_id', ids.slice(i, i + 100));
+    (rows || []).forEach((r) => covers.set(r.platform + '|' + r.video_id, safeUrl(r.cover_url)));
+  }
+  const md = (d) => d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  $('trendList').innerHTML = data.map((t) => '<div class="tr"><h3>' + (t.kind === 'hashtag' ? '#' : '♫ ') + esc(t.term) +
+    '<span class="k ' + esc(t.status) + '">' + esc(t.status) + '</span></h3>' +
+    '<div class="m">First seen ' + esc(md(t.first_seen)) + ' · last seen ' + esc(md(t.last_seen)) + ' · ' + esc(t.products_recent) + ' brands · ' + esc(t.videos_recent) + ' videos · ' + esc(num(t.views_recent)) + ' views · ' + esc(t.spike) + '× usual share<br>' + esc((t.brands || []).join(', ')) + '</div>' +
+    '<div class="ex">' + (t.examples || []).map((e) => { const c = covers.get(e.p + '|' + e.v); return '<div class="card" tabindex="0" data-p="' + esc(e.p) + '" data-v="' + esc(e.v) + '"><div class="thumb">' + (c ? '<img loading="lazy" alt="" src="' + esc(c) + '">' : '<div class="nocover">' + esc(e.product) + '</div>') + '<span>' + esc(num(e.views)) + '</span></div></div>'; }).join('') + '</div></div>').join('');
+  bindCards($('trendList'));
+  $('tcount').textContent = data.length + ' trends from the library (hashtags and sounds that suddenly show up across 2+ brands; rising = 3+ brands)';
+}
+['tStatus','tKind','tSort'].forEach((id) => $(id).addEventListener('change', loadTrends));
+
 function route() {
-  const h = location.hash, b = h === '#boards', a = h === '#ads', pb = h === '#playbooks', v = !a && !b && !pb;
+  const h = location.hash, b = h === '#boards', a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', v = !a && !b && !pb && !tr;
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
   $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
-  $('vBoards').classList.toggle('hidden', !b);
-  $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb); $('tBoards').classList.toggle('on', b);
+  $('vBoards').classList.toggle('hidden', !b); $('vTrends').classList.toggle('hidden', !tr);
+  $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb); $('tTrends').classList.toggle('on', tr); $('tBoards').classList.toggle('on', b);
+  if (tr && !$('trendList').children.length) loadTrends();
   if (v && !$('grid').children.length) loadVideos(true);
   if (a && !$('agrid').children.length) loadAds(true);
   if (pb) loadPlaybooks();
