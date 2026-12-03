@@ -133,6 +133,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
 .chip{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mute)}.chip b{font-size:16px;color:var(--ink);margin-right:5px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}
+.cols.ov4{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .box h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .box div{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -598,9 +599,11 @@ async function loadPlaybooks() {
   else if (!playbooks.length) { $('pcount').innerHTML = LOADING; $('pgrid').innerHTML = skelPb(9); }
   const th = (from) => sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999);
   pstats = {}; pcounts = {};
-  const [pb, , t0, t1, t2] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), th(0), th(1000), th(2000)]);
+  const [pb, , t0, t1, t2, ovl] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), th(0), th(1000), th(2000), sb.from('playbook_overview').select('product,value_prop')]);
   if (pb.error) { if (!playbooks.length) $('pcount').textContent = 'Could not load: ' + pb.error.message; return; }
   playbooks = pb.data || []; pbFresh = true;
+  const vpm = Object.fromEntries((ovl?.data || []).map((r) => [r.product, r.value_prop]));
+  playbooks.forEach((p) => { p.vp = vpm[p.product] || ''; });
   const thumbs = [...(t0.data || []), ...(t1.data || []), ...(t2.data || [])];
   applyThumbs(thumbs);
   try { localStorage.setItem(PB_CACHE, JSON.stringify({ playbooks, pstats, pcounts, thumbs })); } catch { /* storage full or blocked: fine, just no cache */ }
@@ -610,7 +613,7 @@ const pbPh = (name) => '<div class="ph0"><b>' + esc(String(name || '·').trim().
 function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
   const by = $('psort').value;
-  const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.the_play, p.go_to_formats, p.hooks, p.steal_this].join(' ').toLowerCase().includes(q))
+  const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.vp, p.go_to_formats, p.hooks].join(' ').toLowerCase().includes(q))
     .sort((a, b) => by === 'az' ? a.product.localeCompare(b.product) : by === 'ads' ? (pcounts[b.product] || 0) - (pcounts[a.product] || 0) || a.product.localeCompare(b.product)
       : (isLab(a.product) - isLab(b.product)) || (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
   $('pcount').textContent = rows.length + ' products · ' + (by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers (X + IG + LinkedIn), fresh funding, traction (revenue / traffic / downloads), ad push, UGC + partnership posts · model labs & chatbots listed last as benchmarks' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
@@ -620,7 +623,7 @@ function renderPlaybooks() {
     '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => { const t = (pbThumbs[p.product] || [])[k]; return t ? '<div class="pt"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(t.u) + '"><i>' + t.k + '</i></div>' : pbPh(p.product); }).join('') + '</div>' +
     '<div class="ph">' + (isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
     '<b>' + esc(p.product) + '</b></div>' + (kp(pstats[p.product]) ? '<div class="kp">' + esc(kp(pstats[p.product])) + '</div>' : '') + '<div class="pos">' + esc(p.positioning || '') +
-    '</div><div class="play">' + esc(p.the_play || '') + '</div></div>').join('');
+    '</div><div class="play">' + esc(p.vp || '') + '</div></div>').join('');
   $('pgrid').querySelectorAll('.pthumbs img').forEach((img) => img.addEventListener('error', function onErr() {
     const tile = img.parentElement, box = tile?.parentElement; if (!box) return;
     const pool = pbThumbs[box.closest('.pcard')?.dataset.pb] || [];
@@ -645,7 +648,7 @@ async function renderProfile(name) {
   $('prof').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
   const p = playbooks.find((x) => x.product === name) || { product: name };
-  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc, plays, mcand] = await Promise.all([
+  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc, plays, ovr, mcand] = await Promise.all([
     sb.from('templates').select('*').eq('product', name),
     sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ads').select('ad_key', { count: 'exact', head: true }).eq('product', name),
@@ -656,10 +659,11 @@ async function renderProfile(name) {
     loadStats(),
     sb.from('product_accounts').select('*').eq('product', name).maybeSingle(),
     sb.from('product_plays').select('*').eq('product', name),
+    sb.from('playbook_overview').select('*').eq('product', name).maybeSingle(),
     sb.from('matrix_candidates').select('seed,status').eq('product', name).limit(5000),
   ]);
   const PA = pacc && pacc.data;
-  const PL = (plays && plays.data) || [], MC = (mcand && mcand.data) || [];
+  const PL = (plays && plays.data) || [], MC = (mcand && mcand.data) || [], OV = ovr && ovr.data;
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const A = ads.data || [], U = ugc.data || [];
   const T = (tpls.data || []).sort((a, b) => ((b.organic_videos || 0) + (b.paid_ads || 0)) - ((a.organic_videos || 0) + (a.paid_ads || 0)));
@@ -772,12 +776,12 @@ async function renderProfile(name) {
       C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
     '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
     statsHtml +
-    '<div class="cols" id="s-overview">' + B('The play', p.the_play) + B('Steal this', p.steal_this, true) + B('UGC × Ads', p.bridge || bridgeAuto) + '</div>' + playsHtml +
+    '<div class="cols ov4" id="s-overview">' + (OV ? B('Value prop', OV.value_prop) + B('UGC patterns', OV.ugc) + B('Ad templates', OV.ads) + B('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml +
     (T.length ? tplHead +
-      (p.ugc_play ? '<div class="cols">' + B('Organic play', p.ugc_play) + '</div>' : '') + tplCards : '') +
+      tplCards : '') +
     (T.length ? '<details class="more2" id="s-ads"><summary>All top ads by skeleton (' + A.length + ')</summary>' : '<div class="sechead" id="s-ads"><h2>Paid templates</h2><span>their top ads grouped by skeleton · click a card to play</span></div>') +
       (tpl || '<p style="color:var(--mute)">No tagged ads yet.</p>') + (T.length ? '</details>' : '') +
-    (T.length ? '<details class="more2" id="s-ugc"><summary>All organic videos by format (' + U.length + ')</summary>' : '<div class="sechead" id="s-ugc"><h2>Organic UGC</h2><span>creator videos in the library, grouped by format · click to watch</span></div>' + (p.ugc_play ? '<div class="cols">' + B('Organic play', p.ugc_play) + '</div>' : '')) +
+    (T.length ? '<details class="more2" id="s-ugc"><summary>All organic videos by format (' + U.length + ')</summary>' : '<div class="sechead" id="s-ugc"><h2>Organic UGC</h2><span>creator videos in the library, grouped by format · click to watch</span></div>') +
       ugcHtml + (T.length ? '</details>' : '') +
     '<div class="sechead" id="s-notes"><h2>Playbook notes</h2><span>' + esc(p.updated || '') + '</span></div>' +
     '<div class="cols">' + B('Go-to formats', p.go_to_formats) + B('Hooks they reuse', p.hooks) + B('Talent & look', p.talent_look) + B('Offer & CTA', p.offer_cta) + B('Markets & channels', p.markets_channels) + B("What's new", p.whats_new) + '</div></div></div>';
