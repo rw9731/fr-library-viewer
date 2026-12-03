@@ -210,6 +210,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
     <select id="vStory"><option value="">All story arcs</option></select>
     <select id="vPersona"><option value="">All personas</option></select>
     <select id="vEdit"><option value="">All edit styles</option></select>
+    <select id="vAction"><option value="">All on-screen actions</option></select>
+    <select id="vBusy"><option value="">Any</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
     <select id="since"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
     <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option><option value="eng_rate">Top engagement</option></select>
@@ -315,7 +317,7 @@ let me = null, offset = 0, total = 0, loading = false, boards = [], currentBoard
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', aObj:'Objection', hLayer:'Layer', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', aObj:'Objection', hLayer:'Layer', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -389,7 +391,7 @@ function buildQuery(cols, withCount) {
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const ht = $('hookTpl').value; if (ht) qy = qy.eq('hook_template_key', ht);
-  [['vTrend', 'trend_key'], ['vFmt', 'format_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
+  [['vTrend', 'trend_key'], ['vFmt', 'format_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style'], ['vAction', 'action'], ['vBusy', 'hands_busy']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
   if (vVar) qy = qy.eq('variant_group', vVar);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
   const s = +$('since').value; if (s) qy = qy.gte('posted_at', new Date(Date.now() - s * 864e5).toISOString());
@@ -433,7 +435,7 @@ async function loadVideos(reset) {
   $('more').classList.toggle('hidden', offset >= total || !data.length);
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
-['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
 io.observe($('more'));
@@ -786,7 +788,8 @@ async function openVideo(p, v) {
   bindBoardAdd('ugc', r.platform + '|' + r.video_id);
 }
 function layerFields(r) {
-  return F('Trend / meme', tplName(r.trend_key)) + F('Production format', tplName(r.format_key)) + F('Story arc', tplName(r.story_key)) + F('Creator persona', r.persona) + F('Edit style', r.edit_style);
+  return F('Trend / meme', tplName(r.trend_key)) + F('Production format', tplName(r.format_key)) + F('Story arc', tplName(r.story_key)) + F('Creator persona', r.persona) + F('Edit style', r.edit_style) +
+    F('On-screen action', [r.action, r.prop].filter(Boolean).join(' · ')) + F('Hands busy while talking', r.hands_busy === 'yes' ? 'Yes' : '') + F('Setting', r.setting && r.setting !== 'other' ? r.setting.replace(/_/g, ' ') : '');
 }
 function varRow(r, kind) {
   if (!r.variant_group || !(+r.variant_size > 1)) return '';
@@ -878,7 +881,8 @@ function loadHT() {
   if (htLoaded) return htLoaded;
   const values = sb.from('layer_values').select('src,field,value,n').order('n', { ascending: false }).then(({ data }) => {
     const opts = (src, f) => (data || []).filter((r) => r.src === src && r.field === f).map((r) => '<option value="' + esc(r.value) + '">' + esc(r.value) + ' (' + num(r.n) + ')</option>').join('');
-    [['vPersona', 'ugc', 'persona'], ['vEdit', 'ugc', 'edit_style'], ['aPersona', 'ads', 'persona'], ['aEdit', 'ads', 'edit_style'], ['aObj', 'ads', 'objection']].forEach(([id, src, f]) => $(id).insertAdjacentHTML('beforeend', opts(src, f)));
+    if ((data || []).some((r) => r.field === 'hands_busy')) $('vBusy').insertAdjacentHTML('beforeend', '<option value="yes">Hands busy while talking</option><option value="no">Not hands busy</option>');
+    [['vPersona', 'ugc', 'persona'], ['vEdit', 'ugc', 'edit_style'], ['vAction', 'ugc', 'action'], ['aPersona', 'ads', 'persona'], ['aEdit', 'ads', 'edit_style'], ['aObj', 'ads', 'objection']].forEach(([id, src, f]) => $(id).insertAdjacentHTML('beforeend', opts(src, f)));
   });
   htLoaded = Promise.all([values, sb.from('hook_templates').select('*').then(({ data }) => {
     (data || []).forEach((t) => HT.set(t.key, t));
