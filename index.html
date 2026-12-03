@@ -109,7 +109,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .tag{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 8px;font-size:12px;color:var(--mute)}
 .tag.both{background:var(--hot);color:#fff}
 .tcard .fm{margin:6px 0 2px}.tcard .wy{color:var(--mute);font-size:14px}
-.tcard .lane{margin-top:12px}.tcard .lane h5{margin:0;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tcard .lane{margin-top:12px}.tcard .lane h5{margin:0;font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.02em;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mute)}
 @media(max-width:760px){.panel{grid-template-columns:1fr;grid-template-rows:60vh auto;overflow-y:auto}.info{overflow:visible}.who span{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
@@ -426,18 +426,37 @@ async function renderProfile(name) {
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const uBy = new Map((tu.data || []).map((r) => [r.platform + '|' + r.video_id, r])), aBy = new Map((ta.data || []).map((r) => [r.ad_key, r]));
   const skName = Object.fromEntries(skeletons.map((x) => [x.key, x.name]));
-  const tplCards = T.map((t) => {
-    const ou = ids(t.organic_examples).map((x) => uBy.get(x.join('|'))).filter(Boolean).slice(0, 6);
-    const pa = ids(t.paid_examples).map((x) => aBy.get(x[1])).filter(Boolean).slice(0, 6);
+  // Rank templates by how much they beat this product's own baseline, not by how many pieces use them.
+  // Organic views and paid est. impressions are different units, so each side is indexed against the
+  // product's median on that side; small samples are shrunk toward 1x so one lucky post can't top the list.
+  const med = (xs) => { const v = xs.filter((x) => x > 0).sort((a, b) => a - b); return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 0; };
+  // baselines use the same pool the templates were built from: top 60 organic videos by views, top 20 tagged ads by est. impressions
+  const orgBase = med(U.slice(0, 60).map((r) => r.views || 0)), paidBase = med(A.slice(0, 20).map((r) => r.est_impressions || 0));
+  const K = 2;
+  const sideStat = (vals, base) => { const v = vals.filter((x) => x > 0); if (!v.length || !base) return null; const sum = v.reduce((a, b) => a + b, 0);
+    return { n: v.length, avg: sum / v.length, idx: ((sum + K * base) / (v.length + K)) / base }; };
+  const TS = T.map((t) => {
+    const ouAll = ids(t.organic_examples).map((x) => uBy.get(x.join('|'))).filter(Boolean);
+    const paAll = ids(t.paid_examples).map((x) => aBy.get(x[1])).filter(Boolean);
+    const o = sideStat(ouAll.map((r) => r.views || 0), orgBase), pd = sideStat(paAll.map((r) => r.est_impressions || 0), paidBase);
+    const sides = [o, pd].filter(Boolean);
+    const score = sides.length ? sides.reduce((a, b) => a + b.idx, 0) / sides.length : 0;
+    return { t, ouAll, paAll, o, pd, score, vol: (t.organic_videos || 0) + (t.paid_ads || 0) };
+  });
+  const tplSort = window.__tplSort || 'perf';
+  TS.sort((a, b) => tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol);
+  const perf = (st, unit, base) => !st ? '' : '<span class="tag' + (st.idx >= 1.5 ? ' both' : '') + '">' + 'avg ' + esc(num(Math.round(st.avg))) + ' ' + unit + ' · ' + st.idx.toFixed(1) + '× their median</span>';
+  const tplCards = TS.map(({ t, ouAll, paAll, o, pd }) => {
+    const ou = ouAll.slice(0, 6), pa = paAll.slice(0, 6);
     const both = (t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0;
     return '<div class="tcard"><div class="tt"><b>' + esc(t.template) + '</b>' + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
-      (t.skeleton && skName[t.skeleton] ? '<span class="tag">' + esc(skName[t.skeleton]) + '</span>' : '') +
-      '<span class="tag">' + (t.organic_videos ? esc(t.organic_videos) + ' organic · best ' + esc(num(t.best_organic_views)) + ' views' : 'no organic') + '</span>' +
-      '<span class="tag">' + (t.paid_ads ? esc(t.paid_ads) + ' paid · top ' + esc(num(t.top_ad_impressions)) + ' est.' : 'no paid') + '</span></div>' +
+      (t.skeleton && skName[t.skeleton] ? '<span class="tag">' + esc(skName[t.skeleton]) + '</span>' : '') + '</div>' +
       '<div class="fm">' + esc(t.formula || '') + '</div><div class="wy">' + esc(t.why || '') + '</div>' +
-      (ou.length ? '<div class="lane"><h5>Organic examples</h5><div class="strip">' + ou.map((r) => cardHtml(r)).join('') + '</div></div>' : '') +
-      (pa.length ? '<div class="lane"><h5>Paid examples</h5><div class="strip">' + pa.map((r) => adCardHtml(r)).join('') + '</div></div>' : '') + '</div>';
+      (ou.length ? '<div class="lane"><h5>Organic · ' + esc(t.organic_videos) + ' videos ' + perf(o, 'views', orgBase) + '</h5><div class="strip">' + ou.map((r) => cardHtml(r)).join('') + '</div></div>' : '') +
+      (pa.length ? '<div class="lane"><h5>Paid · ' + esc(t.paid_ads) + ' ads ' + perf(pd, 'est. impressions', paidBase) + '</h5><div class="strip">' + pa.map((r) => adCardHtml(r)).join('') + '</div></div>' : '') + '</div>';
   }).join('');
+  const tplHead = '<div class="sechead"><h2>Templates</h2><span>sorted by ' + (tplSort === 'vol' ? 'how often they use it' : 'performance vs. this product\'s median (organic views and paid est. impressions indexed separately)') +
+    ' · <a href="#" class="link" id="tplSortBtn">sort by ' + (tplSort === 'vol' ? 'performance' : 'volume') + '</a> · click any card to watch</span></div>';
   const groups = {};
   A.forEach((r) => { const k = r.skeleton || (r.format_major === 'Static' ? 'Statics' : 'Other'); (groups[k] = groups[k] || []).push(r); });
   const tail = (k) => (k === 'Statics' ? 2 : k === 'Other' ? 3 : 0);
@@ -462,7 +481,7 @@ async function renderProfile(name) {
       C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
     '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
     '<div class="cols">' + B('The play', p.the_play) + B('Steal this', p.steal_this, true) + B('UGC × Ads', p.bridge || bridgeAuto) + '</div>' +
-    (T.length ? '<div class="sechead"><h2>Templates</h2><span>the repeatable formulas behind their organic UGC and paid ads · click any card to watch</span></div>' +
+    (T.length ? tplHead +
       (p.ugc_play ? '<div class="cols">' + B('Organic play', p.ugc_play) + '</div>' : '') + tplCards : '') +
     (T.length ? '<details class="more2"><summary>All top ads by skeleton (' + A.length + ')</summary>' : '<div class="sechead"><h2>Paid templates</h2><span>their top ads grouped by skeleton · click a card to play</span></div>') +
       (tpl || '<p style="color:var(--mute)">No tagged ads yet.</p>') + (T.length ? '</details>' : '') +
@@ -472,6 +491,7 @@ async function renderProfile(name) {
     '<div class="cols">' + B('Go-to formats', p.go_to_formats) + B('Hooks they reuse', p.hooks) + B('Talent & look', p.talent_look) + B('Offer & CTA', p.offer_cta) + B('Markets & channels', p.markets_channels) + B("What's new", p.whats_new) + '</div>';
   bindCards($('prof'));
   $('seeAds').addEventListener('click', () => goAds({ aproduct: name }));
+  $('tplSortBtn')?.addEventListener('click', (e) => { e.preventDefault(); window.__tplSort = tplSort === 'vol' ? 'perf' : 'vol'; renderProfile(name); });
   $('seeUgc')?.addEventListener('click', () => { $('product').value = name; location.hash = '#videos'; loadVideos(true); });
 }
 $('amore').addEventListener('click', () => loadAds(false));
