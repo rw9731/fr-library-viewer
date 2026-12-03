@@ -894,7 +894,7 @@ async function openVideo(p, v) {
 function layerFields(r) {
   return F('Trend / meme', tplName(r.trend_key)) + F('Production format', tplName(r.format_key)) + F('Story arc', tplName(r.story_key)) + F('Creator persona', r.persona) + F('Edit style', r.edit_style) +
     F('On-screen action', [r.action, r.prop].filter(Boolean).join(' · ')) + F('Hands busy while talking', r.hands_busy === 'yes' ? 'Yes' : '') + F('Setting', r.setting && r.setting !== 'other' ? r.setting.replace(/_/g, ' ') : '') +
-    F('CTA type', CTA_L[r.cta_type] || r.cta_type) + F('Product reveal', REVEAL[r.product_reveal] || r.product_reveal) + F('Account type', ACCT_L[r.account_type] || r.account_type) + F('Cover shows the product', r.cover_product === 'yes' ? 'Yes' : r.cover_product === 'no' ? 'No' : '');
+    F('CTA type', CTA_L[r.cta_type] || r.cta_type) + F('Product reveal', REVEAL[r.product_reveal] || r.product_reveal) + F('Account type', ACCT_L[r.account_type] || r.account_type) + F('Creator class', r.creator_class ? r.creator_class + (r.creator_class === 'Influencer' ? ' (own audience; app is a small share of the feed, not UGC)' : '') : '') + F('Cover shows the product', r.cover_product === 'yes' ? 'Yes' : r.cover_product === 'no' ? 'No' : '');
 }
 function varRow(r, kind) {
   if (!r.variant_group || !(+r.variant_size > 1)) return '';
