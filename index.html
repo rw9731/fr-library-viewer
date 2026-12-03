@@ -89,6 +89,21 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .pcard b{font-size:16px}.pcard .pos{color:var(--mute);font-size:13px}
 .pcard .play{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .toplist a{color:inherit}
+.pcard .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.pcard .pthumbs img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:var(--chip);display:block}
+.prof{padding:14px max(3vw,14px) 56px}
+.prof h1{margin:8px 0 2px;font-size:30px;line-height:1.1;letter-spacing:-.01em}
+.prof .pos{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mute)}.chip b{font-size:16px;color:var(--ink);margin-right:5px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.box h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.box div{white-space:pre-wrap;overflow-wrap:anywhere}
+.box.hot{border-color:var(--hot)}
+.sechead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:30px 0 2px;border-top:1px solid var(--line);padding-top:16px}.sechead h2{margin:0;font-size:21px}.sechead span{color:var(--mute);font-size:13px}
+.tpl{margin:16px 0}.tpl .th{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.tpl .th b{font-size:15px}.tpl .th span{color:var(--mute);font-size:13px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:8px}
 @media(max-width:760px){.panel{grid-template-columns:1fr;grid-template-rows:60vh auto;overflow-y:auto}.info{overflow:visible}.who span{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-2px)}}
 .trends{padding:16px max(3vw,14px) 40px}
@@ -166,6 +181,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
   <div class="count" id="tcount" style="padding:0 0 10px"></div>
   <div id="trendList"></div>
 </main>
+<main id="vProfile" class="hidden"><div class="prof" id="prof"></div></main>
 <main id="vBoards" class="boards hidden">
   <div class="row"><input id="newBoard" placeholder="New board name, e.g. Hi3D ideas"><button class="btn" id="addBoard">Create</button></div>
   <div id="boardList" class="blist"></div>
@@ -338,7 +354,7 @@ function goAds(filters) {
 }
 
 // ── Playbooks + Skeletons ──
-let playbooks = [], skeletons = [];
+let playbooks = [], skeletons = [], pbThumbs = {};
 async function loadSkeletons() {
   const { data } = await sb.from('skeletons').select('*').order('ads', { ascending: false });
   skeletons = data || [];
@@ -354,6 +370,8 @@ async function loadPlaybooks() {
     const { data, error } = await sb.from('playbooks').select('*').order('product');
     if (error) { $('pcount').textContent = 'Could not load: ' + error.message; return; }
     playbooks = data || [];
+    const { data: th } = await sb.from('ads').select('product,preview_url').not('tagged', 'is', null).not('preview_url', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(3000);
+    (th || []).forEach((r) => { const u = safeUrl(r.preview_url); if (!u) return; (pbThumbs[r.product] = pbThumbs[r.product] || []); if (pbThumbs[r.product].length < 3) pbThumbs[r.product].push(u); });
   }
   renderPlaybooks();
 }
@@ -361,8 +379,11 @@ function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
   const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.the_play, p.go_to_formats, p.hooks, p.steal_this].join(' ').toLowerCase().includes(q));
   $('pcount').textContent = rows.length + ' products · built from each product\'s top ads by est. impressions';
-  $('pgrid').innerHTML = rows.map((p) => '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '"><b>' + esc(p.product) + '</b><div class="pos">' + esc(p.positioning || '') +
+  $('pgrid').innerHTML = rows.map((p) => '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
+    ((pbThumbs[p.product] || []).length ? '<div class="pthumbs">' + pbThumbs[p.product].slice(0, 3).map((u) => '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(u) + '">').join('') + '</div>' : '') +
+    '<b>' + esc(p.product) + '</b><div class="pos">' + esc(p.positioning || '') +
     '</div><div class="play">' + esc(p.the_play || '') + '</div></div>').join('');
+  $('pgrid').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
 }
 $('pq').addEventListener('input', renderPlaybooks);
 $('pgrid').addEventListener('click', (e) => { const c = e.target.closest('.pcard'); if (c) openPlaybook(c.dataset.pb); });
@@ -371,21 +392,52 @@ function mediaHtml(u, autoplay) {
   return /\.mp4($|\?)/i.test(s) ? '<video controls playsinline preload="metadata"' + (autoplay ? ' autoplay' : '') + ' style="width:100%;height:100%;background:#000" src="' + esc(s) + '"></video>'
     : '<img alt="" referrerpolicy="no-referrer" src="' + esc(s) + '" style="width:100%;height:100%;object-fit:contain;background:#000">';
 }
-function openPlaybook(name) {
-  const p = playbooks.find((x) => x.product === name); if (!p) return;
-  const tops = String(p.top_ads || '').split('\n').map((l) => { const m = l.match(/https:\/\/\S+/); return { url: m ? m[0] : '', label: l.replace(/\s*·?\s*https:\/\/\S+/, '').trim() }; }).filter((x) => x.url);
-  $('drawer').classList.remove('hidden');
-  $('player').innerHTML = mediaHtml(tops[0]?.url);
-  $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
-    '<h2>' + esc(p.product) + '</h2><div style="color:var(--mute)">' + esc(p.positioning || '') + '</div>' +
-    '<div class="row" style="margin:14px 0"><button class="btn" id="seeAds">All ' + esc(p.product) + ' ads</button></div>' +
-    F('The play', p.the_play) + F('Go-to formats', p.go_to_formats) + F('Hooks they reuse', p.hooks) + F('Talent & look', p.talent_look) +
-    F('Offer & CTA', p.offer_cta) + F('Markets & channels', p.markets_channels) + F("What's new", p.whats_new) + F('Steal this', p.steal_this) +
-    (tops.length ? '<div class="field toplist"><h4>Top ads (plays on the left)</h4>' + tops.map((t, i) => '<div><a href="#" data-top="' + i + '">' + esc(t.label || 'Ad ' + (i + 1)) + '</a></div>').join('') + '</div>' : '') +
-    F('Updated', p.updated);
-  $('x').addEventListener('click', closeDrawer);
-  $('seeAds').addEventListener('click', () => goAds({ aproduct: p.product }));
-  $('info').querySelectorAll('[data-top]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('player').innerHTML = mediaHtml(tops[+a.dataset.top].url, true); }));
+function openPlaybook(name) { location.hash = '#pb=' + encodeURIComponent(name); }
+const truthy = (v) => v === true || /^(true|yes|y|1)$/i.test(String(v ?? '').trim());
+async function renderProfile(name) {
+  window.scrollTo(0, 0);
+  $('prof').innerHTML = '<p>Loading…</p>';
+  if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
+  const p = playbooks.find((x) => x.product === name) || { product: name };
+  const [ads, adCount, ugc, ugcCount] = await Promise.all([
+    sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
+    sb.from('ads').select('ad_key', { count: 'exact', head: true }).eq('product', name),
+    sb.from('ugc').select(CARD_COLS + ',is_ad').eq('product', name).order('views', { ascending: false, nullsFirst: false }).limit(300),
+    sb.from('ugc').select('video_id', { count: 'exact', head: true }).eq('product', name),
+  ]);
+  if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
+  const A = ads.data || [], U = ugc.data || [];
+  const groups = {};
+  A.forEach((r) => { const k = r.skeleton || (r.format_major === 'Static' ? 'Statics' : 'Other'); (groups[k] = groups[k] || []).push(r); });
+  const tail = (k) => (k === 'Statics' ? 2 : k === 'Other' ? 3 : 0);
+  const order = Object.keys(groups).sort((a, b) => tail(a) - tail(b) || groups[b].length - groups[a].length);
+  const skDef = Object.fromEntries(skeletons.map((x) => [x.name, x.definition]));
+  const tpl = order.map((k) => { const rs = groups[k]; return '<div class="tpl"><div class="th"><b>' + esc(k) + '</b><span>' + rs.length + '/' + A.length + ' of their top ads' +
+    (rs[0].beats ? ' · e.g. ' + esc(rs[0].beats) : skDef[k] ? ' · ' + esc(skDef[k]) : '') + '</span></div><div class="strip">' + rs.slice(0, 6).map((r) => adCardHtml(r)).join('') + '</div></div>'; }).join('');
+  const ug = {};
+  U.forEach((r) => { const k = r.format || 'Unlabeled'; (ug[k] = ug[k] || []).push(r); });
+  const uorder = Object.keys(ug).sort((a, b) => ug[b].length - ug[a].length);
+  const uTotal = ugcCount.count ?? U.length;
+  const ugcHtml = U.length ? uorder.map((k) => '<div class="tpl"><div class="th"><b>' + esc(k) + '</b><span>' + ug[k].length + ' videos · best ' + esc(num(ug[k][0].views)) + ' views</span></div><div class="strip">' +
+    ug[k].slice(0, 6).map((r) => cardHtml(r)).join('') + '</div></div>').join('') : '<p style="color:var(--mute)">No organic UGC for ' + esc(name) + ' in the library yet.</p>';
+  const views = U.reduce((t, r) => t + (r.views || 0), 0), boosted = U.filter((r) => truthy(r.is_ad)).length;
+  const C = (label, v) => '<span class="chip"><b>' + esc(v) + '</b>' + label + '</span>';
+  const B = (label, v, hot) => v ? '<div class="box' + (hot ? ' hot' : '') + '"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
+  const topSk = order.find((k) => tail(k) === 0), topFmt = uorder[0];
+  const bridgeAuto = (U.length && A.length) ? 'Organic: ' + uTotal.toLocaleString() + ' creator videos, led by "' + topFmt + '" (' + ug[topFmt].length + ').\nPaid: ' + (adCount.count ?? A.length).toLocaleString() + ' ads, led by "' + (topSk || order[0]) + '" (' + groups[topSk || order[0]].length + '/' + A.length + ' of top ads).' + (boosted ? '\n' + boosted + ' of the organic videos are flagged as running as ads.' : '') : '';
+  $('prof').innerHTML = '<a href="#playbooks" class="link">← All playbooks</a>' +
+    '<h1>' + esc(name) + '</h1><div class="pos">' + esc(p.positioning || '') + '</div>' +
+    '<div class="chips">' + C('ads tracked', (adCount.count ?? 0).toLocaleString()) + C('tagged top ads', A.length) + (A[0] ? C('top ad est. impressions', num(A[0].est_impressions)) : '') +
+      C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
+    '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
+    '<div class="cols">' + B('The play', p.the_play) + B('Steal this', p.steal_this, true) + B('UGC × Ads', p.bridge || bridgeAuto) + '</div>' +
+    '<div class="sechead"><h2>Paid templates</h2><span>their top ads grouped by skeleton · click a card to play</span></div>' + (tpl || '<p style="color:var(--mute)">No tagged ads yet.</p>') +
+    '<div class="sechead"><h2>Organic UGC</h2><span>creator videos in the library, grouped by format · click to watch</span></div>' + (p.ugc_play ? '<div class="cols">' + B('Organic play', p.ugc_play) + '</div>' : '') + ugcHtml +
+    '<div class="sechead"><h2>Playbook notes</h2><span>' + esc(p.updated || '') + '</span></div>' +
+    '<div class="cols">' + B('Go-to formats', p.go_to_formats) + B('Hooks they reuse', p.hooks) + B('Talent & look', p.talent_look) + B('Offer & CTA', p.offer_cta) + B('Markets & channels', p.markets_channels) + B("What's new", p.whats_new) + '</div>';
+  bindCards($('prof'));
+  $('seeAds').addEventListener('click', () => goAds({ aproduct: name }));
+  $('seeUgc')?.addEventListener('click', () => { $('product').value = name; location.hash = '#videos'; loadVideos(true); });
 }
 $('amore').addEventListener('click', () => loadAds(false));
 const aio = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('amore').classList.contains('hidden')) loadAds(false); });
@@ -534,16 +586,17 @@ async function loadTrends() {
 ['tStatus','tKind','tSort'].forEach((id) => $(id).addEventListener('change', loadTrends));
 
 function route() {
-  const h = location.hash, b = h === '#boards', a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', v = !a && !b && !pb && !tr;
+  const h = location.hash, b = h === '#boards', a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), v = !a && !b && !pb && !tr && !pf;
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
   $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
-  $('vBoards').classList.toggle('hidden', !b); $('vTrends').classList.toggle('hidden', !tr);
-  $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb); $('tTrends').classList.toggle('on', tr); $('tBoards').classList.toggle('on', b);
+  $('vBoards').classList.toggle('hidden', !b); $('vTrends').classList.toggle('hidden', !tr); $('vProfile').classList.toggle('hidden', !pf);
+  $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr); $('tBoards').classList.toggle('on', b);
   if (tr && !$('trendList').children.length) loadTrends();
   if (v && !$('grid').children.length) loadVideos(true);
   if (a && !$('agrid').children.length) loadAds(true);
   if (pb) loadPlaybooks();
+  if (pf) renderProfile(decodeURIComponent(h.slice(4)));
 }
 window.addEventListener('hashchange', route);
 boot();
