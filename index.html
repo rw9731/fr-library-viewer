@@ -119,6 +119,15 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .toc button.on{background:var(--chip);color:var(--ink);font-weight:600}
 .toc button.sub{padding-left:14px;font-size:12.5px}
 .toc .x{color:var(--hot);font-weight:600;margin-left:4px;white-space:nowrap}
+.pcard .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pcard .rk{font-size:12px;font-weight:700;color:#fff;background:var(--hot);border-radius:6px;padding:1px 7px}.pcard .rk.t2{background:var(--ink)}.pcard .rk.t3{background:var(--chip);color:var(--mute)}
+.pcard .kp{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}.stat h4{margin:0;font-size:11px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:20px;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.stat .s{font-size:12px;color:var(--mute);overflow-wrap:anywhere}.stat .s a{color:inherit}
+.stat.wide{grid-column:span 2}@media(max-width:420px){.stat.wide{grid-column:auto}}
+.sig{display:grid;grid-template-columns:110px 1fr 30px;gap:4px 8px;align-items:center;font-size:12px;color:var(--mute);margin-top:6px}.sig i{display:block;height:6px;border-radius:3px;background:var(--hot)}.sig .bg{background:var(--chip);border-radius:3px}
+.srcs{font-size:12px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}.srcs a{color:inherit;margin-right:10px}
+.bclist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.bclist a{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--ink);text-decoration:none}.bclist a span{color:var(--mute);margin-left:6px}
 [id^="s-"]{scroll-margin-top:80px}
 @media(max-width:900px){.pwrap{grid-template-columns:1fr;gap:6px}.toc{position:sticky;top:56px;z-index:4;background:var(--bg);display:flex;gap:4px;overflow-x:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:6px 0}.toc .tl,.toc button.sub{display:none}.toc button{white-space:nowrap;width:auto}}
 @media(max-width:760px){.panel{grid-template-columns:1fr;grid-template-rows:60vh auto;overflow-y:auto}.info{overflow:visible}.who span{display:none}}
@@ -174,6 +183,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
   </div>
   <div class="filters hidden" id="pbFilterBar">
     <input id="pq" type="search" placeholder="Search product, play, formats, hooks" style="flex:1 1 260px">
+    <select id="psort"><option value="heat">Hottest first</option><option value="ads">Most ads tracked</option><option value="az">A–Z</option></select>
   </div>
 </header>
 <main id="vVideos">
@@ -377,7 +387,14 @@ function goAds(filters) {
 }
 
 // ── Playbooks + Skeletons ──
-let playbooks = [], skeletons = [], pbThumbs = {};
+let playbooks = [], skeletons = [], pbThumbs = {}, pstats = {}, pcounts = {};
+const money = (n) => !n ? '' : n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1e3) + 'K';
+async function loadStats() {
+  if (Object.keys(pstats).length) return;
+  const [st, ct] = await Promise.all([sb.from('product_stats').select('*'), sb.from('ads_product_counts').select('product,n').limit(1000)]);
+  (st.data || []).forEach((r) => { pstats[r.product] = r; });
+  (ct.data || []).forEach((r) => { pcounts[r.product] = r.n; });
+}
 async function loadSkeletons() {
   const { data } = await sb.from('skeletons').select('*').order('ads', { ascending: false });
   skeletons = data || [];
@@ -390,7 +407,7 @@ $('skTable').addEventListener('click', (e) => { const tr = e.target.closest('tr[
 async function loadPlaybooks() {
   if (!playbooks.length) {
     $('pcount').textContent = 'Loading…';
-    const { data, error } = await sb.from('playbooks').select('*').order('product');
+    const [{ data, error }] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats()]);
     if (error) { $('pcount').textContent = 'Could not load: ' + error.message; return; }
     playbooks = data || [];
     const { data: th } = await sb.from('ads').select('product,preview_url').not('tagged', 'is', null).not('preview_url', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(3000);
@@ -400,15 +417,21 @@ async function loadPlaybooks() {
 }
 function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
-  const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.the_play, p.go_to_formats, p.hooks, p.steal_this].join(' ').toLowerCase().includes(q));
-  $('pcount').textContent = rows.length + ' products · built from each product\'s top ads by est. impressions';
+  const by = $('psort').value;
+  const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.the_play, p.go_to_formats, p.hooks, p.steal_this].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => by === 'az' ? a.product.localeCompare(b.product) : by === 'ads' ? (pcounts[b.product] || 0) - (pcounts[a.product] || 0) || a.product.localeCompare(b.product)
+      : (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
+  $('pcount').textContent = rows.length + ' products · ' + (by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers, funding, revenue, web traffic, HN, and how hard they push ads + UGC' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
+  const kp = (st) => !st ? '' : [st.revenue_usd ? money(st.revenue_usd) + ' ' + (/arr|run/i.test(st.revenue_metric || '') ? 'ARR' : 'rev') : '', st.valuation_usd ? money(st.valuation_usd) + ' val' : st.funding_usd ? money(st.funding_usd) + ' raised' : '', st.x_followers ? num(st.x_followers) + ' on X' : ''].filter(Boolean).join(' · ');
   $('pgrid').innerHTML = rows.map((p) => '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
     ((pbThumbs[p.product] || []).length ? '<div class="pthumbs">' + pbThumbs[p.product].slice(0, 3).map((u) => '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(u) + '">').join('') + '</div>' : '') +
-    '<b>' + esc(p.product) + '</b><div class="pos">' + esc(p.positioning || '') +
+    '<div class="ph">' + (pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
+    '<b>' + esc(p.product) + '</b></div>' + (kp(pstats[p.product]) ? '<div class="kp">' + esc(kp(pstats[p.product])) + '</div>' : '') + '<div class="pos">' + esc(p.positioning || '') +
     '</div><div class="play">' + esc(p.the_play || '') + '</div></div>').join('');
   $('pgrid').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
 }
 $('pq').addEventListener('input', renderPlaybooks);
+$('psort').addEventListener('change', renderPlaybooks);
 $('pgrid').addEventListener('click', (e) => { const c = e.target.closest('.pcard'); if (c) openPlaybook(c.dataset.pb); });
 function mediaHtml(u, autoplay) {
   const s = safeUrl(u); if (!s) return '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No preview</div>';
@@ -422,12 +445,15 @@ async function renderProfile(name) {
   $('prof').innerHTML = '<p>Loading…</p>';
   if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
   const p = playbooks.find((x) => x.product === name) || { product: name };
-  const [tpls, ads, adCount, ugc, ugcCount] = await Promise.all([
+  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc] = await Promise.all([
     sb.from('templates').select('*').eq('product', name),
     sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ads').select('ad_key', { count: 'exact', head: true }).eq('product', name),
     sb.from('ugc').select(CARD_COLS + ',is_ad').eq('product', name).order('views', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ugc').select('video_id', { count: 'exact', head: true }).eq('product', name),
+    sb.from('brand_pages').select('advertiser,role,sub_brand,ads,est_impressions,note').eq('product', name).order('ads', { ascending: false }),
+    sb.from('branded_content').select('creator,post_date,type,link,brand_handle').eq('brand', name).order('post_date', { ascending: false }).limit(200),
+    loadStats(),
   ]);
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const A = ads.data || [], U = ugc.data || [];
@@ -491,8 +517,34 @@ async function renderProfile(name) {
   const B = (label, v, hot) => v ? '<div class="box' + (hot ? ' hot' : '') + '"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
   const topSk = order.find((k) => tail(k) === 0), topFmt = uorder[0];
   const bridgeAuto = (U.length && A.length) ? 'Organic: ' + uTotal.toLocaleString() + ' creator videos, led by "' + topFmt + '" (' + ug[topFmt].length + ').\nPaid: ' + (adCount.count ?? A.length).toLocaleString() + ' ads, led by "' + (topSk || order[0]) + '" (' + groups[topSk || order[0]].length + '/' + A.length + ' of top ads).' + (boosted ? '\n' + boosted + ' of the organic videos are flagged as running as ads.' : '') : '';
+  const st = pstats[name];
+  const src = (u, label) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || (u.replace(/^https:\/\/(www\.)?/, '').split('/')[0])) + '</a>' : '';
+  const S = (h, v, sub) => v ? '<div class="stat"><h4>' + h + '</h4><div class="v">' + esc(v) + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>' : '';
+  let sig = {}; try { sig = JSON.parse(st?.signals || '{}'); } catch (e) { sig = {}; }
+  const SIGL = { buzz: 'X/LinkedIn buzz', x: 'X followers', vc: 'Funding / val.', revenue: 'Revenue', traffic: 'Web traffic', hn: 'Hacker News', paid: 'Ad push', organic: 'UGC reach' };
+  const sigHtml = Object.keys(SIGL).filter((k) => sig[k] != null).map((k) => '<span>' + SIGL[k] + '</span><span class="bg"><i style="width:' + Math.round(sig[k] * 100) + '%"></i></span><span>' + Math.round(sig[k] * 100) + '</span>').join('');
+  const subs = (bpg.data || []).filter((r) => r.role !== 'excluded' && r.role !== 'main');
+  const BC = bc.data || [];
+  const bcCreators = [...BC.reduce((m, r) => m.set(r.creator, (m.get(r.creator) || []).concat(r)), new Map())].sort((a, b) => b[1].length - a[1].length);
+  const statsHtml = !st && !subs.length && !BC.length ? '' : '<div class="sechead" id="s-stats"><h2>Company &amp; traction</h2><span>' + (st ? 'heat #' + esc(st.heat_rank) + ' of ' + Object.keys(pstats).length + ' · ' + esc(st.tier || '') + ' · researched ' + esc(st.updated || '') + ' via Google-grounded search; check sources' : '') + '</span></div>' +
+    (st ? (st.one_liner ? '<div class="pos" style="margin:4px 0 2px">' + esc(st.one_liner) + (st.parent_company ? ' · part of ' + esc(st.parent_company) : '') + '</div>' : '') +
+      '<div class="stats">' +
+      '<div class="stat wide"><h4>Heat</h4><div class="v">' + esc(st.heat_score) + '<span style="font-size:13px;color:var(--mute);font-weight:400"> / 100 · #' + esc(st.heat_rank) + '</span></div><div class="sig">' + sigHtml + '</div></div>' +
+      S('Revenue', st.revenue_usd ? money(st.revenue_usd) : '', [esc(st.revenue_metric || ''), esc(st.revenue_as_of || ''), src(st.revenue_source)].filter(Boolean).join(' · ')) +
+      S('Valuation', st.valuation_usd ? money(st.valuation_usd) : '', esc(st.valuation_as_of || '')) +
+      S('Raised', st.funding_usd ? money(st.funding_usd) : '', [esc(st.last_round || ''), esc(st.last_round_date || ''), st.lead_investors ? 'led by ' + esc(st.lead_investors) : ''].filter(Boolean).join(' · ')) +
+      S('Web traffic', st.monthly_visits ? num(st.monthly_visits) + '/mo' : st.tranco_rank ? 'Top ' + num(st.tranco_rank) : '', [st.monthly_visits ? src(st.visits_source) : '', st.tranco_rank ? 'Tranco rank #' + esc(Number(st.tranco_rank).toLocaleString()) : '', st.website ? src('https://' + String(st.website).replace(/^https?:\/\//, ''), st.website) : ''].filter(Boolean).join(' · ')) +
+      S('X followers', st.x_followers ? num(st.x_followers) : '', st.x_handle ? src('https://x.com/' + encodeURIComponent(st.x_handle), '@' + st.x_handle) : '') +
+      S('Users', st.users || '', '') + S('Downloads', st.downloads || '', '') +
+      S('HN mentions (12m)', st.hn_mentions ? String(st.hn_mentions) : '', '') +
+      S('Team', st.employees ? st.employees : '', [st.founded ? 'founded ' + esc(st.founded) : '', esc(st.hq || ''), st.linkedin ? src(st.linkedin, 'LinkedIn') : ''].filter(Boolean).join(' · ')) +
+      '</div>' + (st.buzz_note ? '<div class="cols">' + B('Why people talk about it' + (st.buzz_level ? ' · buzz ' + st.buzz_level + '/5' : ''), st.buzz_note) + (st.investors ? B('Notable investors', st.investors) : '') + '</div>' : '') +
+      (st.sources ? '<div class="srcs">Sources: ' + String(st.sources).split(/\s+/).filter(safeUrl).map((u) => src(u)).join('') + '</div>' : '') : '') +
+    (subs.length ? '<div class="box" style="margin-top:12px"><h4>Other ad pages in their library</h4><div>' + subs.map((r) => esc(r.advertiser) + ' (' + esc(r.role) + (r.sub_brand ? ': ' + esc(r.sub_brand) : '') + ', ' + esc(r.ads) + ' ads)').join('\n') + '</div></div>' : '') +
+    (BC.length ? '<div class="box" style="margin-top:12px" id="s-bc"><h4>Paid-partnership posts (Meta branded content) · ' + BC.length + ' posts by ' + bcCreators.length + ' creators</h4><div class="bclist">' +
+      bcCreators.slice(0, 40).map(([c, rs]) => '<a href="' + esc(safeUrl(rs[0].link) || ('https://www.instagram.com/' + encodeURIComponent(c) + '/')) + '" target="_blank" rel="noopener">@' + esc(c) + '<span>' + rs.length + ' · ' + esc(rs[0].post_date || '') + '</span></a>').join('') + '</div></div>' : '');
   const multi = (x) => { const v = [x.o, x.pd].filter(Boolean).map((y) => y.idx); return v.length ? Math.max(...v) : 0; };
-  const tocItems = [['s-overview', 'Overview']].concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
+  const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.map((x, i) => ['s-tpl-' + i, x.t.template, multi(x)]))
     .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]);
   const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m]) => '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') ? ' class="sub"' : '') + '>' + esc(label) +
@@ -502,6 +554,7 @@ async function renderProfile(name) {
     '<div class="chips">' + C('ads tracked', (adCount.count ?? 0).toLocaleString()) + C('tagged top ads', A.length) + (A[0] ? C('top ad est. impressions', num(A[0].est_impressions)) : '') +
       C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
     '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
+    statsHtml +
     '<div class="cols" id="s-overview">' + B('The play', p.the_play) + B('Steal this', p.steal_this, true) + B('UGC × Ads', p.bridge || bridgeAuto) + '</div>' +
     (T.length ? tplHead +
       (p.ugc_play ? '<div class="cols">' + B('Organic play', p.ugc_play) + '</div>' : '') + tplCards : '') +
