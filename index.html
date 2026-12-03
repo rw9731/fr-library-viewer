@@ -776,7 +776,7 @@ async function renderProfile(name) {
       C('organic UGC videos', uTotal.toLocaleString()) + (U.length ? C('UGC views', num(views)) : '') + (boosted ? C('organic posts run as ads', boosted) : '') + '</div>' +
     '<div class="row"><button class="btn" id="seeAds">All ' + esc(name) + ' ads</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">All ' + esc(name) + ' UGC</button>' : '') + '</div>' +
     statsHtml +
-    '<div class="cols ov4" id="s-overview">' + (OV ? B('Value prop', OV.value_prop) + B('UGC patterns', OV.ugc) + B('Ad templates', OV.ads) + B('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml +
+    '<div class="cols ov4" id="s-overview">' + (OV ? B('Value prop', OV.value_prop) + B('UGC templates', OV.ugc) + B('Ad templates', OV.ads) + B('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml +
     (T.length ? tplHead +
       tplCards : '') +
     (T.length ? '<details class="more2" id="s-ads"><summary>All top ads by skeleton (' + A.length + ')</summary>' : '<div class="sechead" id="s-ads"><h2>Paid templates</h2><span>their top ads grouped by skeleton · click a card to play</span></div>') +
