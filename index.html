@@ -908,7 +908,7 @@ async function openVideo(p, v) {
 }
 function watchedBlock(w) {
   if (!w || w.status !== 'ok') return '';
-  const emo = w.hook_emotion && !/^none\b/i.test(w.hook_emotion) ? w.hook_emotion : (w.hook_emotion ? 'none' : '');
+  const emo = w.hook_emotion && !/^none\b/i.test(w.hook_emotion) ? w.hook_emotion : '';
   return '<div class="watched"><h3>Watched breakdown</h3><div class="note">From watching the full video with sound' + (w.role ? ' · ' + esc(w.role) : '') + '</div>' +
     F('Why it went viral', w.why_viral) + F('Opening (first ~5s)', w.first_3s) + F('Hook emotion', emo) + F('Tension', w.tension) +
     F('How the app comes in', w.app_entry) + F("vs the account's usual video", w.vs_baseline && !/^unclear/i.test(w.vs_baseline) ? w.vs_baseline : '') + F('Pattern', w.mechanism) + '</div>';
