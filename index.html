@@ -225,6 +225,12 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .fc-t{border-collapse:collapse;font-size:12px;margin-top:10px;font-variant-numeric:tabular-nums}.fc-t th,.fc-t td{padding:3px 10px 3px 0;text-align:right;border-bottom:1px solid var(--line)}.fc-t th:first-child,.fc-t td:first-child{text-align:left}.fc-t th{color:var(--mute);font-weight:600}
 .fc-tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;max-width:260px}
 .tr .ex .thumb span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
+.cx .cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 2px;max-width:760px}.cx .cxs .card .meta{display:none}
+.cx .cxs.wide{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-width:none}.cx .cxs.wide .card .meta{display:block}
+.cx .cf{font-size:14px;margin:6px 0 2px;line-height:1.45}
+.tr .k.tpl{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.tr .k.both{background:light-dark(#257de0,#338ced);color:#fff}
+.cx .cxmore{margin-top:6px}.cxg{margin:10px 0}.cxg h4{margin:0 0 6px;font-size:14px}.cxg h4 span{color:var(--mute);font-weight:400;font-size:12.5px}.cxg .cxall{margin-top:6px}
+@media(max-width:760px){.cx .cxs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -313,15 +319,17 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="pgrid" id="pgrid"></div>
 </main>
 <main id="vTrends" class="trends hidden">
-  <div class="sechd2"><h2>Trending memes &amp; formats</h2><span>Memes and formats that run for weeks to months (like LARP), not one-day news or evergreen hashtags. Picked up daily by Grokbot; examples are brand videos riding it.</span></div>
+  <div class="sechd2"><h2>Trending memes &amp; sounds</h2><span>Time-bound memes and sounds that run for weeks to months (like LARP), not one-day news or evergreen hashtags. Picked up daily by Grokbot; examples are brand videos riding it. Recurring video structures (reaction hooks, drama storytimes, carousels) live in Templates.</span></div>
   <div id="extList" class="xgrid"></div>
+  <div class="sechd2" style="margin-top:34px"><h2>Memes creators named, found in our library</h2><span>A sound, overlay line or meme creators would name ("At the age where", "Thank God" audio). Strict matches only.</span></div>
+  <div id="libMemes"></div>
   <div class="lens">
     <div class="sechd2" style="margin-top:34px"><h2>Sounds reused across apps</h2><span>Non-original sounds used by 2+ apps in our UGC library. Rising = more uses in the last 14 days than the 14 before.</span></div>
     <details id="sndBox" open><summary>Show table</summary><div style="overflow-x:auto"><table class="xt" id="sndT"></table></div></details>
   </div>
 </main>
 <main id="vHooks" class="trends hidden">
-  <div class="row"><select id="hLayer"><option value="hook">Hook formulas</option><option value="trend">Trends / memes</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
+  <div class="row"><select id="hLayer"><option value="cross">Cross-app templates</option><option value="hook">Hook formulas</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
     <select id="hFam"><option value="">All families</option></select>
     <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select></div>
   <div class="count" id="hcount" style="padding:0 0 10px"></div>
@@ -372,7 +380,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vCover:'Cover', aObj:'Objection', hLayer:'Layer', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vCover:'Cover', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -932,7 +940,8 @@ async function loadExtTrends() {
   $('extList').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   const { data, error } = await sb.from('trends_external').select('*').order('seen_date', { ascending: false }).limit(200);
   if (error) { $('extList').innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(error.message) + '</p>'; return; }
-  const seen = new Set(), rows = (data || []).filter((t) => { const k = t.term.toLowerCase(); if (t.kind === 'phrase' || seen.has(k)) return false; seen.add(k); return true; });
+  // kind 'template' = a recurring structure Grokbot spotted (reaction hook, group-chat drama…): shown under Templates, not here
+  const seen = new Set(), rows = (data || []).filter((t) => { const k = t.term.toLowerCase(); if (t.kind === 'phrase' || t.kind === 'template' || seen.has(k)) return false; seen.add(k); return true; });
   const exIds = [...new Set(rows.flatMap((t) => t.example_ids || []))].map((x) => x.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
   const exRes = exIds.length ? await sb.from('ugc').select(CARD_COLS).or(exIds.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] };
   const exBy = new Map((exRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
@@ -998,13 +1007,28 @@ function goTpl(layer, key, where) {
   else { vVar = ''; $(LAYERS[layer].v).value = key; refreshPills(); location.hash = '#videos'; loadVideos(true); }
 }
 async function loadHooks() {
+  const layer = $('hLayer').value, box = (id) => $(id).closest('.pill') || $(id);
+  box('hFam').classList.toggle('hidden', layer !== 'hook');
+  box('hSort').classList.toggle('hidden', layer === 'cross');
+  if (layer === 'cross') return loadCross();
   $('hcount').innerHTML = LOADING;
   await loadHT();
-  const layer = $('hLayer').value, fam = layer === 'hook' ? $('hFam').value : '', key = $('hSort').value;
-  $('hFam').closest('.pill')?.classList.toggle('hidden', layer !== 'hook');
+  const fam = layer === 'hook' ? $('hFam').value : '', key = $('hSort').value;
   const list = [...HT.values()].filter((t) => layerOf(t) === layer && (!fam || t.family === fam)).sort((a, b) => (b[key] || 0) - (a[key] || 0) || (b.ugc_views || 0) - (a.ugc_views || 0));
+  renderTplList(list, layer, $('hookList'));
+  $('hcount').textContent = list.length + ' ' + LAYERS[layer].what;
+}
+// Memes creators named (hook_templates layer 'trend') moved from Templates to the Trends tab (Reina 2026-12-04: templates are not trends)
+async function loadLibMemes() {
+  $('libMemes').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  await loadHT();
+  const list = [...HT.values()].filter((t) => layerOf(t) === 'trend').sort((a, b) => (b.brands || 0) - (a.brands || 0) || (b.ugc_views || 0) - (a.ugc_views || 0));
+  if (!list.length) { $('libMemes').innerHTML = '<p class="count" style="padding:0">None yet.</p>'; return; }
+  renderTplList(list, 'trend', $('libMemes'));
+}
+function renderTplList(list, layer, box) {
   const ex = (s) => (s || '').split(' | ').filter(Boolean).map((e) => '<div>' + esc(e) + '</div>').join('');
-  $('hookList').innerHTML = list.map((t) => '<div class="tr"><h3>' + esc(t.name) + ' <span class="k">' + esc(layer === 'hook' ? (t.family || '').replace(/_/g, ' ') : layer) + '</span>' +
+  box.innerHTML = list.map((t) => '<div class="tr"><h3>' + esc(t.name) + ' <span class="k">' + esc(layer === 'hook' ? (t.family || '').replace(/_/g, ' ') : layer) + '</span>' +
     (t.source === 'sge' ? ' <span class="k sge">from SGE</span>' : '') + (t.source === 'sge' && !(t.brands > 0) ? ' <span class="k">not in our library yet</span>' : '') + '</h3>' +
     '<div class="fx">' + esc(layer === 'hook' ? t.formula : (t.signals || t.formula)) + '</div>' +
     (t.mechanic ? '<div class="why"><b>Why it works</b>' + esc(t.mechanic) + (t.lesson ? '<br><span style="color:var(--mute)">When to use: ' + esc(t.lesson) + '</span>' : '') + '</div>' : '') +
@@ -1013,10 +1037,79 @@ async function loadHooks() {
     (t.top_organic ? '<div class="eg"><b>Top organic</b>' + ex(t.top_organic) + '</div>' : '') + (t.top_paid ? '<div class="eg"><b>Top paid</b>' + ex(t.top_paid) + '</div>' : '') +
     (t.sge_refs ? '<details class="eg"><summary><b>SGE breakdowns (' + (t.sge_n || 0) + ')</b></summary><div class="sgel">' + sgeRefs(t.sge_refs) + '</div></details>' : '') +
     '<div class="acts">' + (t.ugc_videos ? '<button class="btn ghost" data-hv="' + esc(t.key) + '">Organic videos →</button>' : '') + (t.ads ? '<button class="btn ghost" data-ha="' + esc(t.key) + '">Ads →</button>' : '') + '</div></div>').join('');
-  $('hcount').textContent = list.length + ' ' + LAYERS[layer].what;
-  $('hookList').querySelectorAll('[data-hv]').forEach((b) => b.addEventListener('click', () => goTpl(layer, b.dataset.hv, 'videos')));
-  $('hookList').querySelectorAll('[data-ha]').forEach((b) => b.addEventListener('click', () => goTpl(layer, b.dataset.ha, 'ads')));
+  box.querySelectorAll('[data-hv]').forEach((b) => b.addEventListener('click', () => goTpl(layer, b.dataset.hv, 'videos')));
+  box.querySelectorAll('[data-ha]').forEach((b) => b.addEventListener('click', () => goTpl(layer, b.dataset.ha, 'ads')));
 }
+
+// ---- Cross-app templates (tables cross_templates / cross_template_items, views cross_template_ugc / cross_template_ads) ----
+// Definition (Reina 2026-12-04): used by 3+ apps, more than one account, outliers (>= 3x the account's library median) in 2+ months and 2+ apps.
+// Fewer = "watch". Each card shows 5 covers (best video per app first); "All videos" expands the full list grouped by app.
+let CROSS = null;
+const pairOr = (ids) => ids.filter(([p, v]) => /^[A-Za-z0-9_.-]+$/.test(p || '') && /^[A-Za-z0-9_.-]+$/.test(v || '')).map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',');
+async function loadCross() {
+  $('hcount').innerHTML = LOADING; $('hookList').innerHTML = '';
+  const [tRes, gRes] = await Promise.all([
+    sb.from('cross_templates').select('*').order('sort'),
+    sb.from('trends_external').select('*').eq('kind', 'template').order('seen_date', { ascending: false }).limit(40),
+  ]);
+  if (tRes.error) { $('hcount').textContent = 'Could not load: ' + tRes.error.message; return; }
+  CROSS = tRes.data || [];
+  const ids = CROSS.flatMap((t) => (t.covers || []).map((c) => [c.p, c.v]));
+  const cRes = ids.length ? await sb.from('ugc').select(CARD_COLS).or(pairOr(ids)) : { data: [] };
+  const by = new Map((cRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  const L = { format: 'format', story: 'story', hook: 'hook line' };
+  const card = (t) => {
+    const covers = (t.covers || []).map((c) => by.get(c.p + '|' + c.v)).filter(Boolean);
+    const both = (t.n_ugc || 0) > 0 && (t.n_ads || 0) > 0;
+    const stats = [
+      num(t.n_apps || 0) + ' apps', num(t.n_accounts || 0) + ' accounts', num(t.n_ugc || 0) + ' videos',
+      (t.n_hits ? num(t.n_hits) + ' outliers in ' + num(t.hit_apps) + ' apps over ' + num(t.hit_months) + ' months' : 'no outliers yet'),
+      'best ' + num(t.best_views || 0) + ' views',
+      t.n_ads ? num(t.n_ads) + ' ads in ' + num(t.ad_apps) + ' apps (top ' + num(t.top_ad_impressions || 0) + ' est. impressions)' : 'no ads yet',
+      t.first_app ? 'earliest in library: ' + t.first_app + ', ' + day(t.first_date) : '',
+    ].filter(Boolean).map(esc).join(' · ');
+    return '<div class="tr cx" id="cx-' + esc(t.key) + '"><h3>' + esc(t.name) +
+      ' <span class="k ' + (t.status === 'template' ? 'tpl' : '') + '">' + (t.status === 'template' ? 'template' : 'watch') + '</span>' +
+      ' <span class="k">' + esc(L[t.layer] || t.layer) + '</span>' +
+      (both ? ' <span class="k both" title="Runs as organic UGC and as paid ads">UGC + Ads</span>' : '') +
+      (t.hook_emotion ? ' <span class="k">opens ' + esc(t.hook_emotion) + '</span>' : '') + '</h3>' +
+      '<div class="m">' + stats + '</div>' +
+      (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
+      (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r)).join('') + '</div>' : '') +
+      (t.why || t.sge ? '<div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">SGE: ' + esc(t.sge) + '</span>' : '') + '</div>' : '') +
+      '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
+      (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
+  };
+  const tpl = CROSS.filter((t) => t.status === 'template'), watch = CROSS.filter((t) => t.status !== 'template');
+  const spotted = (gRes.data || []).filter((t, i, a) => a.findIndex((x) => x.term.toLowerCase() === t.term.toLowerCase()) === i);
+  $('hookList').innerHTML =
+    '<div class="sechd2"><h2>Templates</h2><span>Used by 3+ apps and more than one account, with outlier hits in 2+ apps across 2+ months.</span></div>' + tpl.map(card).join('') +
+    (watch.length ? '<div class="sechd2" style="margin-top:28px"><h2>Watch</h2><span>Repeating but not there yet: 2 apps so far, or the hits come from one app or one month.</span></div>' + watch.map(card).join('') : '') +
+    (spotted.length ? '<div class="sechd2" style="margin-top:28px"><h2>Spotted outside our library</h2><span>Recurring structures Grokbot flagged from X, SGE and creator accounts. Not checked against the definition yet.</span></div><div class="xgrid">' +
+      spotted.map((t) => '<div class="xt"><div class="xh"><b>' + esc(t.term) + '</b>' + (t.stage ? '<span class="k ' + esc(t.stage) + '">' + esc(t.stage) + '</span>' : '') + '</div>' +
+        (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') + '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' : 'Library: none yet') + ' · seen ' + esc(day(t.seen_date)) + '</div></div>').join('') + '</div>' : '');
+  bindCards($('hookList'));
+  $('hcount').textContent = tpl.length + ' templates, ' + watch.length + ' on watch. A template is a structure that travels between apps; a trend is a time-bound meme or sound (see Trends).';
+}
+async function crossMore(btn, kind) {
+  const box = btn.closest('.cx').querySelector('.cxmore'), key = btn.dataset.cv || btn.dataset.ca;
+  if (box.dataset.open === kind) { box.innerHTML = ''; box.dataset.open = ''; return; }
+  box.dataset.open = kind; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  if (kind === 'ads') {
+    const { data, error } = await sb.from('cross_template_ads').select('*').eq('template_key', key).order('est_impressions', { ascending: false, nullsFirst: false }).limit(120);
+    if (error) { box.textContent = 'Could not load: ' + error.message; return; }
+    box.innerHTML = '<div class="cxs wide">' + (data || []).map((r) => adCardHtml(r)).join('') + '</div>';
+  } else {
+    const { data, error } = await sb.from('cross_template_ugc').select('*').eq('template_key', key).order('views', { ascending: false, nullsFirst: false }).limit(600);
+    if (error) { box.textContent = 'Could not load: ' + error.message; return; }
+    const groups = new Map(); (data || []).forEach((r) => { const k = r.product || 'No product'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    box.innerHTML = [...groups.entries()].map(([p, rs]) => '<div class="cxg"><h4>' + esc(p) + ' <span>' + rs.length + ' videos · best ' + esc(num(rs[0].views)) + '</span></h4><div class="cxs wide">' + rs.slice(0, 12).map((r) => cardHtml(r)).join('') + '</div>' +
+      (rs.length > 12 ? '<button class="btn ghost cxall" data-prod="' + esc(p) + '">+' + (rs.length - 12) + ' more from ' + esc(p) + '</button>' : '') + '</div>').join('');
+    box.querySelectorAll('.cxall').forEach((b) => b.addEventListener('click', () => { const rs = groups.get(b.dataset.prod) || []; const g = b.previousElementSibling; g.innerHTML = rs.map((r) => cardHtml(r)).join(''); bindCards(g); b.remove(); }));
+  }
+  bindCards(box);
+}
+$('hookList').addEventListener('click', (e) => { const b = e.target.closest('[data-cv],[data-ca]'); if (b) crossMore(b, b.dataset.ca ? 'ads' : 'ugc'); });
 ['hLayer', 'hFam', 'hSort'].forEach((id) => $(id).addEventListener('change', loadHooks));
 $('hookTpl').addEventListener('change', () => loadVideos(true));
 $('ahookTpl').addEventListener('change', () => loadAds(true));
@@ -1073,7 +1166,7 @@ function route() {
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
   $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf); $('vGrowth').classList.toggle('hidden', !gl && !gp); $('tGrowth').classList.toggle('on', gl || gp);
   $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr);
-  if (tr && !$('extList').dataset.loaded) { $('extList').dataset.loaded = '1'; loadExtTrends(); loadSounds(); }
+  if (tr && !$('extList').dataset.loaded) { $('extList').dataset.loaded = '1'; loadExtTrends(); loadSounds(); loadLibMemes(); }
   if (hk && !$('hookList').children.length) loadHooks();
   loadHT();
   if (v && !$('grid').children.length) loadVideos(true);
