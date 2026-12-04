@@ -1033,7 +1033,7 @@ async function renderGrowthList() {
   let G; try { G = await loadGrowthData(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load growth profiles: ' + esc(e.message) + '</p>'; return; }
   if (location.hash !== '#growth') return;
   w.dataset.list = '1';
-  w.innerHTML = '<h1>Growth profiles</h1><div class="gintro">How the breakout products actually grew: the bets behind it, what the founders and growth leads say, and the operating moves. Built from founder posts, podcasts, interviews and press. Every line links to its source.</div>' +
+  w.innerHTML = '<h1>Growth profiles</h1><div class="gintro">Growth strategy, leadership insights and tactics of fast-growing products, from interviews, podcasts, posts and press. Each point links to its source.</div>' +
     '<div class="ggrid">' + G.map((g) => '<a class="gcard" href="#gp=' + encodeURIComponent(g.slug) + '"><span class="cat">' + esc(g.category || '') + '</span><b>' + esc(g.company) + '</b><div class="ol">' + esc(g.one_liner || '') + '</div>' +
       '<div class="gchips">' + (g.snapshot || []).slice(0, 3).map((x) => '<span>' + esc(x.v) + '<i>' + esc(x.k) + '</i></span>').join('') + '</div></a>').join('') + '</div>';
 }
@@ -1042,20 +1042,20 @@ async function renderGrowthProfile(slug) {
   const w = $('gwrap'); delete w.dataset.list; w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   let G; try { G = await loadGrowthData(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(e.message) + '</p>'; return; }
   if (location.hash !== '#gp=' + encodeURIComponent(slug)) return;
-  const g = G.find((x) => x.slug === slug); if (!g) { w.innerHTML = '<a href="#growth" class="link">← All growth profiles</a><p>Profile not found.</p>'; return; }
+  const g = G.find((x) => x.slug === slug); if (!g) { w.innerHTML = '<a href="#growth" class="link">← All profiles</a><p>Profile not found.</p>'; return; }
   const groups = []; (g.moves || []).forEach((m) => { let gr = groups.find((x) => x.name === m.g); if (!gr) groups.push(gr = { name: m.g, items: [] }); gr.items.push(m); });
-  const toc = [['g-snap', 'Snapshot'], ['g-tl', 'How it unfolded'], ['g-dao', 'Core bets'], ['g-voice', 'In their words'], ['g-moves', 'Operating moves']].concat(groups.map((gr, i) => ['g-mv-' + i, gr.name, 1])).concat([['g-risk', 'What went wrong / watch'], ['g-src', 'Sources']]);
+  const toc = [['g-snap', 'Key numbers'], ['g-tl', 'Timeline'], ['g-dao', 'Growth strategy'], ['g-voice', 'Leadership insights'], ['g-moves', 'Tactics']].concat(groups.map((gr, i) => ['g-mv-' + i, gr.name, 1])).concat([['g-risk', 'Risks and setbacks'], ['g-src', 'Sources']]);
   const pbLink = g.product ? '<button class="btn ghost" id="gPb">Open ' + esc(g.product) + ' playbook →</button>' : '';
   w.innerHTML = '<div class="pwrap"><nav class="toc" id="gtoc" aria-label="On this page"><div class="tl">' + esc(g.company) + '</div>' + toc.map(([id, l, sub]) => '<button data-go="' + id + '"' + (sub ? ' class="sub"' : '') + '>' + esc(l) + '</button>').join('') + '</nav><div class="pmain">' +
-    '<a href="#growth" class="link">← All growth profiles</a><h1>' + esc(g.company) + '</h1><div class="pos">' + esc(g.one_liner || '') + '</div>' +
+    '<a href="#growth" class="link">← All profiles</a><h1>' + esc(g.company) + '</h1><div class="pos">' + esc(g.one_liner || '') + '</div>' +
     '<div class="pact" style="margin-top:12px">' + pbLink + '</div>' +
-    '<div class="sechead" id="g-snap"><h2>Snapshot</h2><span>' + (g.updated ? 'researched ' + esc(g.updated) + ' · ' : '') + 'company-reported unless noted</span></div>' +
+    '<div class="sechead" id="g-snap"><h2>Key numbers</h2><span>' + (g.updated ? 'as of ' + esc(g.updated) + ' · ' : '') + 'mostly company-reported</span></div>' +
     '<div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">' + (g.snapshot || []).map((x) => '<div class="stat"><span>' + esc(x.k) + '</span><b>' + esc(x.v) + '</b>' + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + (x.src ? gsrc(x.src) : '') + '</div>').join('') + '</div>' +
-    '<div class="sechead" id="g-tl"><h2>How it unfolded</h2></div><ul class="gtl">' + (g.timeline || []).map((x) => '<li><b>' + esc(x.d) + '</b><span>' + esc(x.t) + gsrc(x.src) + '</span></li>').join('') + '</ul>' +
-    '<div class="sechead" id="g-dao"><h2>Core bets</h2><span>the strategy underneath the tactics</span></div><div class="gst">' + (g.strategy || []).map((x) => '<div class="box"><b>' + esc(x.h) + '</b><p>' + esc(x.t) + gsrc(x.src) + '</p></div>').join('') + '</div>' +
-    '<div class="sechead" id="g-voice"><h2>In their words</h2><span>founders, execs and growth leads</span></div><div class="gq">' + (g.voices || []).map((x) => '<div class="box"><span class="who">' + esc(x.who) + (x.role ? ' · ' + esc(x.role) : '') + '</span>' + (x.q ? '<blockquote>“' + esc(x.q) + '”</blockquote>' : '') + '<p>' + esc(x.t || '') + gsrc(x.src) + '</p></div>').join('') + '</div>' +
-    '<div class="sechead" id="g-moves"><h2>Operating moves</h2><span>what they actually did, with numbers where public</span></div><div class="gmv">' + groups.map((gr, i) => '<h3 id="g-mv-' + i + '">' + esc(gr.name) + '</h3><ul>' + gr.items.map((m) => '<li><b>' + esc(m.h) + '.</b> ' + esc(m.t) + gsrc(m.src) + '</li>').join('') + '</ul>').join('') + '</div>' +
-    '<div class="sechead" id="g-risk"><h2>What went wrong / watch</h2></div><ul class="plays grisk">' + (g.risks || []).map((x) => '<li><b>' + esc(x.h) + '.</b> ' + esc(x.t) + gsrc(x.src) + '</li>').join('') + '</ul>' +
+    '<div class="sechead" id="g-tl"><h2>Timeline</h2></div><ul class="gtl">' + (g.timeline || []).map((x) => '<li><b>' + esc(x.d) + '</b><span>' + esc(x.t) + gsrc(x.src) + '</span></li>').join('') + '</ul>' +
+    '<div class="sechead" id="g-dao"><h2>Growth strategy</h2></div><div class="gst">' + (g.strategy || []).map((x) => '<div class="box"><b>' + esc(x.h) + '</b><p>' + esc(x.t) + gsrc(x.src) + '</p></div>').join('') + '</div>' +
+    '<div class="sechead" id="g-voice"><h2>Leadership insights</h2></div><div class="gq">' + (g.voices || []).map((x) => '<div class="box"><span class="who">' + esc(x.who) + (x.role ? ' · ' + esc(x.role) : '') + '</span>' + (x.q ? '<blockquote>“' + esc(x.q) + '”</blockquote>' : '') + '<p>' + esc(x.t || '') + gsrc(x.src) + '</p></div>').join('') + '</div>' +
+    '<div class="sechead" id="g-moves"><h2>Tactics</h2></div><div class="gmv">' + groups.map((gr, i) => '<h3 id="g-mv-' + i + '">' + esc(gr.name) + '</h3><ul>' + gr.items.map((m) => '<li><b>' + esc(m.h) + '.</b> ' + esc(m.t) + gsrc(m.src) + '</li>').join('') + '</ul>').join('') + '</div>' +
+    '<div class="sechead" id="g-risk"><h2>Risks and setbacks</h2></div><ul class="plays grisk">' + (g.risks || []).map((x) => '<li><b>' + esc(x.h) + '.</b> ' + esc(x.t) + gsrc(x.src) + '</li>').join('') + '</ul>' +
     '<div class="sechead" id="g-src"><h2>Sources</h2><span>' + (g.sources || []).length + '</span></div><ol class="gsrcs">' + (g.sources || []).filter((x) => safeUrl(x.u)).map((x) => '<li><a href="' + esc(x.u) + '" target="_blank" rel="noopener">' + esc(x.t) + '</a></li>').join('') + '</ol>' +
     '</div></div>';
   $('gPb')?.addEventListener('click', () => openPlaybook(g.product));
