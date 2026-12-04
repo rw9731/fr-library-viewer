@@ -1088,7 +1088,7 @@ async function loadCross() {
       '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
       (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
   };
-  const tpl = CROSS.filter((t) => t.status === 'template'), watch = CROSS.filter((t) => t.status !== 'template');
+  const tpl = CROSS.filter((t) => t.status === 'template'), watch = CROSS.filter((t) => t.status === 'watch'); // status 'rejected' = product features, not filming templates (hidden)
   const spotted = (gRes.data || []).filter((t, i, a) => a.findIndex((x) => x.term.toLowerCase() === t.term.toLowerCase()) === i);
   $('hookList').innerHTML =
     '<div class="sechd2"><h2>Templates</h2><span>Used by 3+ apps and more than one account, with outlier hits in 2+ apps across 2+ months.</span></div>' + tpl.map(card).join('') +
