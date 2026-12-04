@@ -225,7 +225,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .fc-t{border-collapse:collapse;font-size:12px;margin-top:10px;font-variant-numeric:tabular-nums}.fc-t th,.fc-t td{padding:3px 10px 3px 0;text-align:right;border-bottom:1px solid var(--line)}.fc-t th:first-child,.fc-t td:first-child{text-align:left}.fc-t th{color:var(--mute);font-weight:600}
 .fc-tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;max-width:260px}
 .tr .ex .thumb span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
-.cx .cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 2px;max-width:760px}.cx .cxs .card .meta{display:none}
+.cx .cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 2px;max-width:760px}.cx .cxs:not(.wide) .card .meta .a,.cx .cxs:not(.wide) .card .meta .h{display:none}
 .cx .cxs.wide{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-width:none}.cx .cxs.wide .card .meta{display:block}
 .cx .cf{font-size:14px;margin:6px 0 2px;line-height:1.45}
 .tr .k.tpl{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.tr .k.both{background:light-dark(#257de0,#338ced);color:#fff}
@@ -1076,7 +1076,7 @@ async function loadCross() {
       '<div class="m">' + stats + '</div>' +
       (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
       (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r)).join('') + '</div>' : '') +
-      (t.why || t.sge ? '<div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">SGE: ' + esc(t.sge) + '</span>' : '') + '</div>' : '') +
+      (t.why || t.sge ? '<div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">' + esc(/^SGE\b/.test(t.sge) ? t.sge : 'SGE: ' + t.sge) + '</span>' : '') + '</div>' : '') +
       '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
       (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
   };
