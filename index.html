@@ -372,6 +372,8 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':
 const num = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n/1e3) + 'K' : String(n);
 const day = (d) => d ? new Date(d).toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'}) : '';
 const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : '';
+// BigSpy YouTube ads: the video lives on YouTube (ads.source_url), BigSpy keeps no mp4
+const ytId = (u) => { const m = typeof u === 'string' && u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let unavailable = new Set(); // TikTok videos found deleted or private (table ugc_unavailable)
 let vVar = '', aVar = ''; // variant lineage filter: one script, many hooks
@@ -519,7 +521,7 @@ const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('mo
 io.observe($('more'));
 
 // ── Ads (BigSpy) ──
-const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url,skeleton,production';
+const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url,source_url,skeleton,production';
 let aOffset = 0, aTotal = 0, aLoading = false;
 async function loadAdProducts() {
   const { data, error } = await sb.from('ads_product_counts').select('product,n').order('n', { ascending: false }).limit(1000);
@@ -539,7 +541,7 @@ function buildAdQuery(withCount) {
   if ($('atagged').value) qy = qy.not('tagged', 'is', null);
   const ch = $('achannel').value; if (ch) qy = qy.eq('channel', ch);
   const os = $('aos').value; if (os) qy = qy.eq('os', os);
-  const m = $('amedia').value; if (m === 'video') qy = qy.not('video_url', 'is', null); else if (m === 'image') qy = qy.is('video_url', null);
+  const m = $('amedia').value; if (m === 'video') qy = qy.or('video_url.not.is.null,source_url.ilike.*youtube.com*'); else if (m === 'image') qy = qy.is('video_url', null).or('source_url.is.null,source_url.not.ilike.*youtube.com*');
   const s = +$('aseen').value; if (s) qy = qy.gte('last_seen', new Date(Date.now() - s * 864e5).toISOString().slice(0, 10));
   return qy.order($('asort').value, { ascending: false, nullsFirst: false });
 }
@@ -548,7 +550,7 @@ function adCardHtml(r, note) {
   return '<div class="card" tabindex="0" data-k="' + esc(r.source + '|' + r.ad_key) + '">' +
     '<div class="thumb">' + (img ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(img) + '">' : '') +
     '<div class="nocover' + (img ? ' hidden' : '') + '">No preview</div>' +
-    '<span class="plat">' + esc(r.channel || '') + (r.video_url ? ' ▶' : '') + '</span>' +
+    '<span class="plat">' + esc(r.channel || '') + ((r.video_url || ytId(r.source_url)) ? ' ▶' : '') + '</span>' +
     (r.days_running >= 30 ? '<span class="hit">' + esc(r.days_running) + 'd</span>' : '') +
     '<span class="badge">' + esc(num(r.est_impressions)) + '</span></div>' +
     '<div class="meta"><div class="p">' + esc(r.product || '') + '</div>' +
@@ -854,8 +856,9 @@ async function openAd(k) {
   $('player').innerHTML = ''; $('info').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   const { data: r, error } = await sb.from('ads').select('*').eq('source', src).eq('ad_key', key).single();
   if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
-  const vid = safeUrl(r.video_url), img = safeUrl(r.preview_url);
-  $('player').innerHTML = vid ? '<video controls playsinline preload="metadata" style="width:100%;height:100%;background:#000"' + (img ? ' poster="' + esc(img) + '"' : '') + ' src="' + esc(vid) + '"></video>'
+  const vid = safeUrl(r.video_url), img = safeUrl(r.preview_url), yt = ytId(r.source_url);
+  $('player').innerHTML = !vid && yt ? '<iframe src="https://www.youtube-nocookie.com/embed/' + yt + '?playsinline=1&rel=0" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:100%;border:0;background:#000"></iframe>'
+    : vid ? '<video controls playsinline preload="metadata" style="width:100%;height:100%;background:#000"' + (img ? ' poster="' + esc(img) + '"' : '') + ' src="' + esc(vid) + '"></video>'
     : img ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(img) + '" style="width:100%;height:100%;object-fit:contain;background:#000">'
     : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No preview</div>';
   $('player').querySelector('video')?.addEventListener('error', () => { $('player').insertAdjacentHTML('beforeend', '<div class="alt">Video link did not load (BigSpy links can expire)</div>'); }, { once: true });
