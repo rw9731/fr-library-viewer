@@ -226,8 +226,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .fc-tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;max-width:260px}
 .tr .ex .thumb span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
 .cx .cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 2px;max-width:760px}.cx .cxs:not(.wide) .card .meta .a,.cx .cxs:not(.wide) .card .meta .h{display:none}
-.cx .cxst{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 8px}.cx .cxst div{display:flex;flex-direction:column;line-height:1.2}.cx .cxst b{font-size:15px;font-weight:600}.cx .cxst span{font-size:11px;color:var(--mute)}.k.live{background:#e2f3e7;color:#1d6b37}.k.quiet{background:#f6ecd9;color:#8a5a12}.k.off{background:transparent;color:var(--mute);border:1px solid var(--line)}.cx .cxs:not(.wide) .card .note{font-size:11px;color:var(--mute);margin-top:1px;border-top:0;padding-top:0}
-@media (prefers-color-scheme: dark){.k.live{background:#173a24;color:#7fdc9d}.k.quiet{background:#3a2e17;color:#e8c27a}}
+.cx .cxst{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 8px}.cx .cxst div{display:flex;flex-direction:column;line-height:1.2}.cx .cxst b{font-size:15px;font-weight:600}.cx .cxst span{font-size:11px;color:var(--mute)}.cx h3 .k{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}.cx .cxst{align-items:flex-end}.cx .cxst b{color:var(--mute);font-size:14px}.cx .cxst .key b{font-size:24px;font-weight:700;color:var(--ink,inherit)}.cx .cxst .key span{color:inherit;font-weight:500}.cx .cxst .key.recent b,.cx .cxst .key.recent span{color:#1d6b37}.cx .cxst .key.stale b{color:#9a6a1c}.cx .cxst .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}.cx .cxs:not(.wide) .card .note{font-size:11px;color:var(--mute);margin-top:1px;border-top:0;padding-top:0}
+@media (prefers-color-scheme: dark){.cx .cxst .key.recent b,.cx .cxst .key.recent span{color:#7fdc9d}.cx .cxst .key.stale b{color:#e8c27a}}
 .cx .cxs.wide{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-width:none}.cx .cxs.wide .card .meta{display:block}
 .cx .cf{font-size:14px;margin:6px 0 2px;line-height:1.45}
 .tr .k.tpl{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.tr .k.both{background:light-dark(#257de0,#338ced);color:#fff}
@@ -1064,23 +1064,23 @@ async function loadCross() {
   const card = (t) => {
     const covers = (t.covers || []).map((c) => by.get(c.p + '|' + c.v)).filter(Boolean);
     const both = (t.n_ugc || 0) > 0 && (t.n_ads || 0) > 0;
-    const st = (v, l) => '<div><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
+    const st = (v, l, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
+    const recent = (t.hits_90d || 0) > 0;
+    // The two numbers that matter most (Reina 12-04): how many apps use it, and whether it still produced an outlier recently.
     const stats = '<div class="cxst">' +
-      st(num(t.n_apps || 0), 'apps') + st(num(t.n_accounts || 0), 'accounts') + st(num(t.n_ugc || 0), 'videos') +
+      st(num(t.n_apps || 0), 'apps use it', 'key') +
+      st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
+      '<i class="sep"></i>' +
+      st(num(t.n_accounts || 0), 'accounts') + st(num(t.n_ugc || 0), 'videos') +
       st(num(t.n_hits || 0), t.n_hits ? 'outliers · ' + num(t.hit_apps) + ' apps, ' + num(t.hit_months) + ' months' : 'outliers') +
       st(num(t.best_views || 0), 'best views') +
       (t.n_ads ? st(num(t.n_ads), 'ads · top ' + num(t.top_ad_impressions || 0)) : '') +
-      st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier') +
-      st(num(t.hits_90d || 0) + ' / ' + num(t.posts_90d || 0), 'outliers / posts, last 90 days') +
       (t.first_date ? st(mon(t.first_date), 'first seen' + (t.first_app ? ' · ' + t.first_app : '')) : '') +
       '</div>';
-    const live = (t.hits_90d || 0) > 0 ? ['live', 'Hitting now'] : (t.posts_90d || 0) > 0 ? ['quiet', 'No recent hits'] : ['off', 'Inactive'];
     return '<div class="tr cx" id="cx-' + esc(t.key) + '"><h3>' + esc(t.name) +
-      ' <span class="k ' + (t.status === 'template' ? 'tpl' : '') + '">' + (t.status === 'template' ? 'template' : 'watch') + '</span>' +
       ' <span class="k">' + esc(L[t.layer] || t.layer) + '</span>' +
-      (both ? ' <span class="k both" title="Runs as organic UGC and as paid ads">UGC + Ads</span>' : '') +
-      (t.hook_emotion ? ' <span class="k">opens ' + esc(t.hook_emotion) + '</span>' : '') +
-      ' <span class="k ' + live[0] + '" title="Outliers among posts from the last 90 days">' + live[1] + '</span></h3>' +
+      (both ? ' <span class="k" title="Runs as organic UGC and as paid ads">UGC + Ads</span>' : '') +
+      (t.hook_emotion ? ' <span class="k">opens ' + esc(t.hook_emotion) + '</span>' : '') + '</h3>' +
       stats +
       (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
       (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r, 'Posted ' + mon(r.posted_at))).join('') + '</div>' : '') +
