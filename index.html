@@ -97,6 +97,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 .stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .stat b{display:block;font-size:17px}.stat span{font-size:12px;color:var(--mute)}
 .field{margin:12px 0}.field h4{margin:0 0 3px;font-size:12px;color:var(--mute);font-weight:600}
+.watched{margin:14px 0;padding:10px 14px;border:1px solid var(--line,#333);border-radius:10px}.watched>h3{margin:2px 0 4px;font-size:14px}.watched .note{font-size:12px;color:var(--mute)}
 .field div{white-space:pre-wrap;overflow-wrap:anywhere}
 details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -881,7 +882,10 @@ async function openAd(k) {
 async function openVideo(p, v) {
   $('drawer').classList.remove('hidden');
   $('player').innerHTML = ''; $('info').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
-  const { data: r, error } = await sb.from('ugc').select('*').eq('platform', p).eq('video_id', v).single();
+  const [{ data: r, error }, { data: w }] = await Promise.all([
+    sb.from('ugc').select('*').eq('platform', p).eq('video_id', v).single(),
+    sb.from('ugc_watch').select('status,role,first_3s,hook_emotion,tension,app_entry,vs_baseline,mechanism,why_viral').eq('platform', p).eq('video_id', v).maybeSingle()
+  ]);
   if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
   const src = embedUrl(r), link = safeUrl(r.url);
   const gone = unavailable.has(r.platform + '|' + r.video_id);
@@ -894,13 +898,20 @@ async function openVideo(p, v) {
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') +
     (r.share_rate != null ? S('Share rate', fmtRate(r.share_rate)) : '') + (r.save_rate != null ? S('Save rate', fmtRate(r.save_rate)) : '') + (r.comment_rate != null ? S('Comment rate', fmtRate(r.comment_rate)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
-    S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
-    (capHook(r) ? '' : F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key))) + F('Visual hook', r.visual_hook) + layerFields(r) + varRow(r, 'ugc') + F('Why it went viral', r.why_viral_en || r.why_viral) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
+    S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' + watchedBlock(w) +
+    (capHook(r) ? '' : F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key))) + F('Visual hook', r.visual_hook) + layerFields(r) + varRow(r, 'ugc') + (w && w.status === 'ok' && w.why_viral ? '' : F('Why it went viral', r.why_viral_en || r.why_viral)) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
     F('Hashtags', r.hashtags) + F('Music', r.music);
   $('x').addEventListener('click', closeDrawer);
   bindVar(r, 'ugc');
   $('cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.script); $('cp').textContent = 'Copied'; } catch { $('cp').textContent = 'Copy failed'; } });
+}
+function watchedBlock(w) {
+  if (!w || w.status !== 'ok') return '';
+  const emo = w.hook_emotion && !/^none\b/i.test(w.hook_emotion) ? w.hook_emotion : (w.hook_emotion ? 'none' : '');
+  return '<div class="watched"><h3>Watched breakdown</h3><div class="note">From watching the full video with sound' + (w.role ? ' · ' + esc(w.role) : '') + '</div>' +
+    F('Why it went viral', w.why_viral) + F('Opening (first ~5s)', w.first_3s) + F('Hook emotion', emo) + F('Tension', w.tension) +
+    F('How the app comes in', w.app_entry) + F("vs the account's usual video", w.vs_baseline && !/^unclear/i.test(w.vs_baseline) ? w.vs_baseline : '') + F('Pattern', w.mechanism) + '</div>';
 }
 function layerFields(r) {
   return F('Trend / meme', tplName(r.trend_key)) + F('Production format', tplName(r.format_key)) + F('Story arc', tplName(r.story_key)) + F('Creator persona', r.persona) + F('Edit style', r.edit_style) +
