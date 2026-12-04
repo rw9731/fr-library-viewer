@@ -333,7 +333,8 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <main id="vHooks" class="trends hidden">
   <div class="row"><select id="hLayer"><option value="cross">Cross-app templates</option><option value="hook">Hook formulas</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
     <select id="hFam"><option value="">All families</option></select>
-    <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select></div>
+    <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select>
+    <select id="xSort"><option value="recent">Latest outlier</option><option value="apps">Most apps</option><option value="hits90">Most outliers, last 90 days</option><option value="hits">Most outliers overall</option></select></div>
   <div class="count" id="hcount" style="padding:0 0 10px"></div>
   <div id="hookList"></div>
 </main>
@@ -382,7 +383,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vCover:'Cover', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vCover:'Cover', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -1012,7 +1013,8 @@ async function loadHooks() {
   const layer = $('hLayer').value, box = (id) => $(id).closest('.pill') || $(id);
   box('hFam').classList.toggle('hidden', layer !== 'hook');
   box('hSort').classList.toggle('hidden', layer === 'cross');
-  if (layer === 'cross') return loadCross();
+  box('xSort').classList.toggle('hidden', layer !== 'cross');
+  if (layer === 'cross') return CROSS ? renderCross() : loadCross();
   $('hcount').innerHTML = LOADING;
   await loadHT();
   const fam = layer === 'hook' ? $('hFam').value : '', key = $('hSort').value;
@@ -1059,7 +1061,20 @@ async function loadCross() {
   CROSS = tRes.data || [];
   const ids = CROSS.flatMap((t) => (t.covers || []).map((c) => [c.p, c.v]));
   const cRes = ids.length ? await sb.from('ugc').select(CARD_COLS).or(pairOr(ids)) : { data: [] };
-  const by = new Map((cRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  CROSS_COVERS = new Map((cRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  CROSS_SPOTTED = gRes.data || [];
+  renderCross();
+}
+let CROSS_COVERS = new Map(), CROSS_SPOTTED = [];
+// Sort (Reina 12-04): default = latest outlier first (is it still working), then most apps.
+const XSORT = {
+  recent: (a, b) => String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')) || (b.n_apps || 0) - (a.n_apps || 0),
+  apps: (a, b) => (b.n_apps || 0) - (a.n_apps || 0) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
+  hits90: (a, b) => (b.hits_90d || 0) - (a.hits_90d || 0) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
+  hits: (a, b) => (b.n_hits || 0) - (a.n_hits || 0) || (b.n_apps || 0) - (a.n_apps || 0),
+};
+function renderCross() {
+  const by = CROSS_COVERS, gRes = { data: CROSS_SPOTTED };
   const L = { format: 'format', story: 'story', hook: 'hook line' };
   const card = (t) => {
     const covers = (t.covers || []).map((c) => by.get(c.p + '|' + c.v)).filter(Boolean);
@@ -1088,7 +1103,8 @@ async function loadCross() {
       '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
       (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
   };
-  const tpl = CROSS.filter((t) => t.status === 'template'), watch = CROSS.filter((t) => t.status === 'watch'); // status 'rejected' = product features, not filming templates (hidden)
+  const cmp = XSORT[$('xSort').value] || XSORT.recent;
+  const tpl = CROSS.filter((t) => t.status === 'template').sort(cmp), watch = CROSS.filter((t) => t.status === 'watch').sort(cmp); // status 'rejected' = product features, not filming templates (hidden)
   const spotted = (gRes.data || []).filter((t, i, a) => a.findIndex((x) => x.term.toLowerCase() === t.term.toLowerCase()) === i);
   $('hookList').innerHTML =
     '<div class="sechd2"><h2>Templates</h2><span>Used by 3+ apps and more than one account, with outlier hits in 2+ apps across 2+ months.</span></div>' + tpl.map(card).join('') +
@@ -1118,7 +1134,7 @@ async function crossMore(btn, kind) {
   bindCards(box);
 }
 $('hookList').addEventListener('click', (e) => { const b = e.target.closest('[data-cv],[data-ca]'); if (b) crossMore(b, b.dataset.ca ? 'ads' : 'ugc'); });
-['hLayer', 'hFam', 'hSort'].forEach((id) => $(id).addEventListener('change', loadHooks));
+['hLayer', 'hFam', 'hSort', 'xSort'].forEach((id) => $(id).addEventListener('change', loadHooks));
 $('hookTpl').addEventListener('change', () => loadVideos(true));
 $('ahookTpl').addEventListener('change', () => loadAds(true));
 
