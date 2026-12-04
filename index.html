@@ -226,6 +226,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .fc-tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;max-width:260px}
 .tr .ex .thumb span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
 .cx .cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 2px;max-width:760px}.cx .cxs:not(.wide) .card .meta .a,.cx .cxs:not(.wide) .card .meta .h{display:none}
+.cx .m.rec{color:var(--mute);margin-top:2px}.cx .m.rec.live{color:#1f7a3f}.cx .m.rec.live::before{content:'● ';}.cx .cxs:not(.wide) .card .note{font-size:11px;color:var(--mute);margin-top:1px;border-top:0;padding-top:0}
+@media (prefers-color-scheme: dark){.cx .m.rec.live{color:#5fd18a}}
 .cx .cxs.wide{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-width:none}.cx .cxs.wide .card .meta{display:block}
 .cx .cf{font-size:14px;margin:6px 0 2px;line-height:1.45}
 .tr .k.tpl{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.tr .k.both{background:light-dark(#257de0,#338ced);color:#fff}
@@ -1045,6 +1047,7 @@ function renderTplList(list, layer, box) {
 // Definition (Reina 2026-12-04): used by 3+ apps, more than one account, outliers (>= 3x the account's library median) in 2+ months and 2+ apps.
 // Fewer = "watch". Each card shows 5 covers (best video per app first); "All videos" expands the full list grouped by app.
 let CROSS = null;
+const mon = (d) => { if (!d) return ''; const x = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); return isNaN(x) ? '' : x.toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
 const pairOr = (ids) => ids.filter(([p, v]) => /^[A-Za-z0-9_.-]+$/.test(p || '') && /^[A-Za-z0-9_.-]+$/.test(v || '')).map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',');
 async function loadCross() {
   $('hcount').innerHTML = LOADING; $('hookList').innerHTML = '';
@@ -1068,14 +1071,17 @@ async function loadCross() {
       t.n_ads ? num(t.n_ads) + ' ads in ' + num(t.ad_apps) + ' apps (top ' + num(t.top_ad_impressions || 0) + ' est. impressions)' : 'no ads yet',
       t.first_app ? 'earliest in library: ' + t.first_app + ', ' + day(t.first_date) : '',
     ].filter(Boolean).map(esc).join(' · ');
+    const live = (t.hits_90d || 0) > 0;
+    const rec = 'Last outlier: ' + (t.last_hit_date ? mon(t.last_hit_date) : 'none') + ' · last 90 days: ' + num(t.hits_90d || 0) + ((t.hits_90d || 0) === 1 ? ' outlier' : ' outliers') + ' from ' + num(t.posts_90d || 0) + ((t.posts_90d || 0) === 1 ? ' post' : ' posts') + (t.last_post_date ? ' · latest post ' + mon(t.last_post_date) : '');
     return '<div class="tr cx" id="cx-' + esc(t.key) + '"><h3>' + esc(t.name) +
       ' <span class="k ' + (t.status === 'template' ? 'tpl' : '') + '">' + (t.status === 'template' ? 'template' : 'watch') + '</span>' +
       ' <span class="k">' + esc(L[t.layer] || t.layer) + '</span>' +
       (both ? ' <span class="k both" title="Runs as organic UGC and as paid ads">UGC + Ads</span>' : '') +
       (t.hook_emotion ? ' <span class="k">opens ' + esc(t.hook_emotion) + '</span>' : '') + '</h3>' +
       '<div class="m">' + stats + '</div>' +
+      '<div class="m rec' + (live ? ' live' : '') + '">' + esc(rec) + '</div>' +
       (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
-      (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r)).join('') + '</div>' : '') +
+      (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r, 'Posted ' + mon(r.posted_at))).join('') + '</div>' : '') +
       (t.why || t.sge ? '<div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">' + esc(/^SGE\b/.test(t.sge) ? t.sge : 'SGE: ' + t.sge) + '</span>' : '') + '</div>' : '') +
       '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
       (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
