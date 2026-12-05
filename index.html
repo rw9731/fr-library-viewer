@@ -234,6 +234,14 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tr .k.tpl{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.tr .k.both{background:light-dark(#257de0,#338ced);color:#fff}
 .cx .cxmore{margin-top:6px}.cxg{margin:10px 0}.cxg h4{margin:0 0 6px;font-size:14px}.cxg h4 span{color:var(--mute);font-weight:400;font-size:12.5px}.cxg .cxall{margin-top:6px}
 @media(max-width:760px){.cx .cxs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.xt .k.age{background:transparent;border:1px solid var(--line);color:var(--ink)}.xt .k.age.fresh{border-color:light-dark(#1b6b3a,#8fd4a8);color:light-dark(#1b6b3a,#8fd4a8)}.xt .k.age.late{color:var(--mute)}
+.cx .cxtags{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;margin:0 0 6px}.cx .cxtags i{font-style:normal;color:var(--mute);margin-right:4px}
+.cltpl{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 14px}.cltpl summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 0;cursor:pointer;list-style:none}.cltpl summary::-webkit-details-marker{display:none}
+.cltpl .n{color:var(--mute);font-weight:600;min-width:28px}.cltpl .t{font-weight:600;font-size:15px}.cltpl .res{margin-left:auto;color:var(--mute);font-size:12.5px}
+.cltpl .k,.uith .k{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute)}.cltpl .k.st-winner{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.cltpl .k.st-testing{background:var(--ink);color:var(--bg)}.cltpl .k.st-dead{text-decoration:line-through}
+.cltpl .clbody{border-top:1px solid var(--line);padding:4px 0 10px}.cltpl .clbody .field div{white-space:pre-wrap;font-size:14px}
+.uith .uih{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.uith .uih b{font-size:15px}.uith p{margin:4px 0;font-size:14px;line-height:1.5}.uith .ang i{font-style:normal;color:var(--mute);margin-right:4px}.uith .apps{color:var(--mute);font-size:12.5px}
+.uith .k.w-high{background:var(--ink);color:var(--bg)}.uith details{margin-top:6px}.uith summary{cursor:pointer;font-size:13px;color:var(--mute)}.qlist{margin:6px 0 0;padding-left:16px}.qlist li{margin:6px 0;font-size:14px;line-height:1.45}.qlist .qs{display:block;font-size:12px;color:var(--mute)}.qlist .qs a{color:inherit}
 </style>
 </head>
 <body>
@@ -259,7 +267,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#growth" id="tGrowth">Growth</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#growth" id="tGrowth">Growth</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -282,7 +290,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
     <select id="vCover"><option value="">Any cover</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
     <select id="since"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
-    <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="hit_multiple">Top outliers</option><option value="eng_rate">Top engagement</option><option value="share_rate">Top share rate</option><option value="save_rate">Top save rate</option><option value="comment_rate">Top comment rate</option></select>
+    <select id="sort"><option value="views">Most views</option><option value="posted_at">Newest</option><option value="outlier_x">Top outliers</option><option value="eng_rate">Top engagement</option><option value="share_rate">Top share rate</option><option value="save_rate">Top save rate</option><option value="comment_rate">Top comment rate</option></select>
   </div>
   <div class="filters hidden" id="adFilterBar">
     <input id="aq" type="search" placeholder="Search ad copy, hooks, advertisers">
@@ -323,7 +331,8 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="pgrid" id="pgrid"></div>
 </main>
 <main id="vTrends" class="trends hidden">
-  <div class="sechd2"><h2>Trending memes &amp; sounds</h2><span>Time-bound memes and sounds that run for weeks to months (like LARP), not one-day news or evergreen hashtags. Picked up daily by Grokbot; examples are brand videos riding it. Recurring video structures (reaction hooks, drama storytimes, carousels) live in Templates.</span></div>
+  <div class="sechd2"><h2>Trending memes &amp; sounds</h2><span>Time-bound memes, sounds and search spikes Grokbot picked up in the last 14 days. <b>Day N</b> counts from the first day it was seen; a TikTok trend runs about two weeks, so ride it in the first week. Recurring video structures live in Templates.</span></div>
+  <div class="row" style="margin:0 0 12px"><select id="extKind"><option value="">All types</option><option value="meme">Memes</option><option value="sound">Sounds</option><option value="search">Search spikes</option></select><select id="extCircle"><option value="">All circles</option></select><select id="extSort"><option value="first">Newest first</option><option value="hits">Most library videos</option></select></div>
   <div id="extList" class="xgrid"></div>
   <div class="sechd2" style="margin-top:34px"><h2>Memes creators named, found in our library</h2><span>A sound, overlay line or meme creators would name ("At the age where", "Thank God" audio). Strict matches only.</span></div>
   <div id="libMemes"></div>
@@ -336,12 +345,15 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="row"><select id="hLayer"><option value="cross">Cross-app templates</option><option value="hook">Hook formulas</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
     <select id="hFam"><option value="">All families</option></select>
     <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select>
-    <select id="xSort"><option value="recent">Latest outlier</option><option value="apps">Most apps</option><option value="hits90">Most outliers, last 90 days</option><option value="hits">Most outliers overall</option></select></div>
+    <select id="xSort"><option value="recent">Latest outlier</option><option value="apps">Most apps</option><option value="hits90">Most outliers, last 90 days</option><option value="hits">Most outliers overall</option></select>
+    <select id="xRole"><option value="">Any app role</option></select><select id="xFit"><option value="">Any product</option></select><select id="xTalk"><option value="">Talking or not</option><option value="none">No talking</option><option value="talking">Talking</option></select></div>
   <div class="count" id="hcount" style="padding:0 0 10px"></div>
   <div id="hookList"></div>
 </main>
 <main id="vProfile" class="hidden"><div class="prof" id="prof"></div></main>
 <main id="vGrowth" class="hidden"><div class="prof" id="gwrap"></div></main>
+<main id="vInsights" class="hidden"><div class="prof" id="uiwrap"></div></main>
+<main id="vClients" class="hidden"><div class="prof" id="clwrap"></div></main>
 </div>
 
 <div id="drawer" class="drawer hidden" role="dialog" aria-modal="true">
@@ -359,14 +371,15 @@ const SB_URL = 'https://mjgsarlvstmutxkxlmix.supabase.co';
 const SB_KEY = 'sb_publishable_NteJUberxd_e9zYHR8wAow_nTM2wYHr';
 const PAGE = 60;
 const FORMATS = ['hook to demo','wall of text','slideshow/faceless','talking head/ storytelling','Green screen','ai ugc','others'];
-const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,hook,cover_url,eng_rate,share_rate,save_rate,comment_rate';
+const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,outlier_x,lib_account_median,hook,cover_url,eng_rate,share_rate,save_rate,comment_rate';
 const RATE = { share_rate: 'shares', save_rate: 'saves', comment_rate: 'comments' }, RATE_MIN_VIEWS = 10000;
 const fmtRate = (x) => x == null ? '–' : (x * 100 >= 10 ? (x * 100).toFixed(0) : (x * 100).toFixed(x * 100 >= 1 ? 1 : 2)) + '%';
 const REVEAL = { hook: 'Product in the hook', early: 'Product early (first third)', middle: 'Product mid-video', late: 'Delayed reveal (last third)', never: 'Product never named' };
 const ACCT_L = { 'one app': 'Posts for one app only', 'app name in handle': 'App name in the handle', 'official account': 'Official / brand account', 'multiple apps at once': 'Several apps at the same time', 'switched apps': 'Switched apps (one ended, the next began)', 'multiple apps, order unclear': 'Several apps, too few videos to tell the order', 'UGC matrix': 'UGC matrix account (tracking link in bio, network of handles)' };
 const CTA_L = { 'none': 'No CTA', 'soft mention': 'Soft mention only', 'comment bait': 'Comment bait', 'follow part2': 'Follow for part 2', 'link in bio': 'Link in bio / search it', 'hard download': 'Hard download ask' };
 const MIN_MEDIAN = 1000; // outlier multiples off an account median below this are noise (e.g. 37,066,667x)
-const outlier = (r) => (r.hit_multiple && (r.account_median_views || 0) >= MIN_MEDIAN) ? +r.hit_multiple : null;
+// 2026-12-05: one outlier definition for the whole site = ugc.outlier_x (views / the account's median in our library, account has 5+ videos, median 1,000+), same as Templates.
+const outlier = (r) => r.outlier_x != null ? +r.outlier_x : null;
 // Hooks copied from the caption (no on-screen text read yet) are not real hooks: drop the marker on cards, hide them in the drawer.
 const capHook = (r) => r.hook_source === 'caption' || /\(from caption\)\s*$/i.test(r.hook || '');
 const cleanHook = (h) => String(h || '').replace(/\s*\(from caption\)\s*$/i, '');
@@ -415,6 +428,11 @@ function refreshPills() { document.querySelectorAll('.pill select').forEach(sync
   const sortPill = bar.querySelector('select[id$="sort"]'); sortPill ? sortPill.before(b) : bar.appendChild(b);
 });
 document.querySelectorAll('.filters input').forEach((i) => i.addEventListener('input', syncResets));
+Object.assign(PILL, { extKind: 'Type', extCircle: 'Circle', extSort: 'Sort', xRole: 'App as', xFit: 'Fits', xTalk: 'Talking' });
+const ROLE_L = { answer: 'Answer / demo', way_out: 'Way out', weapon: 'Weapon', evidence: 'Evidence', receipt: 'Receipt', twist: 'Twist', verdict: 'Verdict', character: 'Character', game: 'Game / quiz', mechanism: 'Mechanism' };
+const FIT_L = { any_product: 'Any product', visual_result: 'Visual result', fast_result: 'Result in seconds', real_numbers: 'Real numbers', unknown_brand: 'Unknown brand', replaces_old_way: 'Replaces an old way', insider: 'Insider / gatekept', web_screen: 'Web / desktop product', relationship: 'Relationships', study_work: 'Study / work', learning_skill: 'Learning a skill', money: 'Money', beauty: 'Looks / beauty', ai_persona: 'AI voice / character' };
+Object.entries(ROLE_L).forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; $('xRole').appendChild(o); });
+Object.entries(FIT_L).forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; $('xFit').appendChild(o); });
 enhancePills(document);
 
 const LOADING = '<span class="spin" aria-hidden="true"></span>Loading';
@@ -481,7 +499,7 @@ function buildQuery(cols, withCount) {
   if (vVar) qy = qy.eq('variant_group', vVar);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
   const s = +$('since').value; if (s) qy = qy.gte('posted_at', new Date(Date.now() - s * 864e5).toISOString());
-  if ($('sort').value === 'hit_multiple') qy = qy.gte('account_median_views', MIN_MEDIAN);
+  if ($('sort').value === 'outlier_x') qy = qy.not('outlier_x', 'is', null);
   if ($('sort').value === 'eng_rate') qy = qy.not('eng_rate', 'is', null);
   if (RATE[$('sort').value]) qy = qy.not($('sort').value, 'is', null).gte('views', RATE_MIN_VIEWS);
   return qy.order($('sort').value, { ascending: false, nullsFirst: false });
@@ -912,7 +930,7 @@ async function openVideo(p, v) {
     ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') +
     (r.share_rate != null ? S('Share rate', fmtRate(r.share_rate)) : '') + (r.save_rate != null ? S('Save rate', fmtRate(r.save_rate)) : '') + (r.comment_rate != null ? S('Comment rate', fmtRate(r.comment_rate)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
-    S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' + watchedBlock(w) +
+    S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.lib_account_median ?? r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' + watchedBlock(w) +
     (capHook(r) ? '' : F('Hook', r.hook) + F('Hook template', tplLabel(r.hook_template, r.hook_template_key))) + F('Visual hook', r.visual_hook) + layerFields(r) + varRow(r, 'ugc') + (w && w.status === 'ok' && w.why_viral ? '' : F('Why it went viral', r.why_viral_en || r.why_viral)) + F('On camera', r.on_camera) + F('CTA', r.cta) + F('Reusability', r.reusability) +
     F('Caption', r.caption) + (r.script ? '<details open><summary>Full script</summary><div class="field"><div>' + esc(r.script) + '</div></div><button class="btn ghost" id="cp">Copy script</button></details>' : '') +
     F('Hashtags', r.hashtags) + F('Music', r.music);
@@ -964,28 +982,47 @@ async function loadSounds() {
 $('sndBox').addEventListener('toggle', loadSounds);
 
 // ---- External trends (memes / formats / sounds found by Grokbot daily; table public.trends_external) ----
+let EXT = null;
 async function loadExtTrends() {
   $('extList').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
-  const { data, error } = await sb.from('trends_external').select('*').order('seen_date', { ascending: false }).limit(200);
+  // trends_external_v (2026-12-05): kind_norm and circle come from trend_overrides (relabels survive the Sheet sync), first_seen per trend across days.
+  const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await sb.from('trends_external_v').select('*').gte('seen_date', since).order('seen_date', { ascending: false }).limit(800);
   if (error) { $('extList').innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(error.message) + '</p>'; return; }
-  // kind 'template' = a recurring structure Grokbot spotted (reaction hook, group-chat drama…): shown under Templates, not here
-  const seen = new Set(), rows = (data || []).filter((t) => { const k = t.term.toLowerCase(); if (t.kind === 'phrase' || t.kind === 'template' || seen.has(k)) return false; seen.add(k); return true; });
-  const exIds = [...new Set(rows.flatMap((t) => t.example_ids || []))].map((x) => x.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
+  // one card per trend: the latest row of each group (kind 'template' = recurring structure, shown under Templates)
+  const by = new Map(); (data || []).forEach((t) => { if (t.kind_norm === 'template') return; const g = t.group_key || t.term.toLowerCase(); const c = by.get(g); if (!c || (t.seen_date || '') > (c.seen_date || '')) by.set(g, t); });
+  const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' }) + 'T00:00:00');
+  const dayN = (d) => d ? Math.max(1, Math.round((today - new Date(d + 'T00:00:00')) / 864e5) + 1) : null;
+  EXT = [...by.values()].filter((t) => dayN(t.last_seen || t.seen_date) <= 14).map((t) => Object.assign(t, { dayN: dayN(t.first_seen || t.seen_date) }));
+  const circles = [...new Set(EXT.map((t) => t.circle).filter(Boolean))].sort();
+  const cur = $('extCircle').value; $('extCircle').innerHTML = '<option value="">All circles</option>' + circles.map((c) => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join(''); syncPill($('extCircle'));
+  const exIds = [...new Set(EXT.flatMap((t) => t.example_ids || []))].map((x) => x.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
   const exRes = exIds.length ? await sb.from('ugc').select(CARD_COLS).or(exIds.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] };
-  const exBy = new Map((exRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
-  const exHtml = (t) => { const cs = (t.example_ids || []).map((k) => exBy.get(k)).filter(Boolean).slice(0, 4); const urls = String(t.example_urls || '').split(/\s+/).filter(safeUrl).slice(0, 5);
+  EXT_BY = new Map((exRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  renderExt();
+}
+let EXT_BY = new Map();
+function renderExt() {
+  if (!EXT) return;
+  const kind = $('extKind').value, circ = $('extCircle').value, sort = $('extSort').value;
+  const rows = EXT.filter((t) => (!kind || t.kind_norm === kind) && (!circ || t.circle === circ));
+  const st = { peaking: 0, rising: 1, emerging: 2, cooling: 3, saturated: 4 };
+  rows.sort(sort === 'hits' ? (a, b) => (b.library_hits || 0) - (a.library_hits || 0) || a.dayN - b.dayN
+    : (a, b) => a.dayN - b.dayN || ((st[a.stage] ?? 5) - (st[b.stage] ?? 5)) || ((b.library_hits || 0) - (a.library_hits || 0)));
+  const exHtml = (t) => { const cs = (t.example_ids || []).map((k) => EXT_BY.get(k)).filter(Boolean).slice(0, 4); const urls = String(t.example_urls || '').split(/\s+/).filter(safeUrl).slice(0, 5);
     return (cs.length ? '<div class="xs">' + cs.map((r) => cardHtml(r)).join('') + '</div>' : '') + (urls.length ? '<div class="xu">' + urls.map((u, i) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">Example ' + (i + 1) + ' ↗</a>').join('') + '</div>' : ''); };
-  const st = { peaking: 0, rising: 1, emerging: 2, cooling: 3 };
-  rows.sort((a, b) => (b.seen_date || '').localeCompare(a.seen_date || '') || ((st[a.stage] ?? 4) - (st[b.stage] ?? 4)) || ((b.library_hits || 0) - (a.library_hits || 0)));
-  const src = { google_trends: 'Google Trends', kym: 'Know Your Meme', x: 'X', library: 'Our library', tiktok: 'TikTok' };
+  const src = { google_trends: 'Google Trends', kym: 'Know Your Meme', x: 'X', library: 'Our library', tiktok: 'TikTok', tiktok_cc: 'TikTok Creative Center' };
+  const KL = { meme: 'meme', sound: 'sound', search: 'search spike' };
   const md = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-  $('extList').innerHTML = rows.length ? rows.map((t) => '<div class="xt"><div class="xh"><b>' + esc(t.term) + '</b>' + (t.stage ? '<span class="k ' + esc(t.stage) + '">' + esc(t.stage) + '</span>' : '') + (t.kind ? '<span class="k">' + esc(t.kind) + '</span>' : '') + '</div>' +
-    '<div class="m">' + [t.change, safeUrl(t.url) ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(src[t.source] || t.source) + '</a>' : esc(src[t.source] || t.source), 'seen ' + md(t.seen_date)].filter(Boolean).map((x) => x.startsWith('<a') ? x : esc(x)).join(' · ') + '</div>' +
+  const age = (t) => '<span class="k age' + (t.dayN <= 3 ? ' fresh' : t.dayN > 10 ? ' late' : '') + '" title="First seen ' + esc(md(t.first_seen)) + ', seen on ' + esc(t.appearances || 1) + ' day(s)">' + (t.dayN <= 1 ? 'New today' : 'Day ' + t.dayN) + '</span>';
+  $('extList').innerHTML = rows.length ? rows.map((t) => '<div class="xt"><div class="xh"><b>' + esc(t.term) + '</b>' + age(t) + (t.stage ? '<span class="k ' + esc(t.stage) + '">' + esc(t.stage) + '</span>' : '') + '<span class="k">' + esc(KL[t.kind_norm] || t.kind_norm || '') + '</span></div>' +
+    '<div class="m">' + [t.circle ? esc(t.circle) : '', t.change ? esc(t.change) : '', safeUrl(t.url) ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(src[t.source] || t.source) + '</a>' : esc(src[t.source] || t.source), 'first seen ' + esc(md(t.first_seen)) + (t.last_seen && t.last_seen !== t.first_seen ? ', last ' + esc(md(t.last_seen)) : '')].filter(Boolean).join(' · ') + '</div>' +
     (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') + exHtml(t) +
-    '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' + (t.library_products ? ' ·' : '') + String(t.library_products || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => ' <button data-prod="' + esc(x) + '">' + esc(x) + '</button>').join('') : 'Library: none yet, open to ride') + '</div></div>').join('')
-    : '<p class="count" style="padding:0">Nothing yet. Grokbot adds new ones every morning.</p>';
+    '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' + (t.library_products ? ' ·' : '') + String(t.library_products || '').split(/[,;]/).map((x) => x.trim()).filter((x) => x && x !== 'Unconfirmed').map((x) => ' <button data-prod="' + esc(x) + '">' + esc(x) + '</button>').join('') : 'Library: none yet, open to ride') + '</div></div>').join('')
+    : '<p class="count" style="padding:0">' + (EXT.length ? 'Nothing matches these filters.' : 'Nothing in the last 14 days. Grokbot adds new ones every morning.') + '</p>';
   bindCards($('extList'));
 }
+['extKind', 'extCircle', 'extSort'].forEach((id) => $(id).addEventListener('change', renderExt));
 $('extList').addEventListener('click', (e) => { const b = e.target.closest('button[data-prod]'); if (!b) return; $('q').value = ''; $('product').value = b.dataset.prod; location.hash = '#videos'; loadVideos(true); });
 
 // ---- Templates: hook formulas + creator-native layers (trend / format / story), Claude-tagged 2026-12-03 ----
@@ -1038,7 +1075,7 @@ async function loadHooks() {
   const layer = $('hLayer').value, box = (id) => $(id).closest('.pill') || $(id);
   box('hFam').classList.toggle('hidden', layer !== 'hook');
   box('hSort').classList.toggle('hidden', layer === 'cross');
-  box('xSort').classList.toggle('hidden', layer !== 'cross');
+  ['xSort', 'xRole', 'xFit', 'xTalk'].forEach((id) => box(id).classList.toggle('hidden', layer !== 'cross'));
   if (layer === 'cross') return CROSS ? renderCross() : loadCross();
   $('hcount').innerHTML = LOADING;
   await loadHT();
@@ -1080,7 +1117,7 @@ async function loadCross() {
   $('hcount').innerHTML = LOADING; $('hookList').innerHTML = '';
   const [tRes, gRes] = await Promise.all([
     sb.from('cross_templates').select('*').order('sort'),
-    sb.from('trends_external').select('*').eq('kind', 'template').order('seen_date', { ascending: false }).limit(40),
+    sb.from('trends_external_v').select('*').eq('kind_norm', 'template').order('seen_date', { ascending: false }).limit(80),
   ]);
   if (tRes.error) { $('hcount').textContent = 'Could not load: ' + tRes.error.message; return; }
   CROSS = tRes.data || [];
@@ -1122,6 +1159,7 @@ function renderCross() {
       (both ? ' <span class="k" title="Runs as organic UGC and as paid ads">UGC + Ads</span>' : '') +
       (t.hook_emotion ? ' <span class="k">opens ' + esc(t.hook_emotion) + '</span>' : '') + '</h3>' +
       stats +
+      ((t.app_roles || []).length || (t.fits || []).length ? '<div class="cxtags">' + ((t.app_roles || []).length ? '<span><i>App as</i> ' + t.app_roles.map((r) => esc(ROLE_L[r] || r)).join(' · ') + '</span>' : '') + ((t.fits || []).length ? '<span><i>Fits</i> ' + t.fits.map((f) => esc(FIT_L[f] || f)).join(' · ') + '</span>' : '') + (t.talking ? '<span><i>Talking</i> ' + esc({ none: 'none', talking: 'yes', either: 'either' }[t.talking] || t.talking) + '</span>' : '') + '</div>' : '') +
       (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
       (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r, 'Posted ' + mon(r.posted_at))).join('') + '</div>' : '') +
       (t.why || t.sge ? '<div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">' + esc(/^SGE\b/.test(t.sge) ? t.sge : 'SGE: ' + t.sge) + '</span>' : '') + '</div>' : '') +
@@ -1129,8 +1167,10 @@ function renderCross() {
       (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
   };
   const cmp = XSORT[$('xSort').value] || XSORT.recent;
-  const tpl = CROSS.filter((t) => t.status === 'template').sort(cmp), watch = CROSS.filter((t) => t.status === 'watch').sort(cmp); // status 'rejected' = product features, not filming templates (hidden)
-  const spotted = (gRes.data || []).filter((t, i, a) => a.findIndex((x) => x.term.toLowerCase() === t.term.toLowerCase()) === i);
+  const role = $('xRole').value, fit = $('xFit').value, talk = $('xTalk').value;
+  const ok = (t) => (!role || (t.app_roles || []).includes(role)) && (!fit || (t.fits || []).includes(fit) || (fit !== 'any_product' && (t.fits || []).includes('any_product'))) && (!talk || t.talking === talk || t.talking === 'either');
+  const tpl = CROSS.filter((t) => t.status === 'template' && ok(t)).sort(cmp), watch = CROSS.filter((t) => t.status === 'watch' && ok(t)).sort(cmp); // status 'rejected' = product features, not filming templates (hidden)
+  const spotted = (gRes.data || []).filter((t, i, a) => a.findIndex((x) => (x.group_key || x.term.toLowerCase()) === (t.group_key || t.term.toLowerCase())) === i);
   $('hookList').innerHTML =
     '<div class="sechd2"><h2>Templates</h2><span>Used by 3+ apps and more than one account, with outlier hits in 2+ apps across 2+ months.</span></div>' + tpl.map(card).join('') +
     (watch.length ? '<div class="sechd2" style="margin-top:28px"><h2>Watch</h2><span>Repeating but not there yet: 2 apps so far, or the hits come from one app or one month.</span></div>' + watch.map(card).join('') : '') +
@@ -1138,7 +1178,7 @@ function renderCross() {
       spotted.map((t) => '<div class="xt"><div class="xh"><b>' + esc(t.term) + '</b>' + (t.stage ? '<span class="k ' + esc(t.stage) + '">' + esc(t.stage) + '</span>' : '') + '</div>' +
         (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') + '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' : 'Library: none yet') + ' · seen ' + esc(day(t.seen_date)) + '</div></div>').join('') + '</div>' : '');
   bindCards($('hookList'));
-  $('hcount').textContent = tpl.length + ' templates, ' + watch.length + ' on watch. A template is a structure that travels between apps; a trend is a time-bound meme or sound (see Trends).';
+  $('hcount').textContent = tpl.length + ' templates, ' + watch.length + ' on watch' + (role || fit || talk ? ' match the filters' : '') + '. A template is a structure that travels between apps; a trend is a time-bound meme or sound (see Trends).';
 }
 async function crossMore(btn, kind) {
   const box = btn.closest('.cx').querySelector('.cxmore'), key = btn.dataset.cv || btn.dataset.ca;
@@ -1159,7 +1199,7 @@ async function crossMore(btn, kind) {
   bindCards(box);
 }
 $('hookList').addEventListener('click', (e) => { const b = e.target.closest('[data-cv],[data-ca]'); if (b) crossMore(b, b.dataset.ca ? 'ads' : 'ugc'); });
-['hLayer', 'hFam', 'hSort', 'xSort'].forEach((id) => $(id).addEventListener('change', loadHooks));
+['hLayer', 'hFam', 'hSort', 'xSort', 'xRole', 'xFit', 'xTalk'].forEach((id) => $(id).addEventListener('change', loadHooks));
 $('hookTpl').addEventListener('change', () => loadVideos(true));
 $('ahookTpl').addEventListener('change', () => loadAds(true));
 
@@ -1208,8 +1248,106 @@ async function renderGrowthProfile(slug) {
   btns.forEach((b) => { const el = document.getElementById(b.dataset.go); if (el) window.__gIO.observe(el); });
 }
 
+// ---- Clients (tables clients / client_templates / client_tests, view client_template_stats), 2026-12-05 ----
+const CL_STATUS = { pitch: 'Pitch', onboarding: 'Onboarding', testing: 'Testing', scaling: 'Scaling', paused: 'Paused', ended: 'Ended' };
+const T_STATUS = { backlog: 'Not started', scripting: 'Scripting', testing: 'Testing', winner: 'Winner', promising: 'Promising', dead: 'Stopped', backup: 'Backup' };
+const GOAL_L = { views: 'Views', conversion: 'Conversion', both: 'Views + conversion' };
+async function renderClientsList() {
+  window.scrollTo(0, 0);
+  const w = $('clwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const [c, t, x] = await Promise.all([sb.from('clients').select('*').order('created_at', { ascending: false }), sb.from('client_templates').select('client,status'), sb.from('client_tests').select('client', { count: 'exact', head: false }).limit(5000)]);
+  if (c.error) { w.innerHTML = '<p class="count" style="padding:0">Could not load clients: ' + esc(c.error.message) + '</p>'; return; }
+  if (location.hash !== '#clients') return;
+  const cnt = (rows, k) => (rows || []).reduce((m, r) => (m[r[k]] = (m[r[k]] || 0) + 1, m), {});
+  const tc = cnt(t.data, 'client'), xc = cnt(x.data, 'client'), live = cnt((t.data || []).filter((r) => r.status === 'testing'), 'client');
+  w.innerHTML = '<h1>Clients</h1><div class="gintro">Each client\'s test templates and every test post with its results. Templates come from the new-client creative flow; results feed back into the library.</div>' +
+    ((c.data || []).length ? '<div class="ggrid">' + c.data.map((r) => '<a class="gcard" href="#cl=' + encodeURIComponent(r.slug) + '"><span class="cat">' + esc(r.category || '') + ' · ' + esc(CL_STATUS[r.status] || r.status) + '</span><b>' + esc(r.name) + '</b><div class="ol">' + esc(r.brief || '') + '</div>' +
+      '<div class="gchips"><span>' + num(tc[r.slug] || 0) + '<i>templates</i></span><span>' + num(live[r.slug] || 0) + '<i>in test</i></span><span>' + num(xc[r.slug] || 0) + '<i>test posts</i></span></div></a>').join('') + '</div>'
+      : '<p class="count" style="padding:0">No clients yet.</p>');
+}
+async function renderClient(slug) {
+  window.scrollTo(0, 0);
+  const w = $('clwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const [c, t, s, x] = await Promise.all([
+    sb.from('clients').select('*').eq('slug', slug).maybeSingle(),
+    sb.from('client_templates').select('*').eq('client', slug).order('n'),
+    sb.from('client_template_stats').select('*').eq('client', slug),
+    sb.from('client_tests').select('*').eq('client', slug).order('posted_at', { ascending: false, nullsFirst: false }).limit(1000)]);
+  if (location.hash !== '#cl=' + encodeURIComponent(slug)) return;
+  if (c.error || !c.data) { w.innerHTML = '<a href="#clients" class="link">← All clients</a><p>' + esc(c.error ? c.error.message : 'Client not found.') + '</p>'; return; }
+  const C = c.data, T = t.data || [], X = x.data || [], S = new Map((s.data || []).map((r) => [r.template_id, r]));
+  const byStatus = T.reduce((m, r) => (m[r.status] = (m[r.status] || 0) + 1, m), {});
+  const creators = new Set(X.map((r) => r.creator).filter(Boolean)).size, best = X.reduce((m, r) => Math.max(m, r.views || 0), 0);
+  const stat = (k, v, sub) => '<div class="stat"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
+  const f = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '';
+  const tplCard = (r) => {
+    const st = S.get(r.id) || {};
+    const res = st.posts ? num(st.posts) + ' posts · ' + num(st.creators) + ' creators · best ' + num(st.best_views) + (st.hits ? ' · ' + num(st.hits) + ' hits' : '') + (st.installs ? ' · ' + num(st.installs) + ' installs' : '') : 'No posts yet';
+    return '<details class="cltpl"><summary><span class="n">#' + r.n + '</span><span class="t">' + esc(r.title) + '</span>' +
+      '<span class="k st-' + esc(r.status) + '">' + esc(T_STATUS[r.status] || r.status) + '</span>' + (r.goal ? '<span class="k">' + esc(GOAL_L[r.goal] || r.goal) + '</span>' : '') + (r.direction ? '<span class="k">' + esc(r.direction) + '</span>' : '') +
+      '<span class="res">' + esc(res) + '</span></summary><div class="clbody">' +
+      f('Path', r.path) + f('Borrowed from', r.borrowed) + f('Why it can work', r.why) + f('Beats', r.beats) + f('Variables', r.variables) + f('Persona', r.persona) + f('CTA', r.cta) + f('Risks and open questions', r.risks) + '</div></details>';
+  };
+  const sec = (title, sub, rows) => rows.length ? '<div class="sechead"><h2>' + esc(title) + '</h2><span>' + esc(sub) + '</span></div>' + rows.map(tplCard).join('') : '';
+  const active = T.filter((r) => r.status !== 'backup');
+  const weeks = [...new Set(active.map((r) => r.week || 0))].sort((a, b) => a - b);
+  const vcell = (r) => safeUrl(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.platform || 'post') + ' ↗</a>' : esc(r.platform || '');
+  const tn = new Map(T.map((r) => [r.id, r]));
+  w.innerHTML = '<a href="#clients" class="link">← All clients</a><h1>' + esc(C.name) + '</h1>' +
+    '<div class="pos">' + [C.category, CL_STATUS[C.status] || C.status, C.start_date ? 'start ' + day(C.start_date) : '', safeUrl(C.website) ? '<a href="' + esc(C.website) + '" target="_blank" rel="noopener">' + esc(C.website.replace(/^https?:\/\//, '')) + ' ↗</a>' : ''].filter(Boolean).map((x) => x.startsWith('<a') ? x : esc(x)).join(' · ') + '</div>' +
+    (C.brief || C.notes ? '<div class="gst">' + (C.brief ? '<div class="box"><b>Product</b><p>' + esc(C.brief) + '</p></div>' : '') + (C.notes ? '<div class="box"><b>Notes</b><p>' + esc(C.notes) + '</p></div>' : '') + '</div>' : '') +
+    '<div class="stats">' + stat('Templates', num(active.length), num(byStatus.backup || 0) + ' backup') + stat('In test', num(byStatus.testing || 0)) + stat('Winners', num(byStatus.winner || 0), num(byStatus.promising || 0) + ' promising') + stat('Stopped', num(byStatus.dead || 0)) + stat('Test posts', num(X.length), num(creators) + ' creators') + stat('Best views', best ? num(best) : '–') + '</div>' +
+    weeks.map((wk) => sec(wk ? 'Week ' + wk : 'Templates', active.filter((r) => (r.week || 0) === wk).length + ' templates', active.filter((r) => (r.week || 0) === wk))).join('') +
+    sec('Backup', 'Swap one in when a template is stopped', T.filter((r) => r.status === 'backup')) +
+    '<div class="sechead"><h2>Test posts</h2><span>Read at 72 hours; CPM settled at day 30. Views winners and conversion winners are tracked separately.</span></div>' +
+    (X.length ? '<div style="overflow-x:auto"><table class="sk"><tr><th>Posted</th><th>Template</th><th>Creator</th><th>Post</th><th>Changed</th><th>72h views</th><th>Views</th><th>Installs</th><th>Verdict</th><th>Notes</th></tr>' +
+      X.map((r) => '<tr><td>' + esc(day(r.posted_at)) + '</td><td>' + (tn.get(r.template_id) ? '#' + tn.get(r.template_id).n + ' ' + esc(tn.get(r.template_id).title) : '–') + '</td><td>' + esc(r.creator || '') + (r.account ? '<br><span style="color:var(--mute)">@' + esc(r.account) + '</span>' : '') + '</td><td>' + vcell(r) + '</td><td>' + esc(r.variable_changed || '') + '</td><td>' + num(r.views_72h) + '</td><td>' + num(r.views) + '</td><td>' + num(r.installs) + '</td><td>' + esc(r.verdict || '') + '</td><td>' + esc(r.notes || '') + '</td></tr>').join('') + '</table></div>'
+      : '<p class="count" style="padding:0">No test posts logged yet. Each post goes into client_tests with its template, creator, 72-hour views and verdict.</p>');
+}
+
+// ---- User Insights (user_insight_categories / _themes / _search), 2026-12-05: big product type → pain / concern / praise / complaint → themes → a few quotes ----
+const DIM = [['pain', 'Pain points', 'The problem before the product: what users struggle with today'], ['concern', 'Purchase concerns', 'What makes people hesitate to download or pay'], ['praise', 'What users praise', 'What they love once it works'], ['complaint', 'What users dislike', 'What they complain about in these products']];
+async function renderInsightsList() {
+  window.scrollTo(0, 0);
+  const w = $('uiwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const [c, t] = await Promise.all([sb.from('user_insight_categories').select('*').order('sort'), sb.from('user_insight_themes').select('category,dimension').is('client', null)]);
+  if (c.error) { w.innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(c.error.message) + '</p>'; return; }
+  if (location.hash !== '#insights') return;
+  const n = (t.data || []).reduce((m, r) => (m[r.category] = (m[r.category] || 0) + 1, m), {});
+  w.innerHTML = '<h1>User Insights</h1><div class="gintro">What users of each product type say in App Store reviews, Reddit and TikTok comments: their pain points, purchase concerns, what they praise and what they dislike, with a few representative quotes each. Built per product type ahead of time, then topped up with a client\'s own reviews.</div>' +
+    '<div class="ggrid">' + (c.data || []).map((r) => '<a class="gcard" href="#ui=' + encodeURIComponent(r.slug) + '"><span class="cat">' + (r.status === 'live' ? 'Live' : 'Draft') + (r.updated ? ' · updated ' + esc(day(r.updated)) : '') + '</span><b>' + esc(r.name) + '</b><div class="ol">' + esc(r.summary || (n[r.slug] ? '' : 'Collecting data.')) + '</div>' +
+      '<div class="gchips"><span>' + num(n[r.slug] || 0) + '<i>themes</i></span><span>' + num((r.apps || []).length) + '<i>apps</i></span></div></a>').join('') + '</div>';
+}
+async function renderInsight(slug) {
+  window.scrollTo(0, 0);
+  const w = $('uiwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const [c, t, q] = await Promise.all([
+    sb.from('user_insight_categories').select('*').eq('slug', slug).maybeSingle(),
+    sb.from('user_insight_themes').select('*').eq('category', slug).order('rank', { nullsFirst: false }),
+    sb.from('user_insight_search').select('*').eq('category', slug).order('snapshot_date', { ascending: false }).limit(300)]);
+  if (location.hash !== '#ui=' + encodeURIComponent(slug)) return;
+  if (c.error || !c.data) { w.innerHTML = '<a href="#insights" class="link">← All product types</a><p>' + esc(c.error ? c.error.message : 'Not found.') + '</p>'; return; }
+  const C = c.data, T = t.data || [], Q = q.data || [];
+  const WL = { high: 'Said a lot', medium: 'Comes up often', low: 'Comes up sometimes' };
+  const quote = (x) => '<li><span class="qt">“' + esc(x.text) + '”</span><span class="qs">' + [x.app, x.source, x.rating ? x.rating + '★' : '', x.date ? day(x.date) : ''].filter(Boolean).map(esc).join(' · ') + (safeUrl(x.url) ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">source ↗</a>' : '') + '</span></li>';
+  const theme = (r) => '<div class="box uith"><div class="uih"><b>' + esc(r.theme) + '</b>' + (r.weight ? '<span class="k w-' + esc(r.weight) + '">' + esc(WL[r.weight] || r.weight) + (r.mentions ? ' · ~' + num(r.mentions) : '') + '</span>' : '') + (r.client ? '<span class="k">' + esc(r.client) + ' only</span>' : '') + '</div>' +
+    (r.summary ? '<p>' + esc(r.summary) + '</p>' : '') +
+    (r.angle ? '<p class="ang"><i>Angle</i> ' + esc(r.angle) + '</p>' : '') +
+    ((r.apps || []).length ? '<p class="apps">' + r.apps.map(esc).join(' · ') + '</p>' : '') +
+    ((r.quotes || []).length ? '<details><summary>' + r.quotes.length + ' quote' + (r.quotes.length > 1 ? 's' : '') + '</summary><ul class="qlist">' + r.quotes.map(quote).join('') + '</ul></details>' : '') + '</div>';
+  const snap = Q.length ? Q[0].snapshot_date : null, cur = Q.filter((r) => r.snapshot_date === snap);
+  w.innerHTML = '<a href="#insights" class="link">← All product types</a><h1>' + esc(C.name) + '</h1>' +
+    '<div class="pos">' + [(C.apps || []).join(', '), (C.sources || []).length ? 'from ' + C.sources.join(', ') : '', C.updated ? 'updated ' + day(C.updated) : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
+    (C.summary ? '<div class="gst"><div class="box"><b>In short</b><p>' + esc(C.summary) + '</p></div></div>' : '') +
+    (T.length ? DIM.map(([k, h, sub]) => { const rs = T.filter((r) => r.dimension === k); return '<div class="sechead"><h2>' + esc(h) + '</h2><span>' + esc(sub) + '</span></div>' + (rs.length ? '<div class="gst">' + rs.map(theme).join('') + '</div>' : '<p class="count" style="padding:0">No themes yet.</p>'); }).join('')
+      : '<p class="count" style="padding:12px 0 0">Collecting data: App Store reviews, Reddit threads and TikTok comments for these apps are being pulled. Themes show up here once they are sorted.</p>') +
+    '<div class="sechead"><h2>Searched a lot, little content</h2><span>TikTok Creator Search Insights, weekly snapshot' + (snap ? ' · ' + esc(day(snap)) : '') + '</span></div>' +
+    (cur.length ? '<table class="sk"><tr><th>Keyword</th><th>Heat</th><th>Content gap</th><th>Note</th></tr>' + cur.map((r) => '<tr><td>' + esc(r.keyword) + '</td><td>' + esc(r.heat || '') + '</td><td>' + (r.content_gap ? 'Yes' : '') + '</td><td>' + esc(r.note || '') + '</td></tr>').join('') + '</table>' : '<p class="count" style="padding:0">No snapshot yet.</p>');
+}
+
 function route() {
-  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', gl = h === '#growth', gp = h.startsWith('#gp='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp;
+  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up;
+  $('vClients').classList.toggle('hidden', !cl && !cp); $('tClients').classList.toggle('on', cl || cp); $('vInsights').classList.toggle('hidden', !ui && !up); $('tInsights').classList.toggle('on', ui || up);
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
   $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
@@ -1224,6 +1362,10 @@ function route() {
   if (pf) renderProfile(decodeURIComponent(h.slice(4)));
   if (gl) renderGrowthList();
   if (gp) renderGrowthProfile(decodeURIComponent(h.slice(4)));
+  if (cl) renderClientsList();
+  if (cp) renderClient(decodeURIComponent(h.slice(4)));
+  if (ui) renderInsightsList();
+  if (up) renderInsight(decodeURIComponent(h.slice(4)));
 }
 window.addEventListener('hashchange', route);
 boot();
