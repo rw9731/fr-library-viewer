@@ -278,6 +278,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
     <select id="vCta"><option value="">Any CTA</option></select>
     <select id="vReveal"><option value="">Any product reveal</option></select>
     <select id="vAcct"><option value="">Any account type</option></select>
+    <select id="vClass"><option value="">UGC creators only</option><option value="all">Include influencers + brands</option><option value="Influencer">Influencers only</option><option value="Brand">Brands only</option></select>
     <select id="vCover"><option value="">Any cover</option></select>
     <select id="minViews"><option value="0">Any views</option><option value="100000">100K+</option><option value="500000">500K+</option><option value="1000000">1M+</option><option value="5000000">5M+</option></select>
     <select id="since"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
@@ -384,7 +385,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vCover:'Cover', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vClass:'Creator', vCover:'Cover', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -464,6 +465,8 @@ function buildQuery(cols, withCount) {
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const ht = $('hookTpl').value; if (ht) qy = qy.eq('hook_template_key', ht);
   [['vTrend', 'trend_key'], ['vFmt', 'format_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style'], ['vAction', 'action'], ['vBusy', 'hands_busy'], ['vCta', 'cta_type'], ['vReveal', 'product_reveal'], ['vAcct', 'account_type'], ['vCover', 'cover_product']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
+  const cc = $('vClass').value; // default hides Influencer / Brand accounts (own audience, not UGC); DB column ugc.class_hidden
+  if (!cc) qy = qy.eq('class_hidden', false); else if (cc !== 'all') qy = qy.eq('creator_class', cc);
   if (vVar) qy = qy.eq('variant_group', vVar);
   const mv = +$('minViews').value; if (mv) qy = qy.gte('views', mv);
   const s = +$('since').value; if (s) qy = qy.gte('posted_at', new Date(Date.now() - s * 864e5).toISOString());
@@ -517,7 +520,7 @@ async function loadVideos(reset) {
   $('more').classList.toggle('hidden', data.length < PAGE || (total != null && offset >= total));
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
-['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy','vCta','vReveal','vAcct','vCover'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy','vCta','vReveal','vAcct','vClass','vCover'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
 io.observe($('more'));
