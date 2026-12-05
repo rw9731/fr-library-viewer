@@ -277,6 +277,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .uiapps{display:flex;flex-wrap:wrap;gap:6px}.apc{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:2px 10px 2px 2px;font-size:12px}.apc .apl{width:22px;height:22px;border-radius:6px;border:0}.uiapps.sm{margin-top:6px}.uiapps.sm .apc{font-size:11px}.uiapps.sm .apc .apl{width:18px;height:18px}
 .uiglance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}.uiglance .box{display:flex;flex-direction:column;gap:4px}.uiglance b{font-size:14px;line-height:1.35}.uiglance .mn{font-size:12px;color:var(--mute)}
 .uisum{margin:0 0 6px;max-width:860px}.uisum summary{cursor:pointer;font-size:13px;color:var(--mute)}.uisum p{font-size:14px;line-height:1.5}
+.uisrc{display:flex;flex-direction:column;gap:8px}.uitop:empty{border:0;padding:0}
+@supports (grid-template-rows:subgrid){.uicard{display:grid;grid-row:span 7;grid-template-rows:subgrid;row-gap:10px;align-content:start}.uicard .uilogos{margin-top:0;align-self:start}}
 @media (max-width:820px){.uihd{grid-template-columns:1fr}.uiglance{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -1458,10 +1460,10 @@ async function renderInsightsList() {
   const card = (r) => {
     const T = by[r.slug] || [], top = topByDim(T), tot = srcTotal(r.stats);
     return '<a class="gcard uicard" href="#ui=' + encodeURIComponent(r.slug) + '"><span class="cat">' + (r.status === 'live' ? 'Live' : 'Draft') + (r.updated ? ' · updated ' + esc(day(r.updated)) : '') + '</span><b>' + esc(r.name) + '</b>' +
-      (r.tagline ? '<div class="uitag">“' + esc(r.tagline) + '”</div>' : (T.length ? '' : '<div class="uitag">Collecting data.</div>')) +
+      '<div class="uitag">' + (r.tagline ? '“' + esc(r.tagline) + '”' : (T.length ? '' : 'Collecting data.')) + '</div>' +
       '<div class="uikpi">' + (tot ? '<div><b>' + kfmt(tot) + '</b><span>voices read</span></div>' : '') + '<div><b>' + T.length + '</b><span>themes</span></div><div><b>' + (r.apps || []).length + '</b><span>apps</span></div></div>' +
-      srcMix(r.stats) +
-      (T.length ? '<ul class="uitop">' + DIM.map(([k]) => top[k] ? '<li><span class="lb">' + DIMSHORT[k] + '</span><span>' + esc(top[k].theme) + '</span></li>' : '').join('') + '</ul>' : '') +
+      '<div class="uisrc">' + srcMix(r.stats) + '</div>' +
+      '<ul class="uitop">' + DIM.map(([k]) => top[k] ? '<li><span class="lb">' + DIMSHORT[k] + '</span><span>' + esc(top[k].theme) + '</span></li>' : '').join('') + '</ul>' +
       '<div class="uilogos">' + logoRow(r.apps, 8) + '</div></a>';
   };
   w.innerHTML = '<h1>User Insights</h1><div class="gintro">What users say in App Store reviews, Reddit and TikTok comments, per product type: pain points, purchase hesitation, what they love and what they hate.</div>' +
