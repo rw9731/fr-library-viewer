@@ -1253,7 +1253,7 @@ $('ahookTpl').addEventListener('change', () => loadAds(true));
 // Growth profiles (table growth_profiles): company-level growth strategy, exec voices and operating moves.
 let gprofiles = null;
 async function loadGrowthData() { if (gprofiles) return gprofiles; const { data, error } = await sb.from('growth_profiles').select('*').order('sort').order('company'); if (error) throw error; gprofiles = data || []; return gprofiles; }
-const gsrc = (u, label) => safeUrl(u) ? '<a class="gsrc" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) + ' ↗</a>' : '';
+const gsrc = (u, label) => safeUrl(u) ? '<a class="gsrc" href="' + esc(u) + '"' + (u.includes('rw9731.github.io/fr-library-viewer') ? '' : ' target="_blank" rel="noopener"') + '>' + esc(label || (u.includes('rw9731.github.io/fr-library-viewer') ? 'FR library' : u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])) + ' ↗</a>' : '';
 async function renderGrowthList() {
   window.scrollTo(0, 0);
   const w = $('gwrap'); if (!w.dataset.list) w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
