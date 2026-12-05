@@ -304,7 +304,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .crmh{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.crmh .cra{width:48px;height:48px;font-size:18px}.crmh h2{margin:0;font-size:24px}.crmh a{color:var(--mute);font-size:14px}
 .crdec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.crdec textarea{flex:1 1 260px;min-height:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;font:inherit;font-size:13.5px;color:var(--ink);resize:vertical}
 .crnav{display:flex;justify-content:space-between;align-items:center;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
-.crv span a,.crmail a{color:var(--mute)}.crst{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.crmail{font-size:13.5px}.crmail button{margin-left:6px}
+.crv span a,.crmail a{color:var(--mute)}.crst{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.crfound{font-size:12px;color:var(--mute);line-height:1.35}.crfound b{color:var(--ink);font-weight:600;margin-right:3px}.crmail{font-size:13.5px}.crmail button{margin-left:6px}
 </style>
 </head>
 <body>
@@ -1561,7 +1561,7 @@ async function renderInsight(slug) {
 // creator for outreach (outreach_status = queued).
 let CR = null;
 const CR_DEC = { pending: 'To review', pick: 'Picked', maybe: 'Maybe', pass: 'Passed' };
-Object.assign(PILL, { crStatus: 'Status', crPool: 'Pool', crChan: 'Contact', crCountry: 'Country', crTalk: 'Talking', crSort: 'Sort' });
+Object.assign(PILL, { crStatus: 'Status', crPool: 'Pool', crChan: 'Contact', crCountry: 'Country', crTalk: 'Speaking', crSort: 'Sort' });
 async function loadCreators(force) {
   if (CR && !force) return CR;
   const [c, s, v] = await Promise.all([
@@ -1571,7 +1571,7 @@ async function loadCreators(force) {
   if (c.error) throw c.error;
   const V = new Map(); (v.data || []).forEach((r) => { if (!V.has(r.creator_id)) V.set(r.creator_id, []); V.get(r.creator_id).push(r); });
   V.forEach((a) => a.sort((x, y) => (y.is_top - x.is_top) || ((y.views || 0) - (x.views || 0))));
-  const f = CR ? CR.f : { status: 'pending', pool: '', chan: '', country: '', talk: '', sort: 'score', q: '' };
+  const f = CR ? CR.f : { status: 'pending', pool: '', chan: '', country: '', talk: 'sop', sort: 'score', q: '' };
   CR = { rows: c.data || [], S: new Map((s.data || []).map((r) => [r.id, r])), V, f, list: [] };
   return CR;
 }
@@ -1581,7 +1581,7 @@ function crFilter() {
   let L = CR.rows.filter((r) => (f.status === 'all' || r.decision === f.status) &&
     (!f.pool || (f.pool === 'Poach' ? r.source_path === 'Poach' : r.batch === f.pool)) &&
     (!f.chan || r.channel === f.chan) && (!f.country || (f.country === '?' ? !r.country : r.country === f.country)) &&
-    (!f.talk || (f.talk === 'half' ? crTalkP(r) >= 0.5 : f.talk === 'any' ? r.talking_n > 0 : f.talk === 'clips' ? (CR.V.get(r.id) || []).some((x) => x.is_talking) : (r.talking_n === 0 || r.talking_n == null))) &&
+    (!f.talk || (f.talk === 'sop' ? (r.talking_n >= 3 || r.talking_of == null) : f.talk === 'half' ? crTalkP(r) >= 0.5 : f.talk === 'any' ? r.talking_n > 0 : f.talk === 'clips' ? (CR.V.get(r.id) || []).some((x) => x.is_talking) : (r.talking_of != null && r.talking_n < 3))) &&
     (!q || [r.handle, r.name, r.email, r.previous_program, r.va_notes].some((x) => String(x || '').toLowerCase().includes(q))));
   const k = { score: (r) => r.score ?? -1, best: (r) => r.best_talking_views ?? -1, tmed: (r) => r.talking_median_views ?? -1, med: (r) => r.median_views ?? -1, foll: (r) => r.followers ?? -1, ratio: (r) => r.best_talking_ratio ?? -1, recent: (r) => r.decided_at ? +new Date(r.decided_at) : 0 }[f.sort];
   L.sort((a, b) => k(b) - k(a));
@@ -1594,8 +1594,8 @@ function crTags(r) {
   else t.push(r.batch || 'New');
   t.push(r.channel === 'Email' ? 'Email' : 'DM only'); if (r.country) t.push(r.country); t.push(r.platform === 'instagram' ? 'IG' : 'TikTok');
   let h = t.map((x) => '<span class="k">' + esc(x) + '</span>').join('');
-  if (r.talking_of && !r.talking_n) h += '<span class="k warn">No talking clip in last ' + r.talking_of + '</span>';
-  if (r.talking_of == null) h += '<span class="k warn">Talking not checked</span>';
+  if (r.talking_of && r.talking_n < 3) h += '<span class="k warn">' + (r.talking_n ? 'Only ' + r.talking_n + ' speaking' : 'No speaking video') + ' in last ' + r.talking_of + ' (SOP: 3+)</span>';
+  if (r.talking_of == null) h += '<span class="k warn">Speaking not checked</span>';
   if (r.decision !== 'pending') h += '<span class="k dec">' + esc(CR_DEC[r.decision]) + (r.decided_by ? ' · ' + esc(r.decided_by.split('@')[0]) : '') + '</span>';
   if (r.outreach_status) h += '<span class="k">Outreach: ' + esc(r.outreach_status) + '</span>';
   return h;
@@ -1607,10 +1607,10 @@ function crCard(r) {
   return '<div class="crc d-' + r.decision + '" data-cr="' + r.id + '"><div class="crh"><div class="cra">' + esc((r.name || r.handle).replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || '·') + '</div>' +
     '<div class="nm"><b>' + esc(r.name || r.handle) + '</b>' + (safeUrl(r.profile_url) ? '<a href="' + esc(r.profile_url) + '" target="_blank" rel="noopener">@' + esc(r.handle) + ' ↗</a>' : '<span>@' + esc(r.handle) + '</span>') + '</div>' +
     (r.score != null ? '<span class="crsc" title="Sourcing score (0–100)">' + r.score + '</span>' : '') + '</div>' +
-    '<div class="crtags">' + crTags(r) + '</div>' +
-    '<div class="crkpi"><div><b>' + num(r.followers) + '</b><span>followers</span></div><div><b>' + num(r.median_views) + '</b><span>median views</span></div><div><b>' + (r.best_talking_views ? num(r.best_talking_views) : '–') + '</b><span>best talking</span></div></div>' +
-    (p != null ? '<div class="crtalk"><span>Talks on camera</span><i style="--p:' + Math.round(p * 100) + '%"></i><span>' + r.talking_n + ' of ' + r.talking_of + ' recent</span></div>' : '') +
-    '<div class="crplay"><button data-cropen="' + r.id + '">▶ Watch ' + (clips ? clips + ' talking video' + (clips > 1 ? 's' : '') : 'top video') + '</button></div>' +
+    '<div class="crtags">' + crTags(r) + '</div>' + (r.found_via ? '<div class="crfound"><b>Found via</b> ' + esc(r.found_via) + '</div>' : '') +
+    '<div class="crkpi"><div><b>' + num(r.followers) + '</b><span>followers</span></div><div><b>' + num(r.median_views) + '</b><span>median views</span></div><div><b>' + (r.best_talking_views ? num(r.best_talking_views) : '–') + '</b><span>best speaking</span></div></div>' +
+    (p != null ? '<div class="crtalk" title="Recent videos with speech (TikTok auto-captions). Voiceovers count too, so watch before deciding."><span>Speaking videos</span><i style="--p:' + Math.round(p * 100) + '%"></i><span>' + r.talking_n + ' of ' + r.talking_of + ' recent</span></div>' : '') +
+    '<div class="crplay"><button data-cropen="' + r.id + '">▶ Watch ' + (clips ? clips + ' speaking video' + (clips > 1 ? 's' : '') : 'top video') + '</button></div>' +
     crDecBtns(r) + (s.n_comments ? '<div class="kbf">' + s.n_comments + ' comment' + (s.n_comments > 1 ? 's' : '') + '</div>' : '') + '</div>';
 }
 async function renderCreators() {
@@ -1621,17 +1621,17 @@ async function renderCreators() {
   const countries = [...new Set(R.map((r) => r.country).filter(Boolean))].sort();
   const opt = (v, l, cur) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(l) + '</option>';
   const stat = (k, v, sub) => '<div class="stat"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
-  w.innerHTML = '<h1>Creators</h1><div class="gintro">Creators we sourced: lookalikes of our seed creators (Batch 1, Batch 2) and talking UGC accounts found in the library (Poach). Pick the ones to reach out to and leave a line on why; picks and comments are what Claude learns our taste from, and picked creators are queued for outreach.</div>' +
+  w.innerHTML = '<h1>Creators</h1><div class="gintro">Creators we sourced on 11-25: TikTok keyword searches (Batch 1: study / work / day-in-my-life; Batch 2: gym / college / GRWM storytime) and real-person UGC accounts from our library (Poach). Each card says how the person was found. Pick the ones to reach out to and leave a line on why; picks and comments are what Claude learns our taste from, and picked creators are queued for outreach.</div>' +
     '<div class="stats">' + stat('In pool', num(R.length)) + stat('To review', num(cnt('pending'))) + stat('Picked', num(cnt('pick')), num(R.filter((r) => r.outreach_status === 'queued').length) + ' queued for outreach') + stat('Maybe', num(cnt('maybe'))) + stat('Passed', num(cnt('pass'))) + '</div>' +
     '<div class="crbar row"><input id="crq" type="search" placeholder="Search handle, name, app, notes" value="' + esc(f.q) + '">' +
     '<select id="crStatus">' + [['pending', 'To review'], ['pick', 'Picked'], ['maybe', 'Maybe'], ['pass', 'Passed'], ['all', 'Everyone']].map(([v, l]) => opt(v, l, f.status)).join('') + '</select>' +
-    '<select id="crPool">' + [['', 'All pools'], ['Batch 1', 'Batch 1 (seed lookalikes)'], ['Batch 2', 'Batch 2 (gym / college / GRWM)'], ['Poach', 'Poach (from the library)']].map(([v, l]) => opt(v, l, f.pool)).join('') + '</select>' +
+    '<select id="crPool">' + [['', 'All pools'], ['Batch 1', 'Batch 1 (study / work search)'], ['Batch 2', 'Batch 2 (gym / college / GRWM search)'], ['Poach', 'Poach (from the library)']].map(([v, l]) => opt(v, l, f.pool)).join('') + '</select>' +
     '<select id="crChan">' + [['', 'Any contact'], ['Email', 'Has email'], ['DM', 'DM only']].map(([v, l]) => opt(v, l, f.chan)).join('') + '</select>' +
     '<select id="crCountry">' + opt('', 'Any country', f.country) + countries.map((c) => opt(c, c, f.country)).join('') + opt('?', 'Not recorded', f.country) + '</select>' +
-    '<select id="crTalk">' + [['', 'Any'], ['half', 'Talks in half or more'], ['any', 'At least one talking video'], ['clips', 'Has talking videos to watch'], ['none', 'No talking found']].map(([v, l]) => opt(v, l, f.talk)).join('') + '</select>' +
-    '<select id="crSort">' + [['score', 'Sourcing score'], ['best', 'Best talking views'], ['tmed', 'Talking median views'], ['ratio', 'Best talking ÷ followers'], ['med', 'Median views'], ['foll', 'Followers'], ['recent', 'Recently decided']].map(([v, l]) => opt(v, l, f.sort)).join('') + '</select>' +
+    '<select id="crTalk">' + [['', 'Anyone'], ['sop', 'Meets SOP (3+ speaking) or not checked'], ['half', 'Speaks in half or more'], ['clips', 'Has speaking videos to watch'], ['none', 'Below SOP (under 3)']].map(([v, l]) => opt(v, l, f.talk)).join('') + '</select>' +
+    '<select id="crSort">' + [['score', 'Sourcing score'], ['best', 'Best speaking video views'], ['tmed', 'Speaking median views'], ['ratio', 'Best speaking ÷ followers'], ['med', 'Median views'], ['foll', 'Followers'], ['recent', 'Recently decided']].map(([v, l]) => opt(v, l, f.sort)).join('') + '</select>' +
     '<button class="kbtn" id="crCsv" title="Picked creators with email, for Instantly">Download picked (CSV)</button></div>' +
-    '<div class="crhint">"Talks on camera" counts recent videos with speech (auto-captions). Open a card to watch; deciding inside the card saves and moves to the next one.</div>' +
+    '<div class="crhint">"Speaking videos" counts recent videos with speech, from TikTok auto-captions. Voiceovers count too, so watch before deciding. Default view follows the SOP: 3+ speaking videos among the recent ones. Open a card to watch; deciding inside the card saves and moves to the next one.</div>' +
     '<div class="count" style="padding:10px 0 0" id="crcount"></div><div class="crgrid" id="crgrid"></div>';
   enhancePills(w);
   const map = { crStatus: 'status', crPool: 'pool', crChan: 'chan', crCountry: 'country', crTalk: 'talk', crSort: 'sort' };
@@ -1656,8 +1656,8 @@ async function openCreator(id) {
   let m = $('crModal'); if (!m) { m = document.createElement('div'); m.id = 'crModal'; m.className = 'tm hidden'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) closeCreator(); }); }
   m.dataset.id = id;
   const vids = (CR.V.get(id) || []).filter((x) => x.is_talking).slice(0, 4);
-  const players = vids.map((x) => ({ src: crEmbed(x.platform, x.url, x.video_id), label: 'Talking · ' + num(x.views) + ' views' + (x.posted_at ? ' · ' + day(x.posted_at) : ''), url: x.url }));
-  if (!players.length || !vids.some((x) => x.url === r.top_video_url)) players.push({ src: crEmbed(r.platform, r.top_video_url), label: 'Top video (most views, may not be a talking one)', url: r.top_video_url });
+  const players = vids.map((x) => ({ src: crEmbed(x.platform, x.url, x.video_id), label: 'Speaking · ' + num(x.views) + ' views' + (x.posted_at ? ' · ' + day(x.posted_at) : ''), url: x.url }));
+  if (!players.length || !vids.some((x) => x.url === r.top_video_url)) players.push({ src: crEmbed(r.platform, r.top_video_url), label: 'Top video (most views; may not be a speaking one)', url: r.top_video_url });
   const idx = CR.list.indexOf(id), prev = idx > 0 ? CR.list[idx - 1] : null, next = idx >= 0 && idx < CR.list.length - 1 ? CR.list[idx + 1] : null;
     m.innerHTML = '<div class="tmp"><button class="close" data-crclose>×</button>' +
     '<div class="crmh"><div class="cra">' + esc((r.name || r.handle).replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || '·') + '</div><div><h2>' + esc(r.name || r.handle) + '</h2>' + (safeUrl(r.profile_url) ? '<a href="' + esc(r.profile_url) + '" target="_blank" rel="noopener">@' + esc(r.handle) + ' on ' + (r.platform === 'instagram' ? 'Instagram' : 'TikTok') + ' ↗</a>' : '') + '</div></div>' +
@@ -1665,9 +1665,9 @@ async function openCreator(id) {
     '<div class="crdec">' + crDecBtns(r).replace('<div class="kba">', '').replace(/<\/div>$/, '') + '<textarea id="crNote" placeholder="Why? (optional, saved with the decision: e.g. great energy, too polished, reads like a bot voice)"></textarea></div>' +
     (r.email ? '<div class="crmail">' + esc(r.email) + ' <button class="link" data-crcopy="' + esc(r.email) + '">copy</button></div>' : '<div class="crmail" style="color:var(--mute)">No email found: VA reaches out by DM.</div>') +
     '<div class="field"><h4>How they talk</h4><div class="crvids">' + players.map((p, i) => '<div class="crv">' + (p.src ? (i < 3 ? '<iframe src="' + esc(p.src) + '" allow="encrypted-media; fullscreen" allowfullscreen loading="lazy"></iframe>' : '<button class="ph" data-crph="' + esc(p.src) + '">▶ Load video</button>') : '<div class="ph">Cannot embed</div>') + '<span>' + esc(p.label) + (safeUrl(p.url) ? ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">open ↗</a>' : '') + '</span></div>').join('') + '</div>' +
-    (vids.length ? '' : '<div class="crhint" style="margin:0">Their best talking videos are still being pulled; for now this is their most-viewed recent video.</div>') + '</div>' +
-    '<div class="stats crst">' + [['Followers', num(r.followers)], ['Median views', num(r.median_views)], ['Sourcing score', r.score], ['Talking (recent)', r.talking_of != null ? r.talking_n + ' of ' + r.talking_of : null], ['Best talking video', r.best_talking_views ? num(r.best_talking_views) : null], ['Best talking ÷ followers', r.best_talking_ratio ? r.best_talking_ratio + '×' : null], ['Talking median', r.talking_median_views ? num(r.talking_median_views) : null]].filter((x) => x[1] != null && x[1] !== '').map((x) => '<div class="stat"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
-    F('Previous program / app', r.previous_program) + F('VA notes', r.va_notes) +
+    (vids.length ? '' : '<div class="crhint" style="margin:0">Their best speaking videos are still being pulled; for now this is their most-viewed recent video.</div>') + '</div>' +
+    '<div class="stats crst">' + [['Followers', num(r.followers)], ['Median views', num(r.median_views)], ['Sourcing score', r.score], ['Speaking videos (recent)', r.talking_of != null ? r.talking_n + ' of ' + r.talking_of : null], ['Best speaking video', r.best_talking_views ? num(r.best_talking_views) : null], ['Best speaking ÷ followers', r.best_talking_ratio ? r.best_talking_ratio + '×' : null], ['Speaking median', r.talking_median_views ? num(r.talking_median_views) : null]].filter((x) => x[1] != null && x[1] !== '').map((x) => '<div class="stat"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
+    F('How we found them', r.found_detail || r.found_via) + F('What the machine checked', r.screened_on) + F('Previous program / app', r.previous_program) + F('VA notes', r.va_notes) +
     (r.source_path === 'Poach' ? '<div class="field"><h4>Their videos in our library</h4><div class="tmex" id="crlib"><span class="count" style="padding:0">' + LOADING + '</span></div></div>' : '') +
     '<div class="field"><h4>Comments</h4><ul class="tmc" id="crcm"><li class="empty">' + LOADING + '</li></ul><div class="tmadd"><textarea placeholder="How do they come across on camera? Would you put them on a client?"></textarea><button class="btn" data-crcomment="' + id + '">Comment</button></div></div>' +
     '<div class="crnav"><button class="kbtn" data-crgo="' + (prev || '') + '"' + (prev ? '' : ' disabled') + '>← Previous</button><span>' + (idx >= 0 ? (idx + 1) + ' of ' + CR.list.length + ' in this view · ← → keys' : '') + '</span><button class="kbtn" data-crgo="' + (next || '') + '"' + (next ? '' : ' disabled') + '>Next →</button></div></div>';
