@@ -1436,7 +1436,7 @@ async function renderInsight(slug) {
   if (c.error || !c.data) { w.innerHTML = '<a href="#insights" class="link">← All product types</a><p>' + esc(c.error ? c.error.message : 'Not found.') + '</p>'; return; }
   const C = c.data, T = t.data || [], Q = q.data || [];
   const WL = { high: 'Said a lot', medium: 'Comes up often', low: 'Comes up sometimes' };
-  const quote = (x) => '<li><span class="qt">“' + esc(x.text) + '”</span><span class="qs">' + [x.app, x.source, x.rating ? x.rating + '★' : '', x.date ? day(x.date) : ''].filter(Boolean).map(esc).join(' · ') + (safeUrl(x.url) ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">source ↗</a>' : '') + '</span></li>';
+  const quote = (x) => '<li><span class="qt">“' + esc(x.text) + '”</span><span class="qs">' + [x.app && !(x.source || '').includes(x.app) ? x.app : '', x.source, x.rating ? x.rating + '★' : '', x.score ? num(x.score) + (/tiktok/i.test(x.source || '') ? ' likes' : ' upvotes') : '', x.date ? day(x.date) : ''].filter(Boolean).map(esc).join(' · ') + (safeUrl(x.url) ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">source ↗</a>' : '') + '</span></li>';
   const theme = (r) => '<div class="box uith"><div class="uih"><b>' + esc(r.theme) + '</b>' + (r.weight ? '<span class="k w-' + esc(r.weight) + '">' + esc(WL[r.weight] || r.weight) + (r.mentions ? ' · ~' + num(r.mentions) : '') + '</span>' : '') + (r.client ? '<span class="k">' + esc(r.client) + ' only</span>' : '') + '</div>' +
     (r.summary ? '<p>' + esc(r.summary) + '</p>' : '') +
     (r.angle ? '<p class="ang"><i>Angle</i> ' + esc(r.angle) + '</p>' : '') +
