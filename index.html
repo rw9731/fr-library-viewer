@@ -1472,7 +1472,7 @@ document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagNa
 const appLogo = (a) => { const u = safeUrl((APPICONS || {})[String(a || '').toLowerCase()]); return '<span class="apl" title="' + esc(a + (AVL[avOf(a)] ? ' · ' + AVL[avOf(a)] : '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="' + esc(a) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="aplm">' + esc((String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1) || '?').toUpperCase()) + '</span>') + '</span>'; };
 const kfmt = (n) => n == null ? '–' : n >= 100000 ? Math.round(n / 1000) + 'K' : Number(n).toLocaleString('en-US');
 const DIMSHORT = { pain: 'Pain', concern: 'Hesitation', praise: 'Loves', complaint: 'Hates' }, DIMTOP = { pain: 'Top pain point', concern: 'Top hesitation', praise: 'Most loved', complaint: 'Most hated' };
-const SRC = [['reviews', 'Reviews', 's1'], ['reddit', 'Reddit', 's2'], ['tiktok', 'TikTok', 's3']];
+const SRC = [['reviews', 'Reviews', 's1'], ['reddit', 'Reddit', 's2'], ['tiktok', 'TikTok', 's3'], ['instagram', 'Instagram', 's3']];
 const srcTotal = (st) => SRC.reduce((x, [k]) => x + (Number((st || {})[k]) || 0), 0);
 function srcMix(st) {
   const tot = srcTotal(st); if (!tot) return '';
