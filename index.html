@@ -271,7 +271,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .uimixl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}.uimixl b,.gcard .uimixl b{color:var(--ink);font-weight:600;font-size:12px}.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
 .uitop{list-style:none;margin:2px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.uitop li{display:grid;grid-template-columns:76px 1fr;gap:8px;font-size:13px;line-height:1.35}
 .uitop .lb,.uiglance .lb{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);padding-top:1px}
-.uilogos{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.uilogos{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}.uiav{flex-basis:100%;font-size:11px;color:var(--mute);line-height:1.35}.uitag.mute{color:var(--mute);font-size:13px}.avt{font-style:normal;font-size:10px;font-weight:600;color:var(--mute);margin-left:2px;text-transform:uppercase;letter-spacing:.03em}
 .apl{width:28px;height:28px;border-radius:7px;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--chip);border:1px solid var(--line)}.apl img{width:100%;height:100%;object-fit:cover;display:block}.aplm{font-size:12px;font-weight:700;color:var(--mute)}.aplmore{font-size:11px;font-weight:600;color:var(--mute)}
 .uihd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 0 12px}.uihd .box{display:flex;flex-direction:column;gap:8px}.uiupd{font-size:12px;color:var(--mute)}
 .uiapps{display:flex;flex-wrap:wrap;gap:6px}.apc{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:2px 10px 2px 2px;font-size:12px}.apc .apl{width:22px;height:22px;border-radius:6px;border:0}.uiapps.sm{margin-top:6px}.uiapps.sm .apc{font-size:11px}.uiapps.sm .apc .apl{width:18px;height:18px}
@@ -1432,9 +1432,19 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('tplMo
 // ---- User Insights (user_insight_categories / _themes / _search), 2026-12-05: big product type → pain / concern / praise / complaint → themes → a few quotes ----
 const DIM = [['pain', 'Pain points', 'The problem before the product: what users struggle with today'], ['concern', 'Purchase concerns', 'What makes people hesitate to download or pay'], ['praise', 'What users praise', 'What they love once it works'], ['complaint', 'What users dislike', 'What they complain about in these products']];
 let APPICONS = null;
-async function loadAppIcons() { if (APPICONS) return APPICONS; const r = await sb.from('app_icons').select('app,icon_url'); APPICONS = {}; (r.data || []).forEach((x) => { APPICONS[x.app.toLowerCase()] = x.icon_url; }); return APPICONS; }
+let APPAV = {};
+async function loadAppIcons() { if (APPICONS) return APPICONS; const r = await sb.from('app_icons').select('app,icon_url,availability'); APPICONS = {}; (r.data || []).forEach((x) => { APPICONS[x.app.toLowerCase()] = x.icon_url; if (x.availability) APPAV[x.app.toLowerCase()] = x.availability; }); return APPICONS; }
+const AVL = { web: 'web only', ios_pulled: 'pulled from iOS' };
+const avOf = (a) => APPAV[String(a || '').toLowerCase()] || '';
+function avLine(apps) {
+  const A = apps || [], web = A.filter((a) => avOf(a) === 'web'), off = A.filter((a) => avOf(a) === 'ios_pulled');
+  const parts = [];
+  if (web.length) parts.push(web.length === A.length ? 'All web only, no app store' : 'Web only: ' + web.join(', '));
+  if (off.length) parts.push('Pulled from iOS: ' + off.join(', '));
+  return parts.length ? '<div class="uiav">' + esc(parts.join(' · ')) + '</div>' : '';
+}
 document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('apl')) { const m = document.createElement('span'); m.className = 'aplm'; m.textContent = (t.alt || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1).toUpperCase() || '?'; t.replaceWith(m); } }, true);
-const appLogo = (a) => { const u = safeUrl((APPICONS || {})[String(a || '').toLowerCase()]); return '<span class="apl" title="' + esc(a) + '">' + (u ? '<img src="' + esc(u) + '" alt="' + esc(a) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="aplm">' + esc((String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1) || '?').toUpperCase()) + '</span>') + '</span>'; };
+const appLogo = (a) => { const u = safeUrl((APPICONS || {})[String(a || '').toLowerCase()]); return '<span class="apl" title="' + esc(a + (AVL[avOf(a)] ? ' · ' + AVL[avOf(a)] : '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="' + esc(a) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="aplm">' + esc((String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1) || '?').toUpperCase()) + '</span>') + '</span>'; };
 const kfmt = (n) => n == null ? '–' : n >= 100000 ? Math.round(n / 1000) + 'K' : Number(n).toLocaleString('en-US');
 const DIMSHORT = { pain: 'Pain', concern: 'Hesitation', praise: 'Loves', complaint: 'Hates' }, DIMTOP = { pain: 'Top pain point', concern: 'Top hesitation', praise: 'Most loved', complaint: 'Most hated' };
 const SRC = [['reviews', 'Reviews', 's1'], ['reddit', 'Reddit', 's2'], ['tiktok', 'TikTok', 's3']];
@@ -1459,12 +1469,13 @@ async function renderInsightsList() {
   const by = (t.data || []).reduce((m, r) => ((m[r.category] = m[r.category] || []).push(r), m), {});
   const card = (r) => {
     const T = by[r.slug] || [], top = topByDim(T), tot = srcTotal(r.stats);
-    return '<a class="gcard uicard" href="#ui=' + encodeURIComponent(r.slug) + '"><span class="cat">' + (r.status === 'live' ? 'Live' : 'Draft') + (r.updated ? ' · updated ' + esc(day(r.updated)) : '') + '</span><b>' + esc(r.name) + '</b>' +
-      '<div class="uitag">' + (r.tagline ? '“' + esc(r.tagline) + '”' : (T.length ? '' : 'Collecting data.')) + '</div>' +
+    const collecting = r.status !== 'live' && !T.length;
+    return '<a class="gcard uicard" href="#ui=' + encodeURIComponent(r.slug) + '"><span class="cat">' + (r.status === 'live' ? 'Live' : collecting ? 'Collecting data' : 'Draft') + (r.updated ? ' · updated ' + esc(day(r.updated)) : '') + '</span><b>' + esc(r.name) + '</b>' +
+      '<div class="uitag' + (collecting && !r.tagline ? ' mute' : '') + '">' + (r.tagline ? '“' + esc(r.tagline) + '”' : (T.length ? '' : 'Reviews, Reddit and social posts are being pulled; themes show up here once sorted.')) + '</div>' +
       '<div class="uikpi">' + (tot ? '<div><b>' + kfmt(tot) + '</b><span>voices read</span></div>' : '') + '<div><b>' + T.length + '</b><span>themes</span></div><div><b>' + (r.apps || []).length + '</b><span>apps</span></div></div>' +
       '<div class="uisrc">' + srcMix(r.stats) + '</div>' +
       '<ul class="uitop">' + DIM.map(([k]) => top[k] ? '<li><span class="lb">' + DIMSHORT[k] + '</span><span>' + esc(top[k].theme) + '</span></li>' : '').join('') + '</ul>' +
-      '<div class="uilogos">' + logoRow(r.apps, 8) + '</div></a>';
+      '<div class="uilogos">' + logoRow(r.apps, 8) + avLine(r.apps) + '</div></a>';
   };
   w.innerHTML = '<h1>User Insights</h1><div class="gintro">What users say in App Store reviews, Reddit and TikTok comments, per product type: pain points, purchase hesitation, what they love and what they hate.</div>' +
     '<div class="ggrid uigrid">' + (c.data || []).map(card).join('') + '</div>';
@@ -1490,11 +1501,11 @@ async function renderInsight(slug) {
   w.innerHTML = '<a href="#insights" class="link">← All product types</a><h1>' + esc(C.name) + '</h1>' +
     (C.tagline ? '<div class="uitag big">“' + esc(C.tagline) + '”</div>' : '') +
     '<div class="uihd"><div class="box"><div class="uikpi">' + (srcTotal(C.stats) ? '<div><b>' + kfmt(srcTotal(C.stats)) + '</b><span>voices read</span></div>' : '') + '<div><b>' + T.length + '</b><span>themes</span></div><div><b>' + T.reduce((x, r) => x + (r.quotes || []).length, 0) + '</b><span>quotes</span></div><div><b>' + (C.apps || []).length + '</b><span>apps</span></div></div>' + srcMix(C.stats) + '</div>' +
-    '<div class="box"><div class="uiapps">' + (C.apps || []).map((a) => '<span class="apc">' + appLogo(a) + esc(a) + '</span>').join('') + '</div>' + (C.updated ? '<div class="uiupd">Updated ' + esc(day(C.updated)) + '</div>' : '') + '</div></div>' +
+    '<div class="box"><div class="uiapps">' + (C.apps || []).map((a) => '<span class="apc">' + appLogo(a) + esc(a) + (AVL[avOf(a)] ? '<i class="avt">' + AVL[avOf(a)] + '</i>' : '') + '</span>').join('') + '</div>' + (C.updated ? '<div class="uiupd">Updated ' + esc(day(C.updated)) + '</div>' : '') + '</div></div>' +
     (T.length ? (() => { const top = topByDim(T); return '<div class="uiglance">' + DIM.map(([k, h]) => top[k] ? '<div class="box"><span class="lb">' + DIMTOP[k] + '</span><b>' + esc(top[k].theme) + '</b>' + (top[k].mentions ? '<span class="mn">~' + kfmt(top[k].mentions) + ' mentions</span>' : '') + '</div>' : '').join('') + '</div>'; })() : '') +
     (C.summary ? '<details class="uisum"><summary>Read the summary</summary><p>' + esc(C.summary) + '</p></details>' : '') +
     (T.length ? DIM.map(([k, h, sub]) => { const rs = T.filter((r) => r.dimension === k); return '<div class="sechead"><h2>' + esc(h) + '</h2><span>' + esc(sub) + '</span></div>' + (rs.length ? '<div class="gst">' + rs.map(theme).join('') + '</div>' : '<p class="count" style="padding:0">No themes yet.</p>'); }).join('')
-      : '<p class="count" style="padding:12px 0 0">Collecting data: App Store reviews, Reddit threads and TikTok comments for these apps are being pulled. Themes show up here once they are sorted.</p>') +
+      : '<p class="count" style="padding:12px 0 0">Collecting data: reviews, Reddit threads and social comments for these products are being pulled. Themes show up here once they are sorted.</p>') +
     '<div class="sechead"><h2>Searched a lot, little content</h2><span>TikTok Creator Search Insights, weekly snapshot' + (snap ? ' · ' + esc(day(snap)) : '') + '</span></div>' +
     (cur.length ? '<table class="sk"><tr><th>Keyword</th><th>Heat</th><th>Content gap</th><th>Note</th></tr>' + cur.map((r) => '<tr><td>' + esc(r.keyword) + '</td><td>' + esc(r.heat || '') + '</td><td>' + (r.content_gap ? 'Yes' : '') + '</td><td>' + esc(r.note || '') + '</td></tr>').join('') + '</table>' : '<p class="count" style="padding:0">No snapshot yet.</p>');
 }
