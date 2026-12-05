@@ -436,6 +436,17 @@ async function boot() {
   loadProducts(); loadAdProducts(); loadSkeletons();
   sb.from('ugc_unavailable').select('platform,video_id').limit(5000).then(({ data }) => { unavailable = new Set((data || []).map((u) => u.platform + '|' + u.video_id)); document.querySelectorAll('.card[data-v]').forEach((c) => { if (unavailable.has(c.dataset.p + '|' + c.dataset.v)) { const n = c.querySelector('.nocover span'); if (n) n.textContent = 'Deleted on TikTok'; } }); });
   route();
+  sb.rpc('is_viewer').then(({ data: ok }) => { if (ok === true) autoCovers(); });
+}
+
+// Covers on TikTok / IG CDNs expire in days. Once every 12 h per browser, a signed-in viewer kicks Edge Function
+// backfill-covers (walk mode, self-chains in the background) to refresh missing / expired covers into Storage. Reina OK 2026-12-05.
+function autoCovers() {
+  const K = 'fr_cover_refresh_at'; let last = 0;
+  try { last = +localStorage.getItem(K) || 0; } catch { /* storage blocked: run anyway */ }
+  if (Date.now() - last < 12 * 3600e3) return;
+  try { localStorage.setItem(K, String(Date.now())); } catch { /* fine */ }
+  sb.functions.invoke('backfill-covers', { body: { limit: 300 } }).catch(() => {});
 }
 
 $('loginForm').addEventListener('submit', async (e) => {
