@@ -242,6 +242,23 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .cltpl .clbody{border-top:1px solid var(--line);padding:4px 0 10px}.cltpl .clbody .field div{white-space:pre-wrap;font-size:14px}
 .uith .uih{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.uith .uih b{font-size:15px}.uith p{margin:4px 0;font-size:14px;line-height:1.5}.uith .ang i{font-style:normal;color:var(--mute);margin-right:4px}.uith .apps{color:var(--mute);font-size:12.5px}
 .uith .k.w-high{background:var(--ink);color:var(--bg)}.uith details{margin-top:6px}.uith summary{cursor:pointer;font-size:13px;color:var(--mute)}.qlist{margin:6px 0 0;padding-left:16px}.qlist li{margin:6px 0;font-size:14px;line-height:1.45}.qlist .qs{display:block;font-size:12px;color:var(--mute)}.qlist .qs a{color:inherit}
+.kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,1fr);gap:12px;overflow-x:auto;padding:6px 0 14px;align-items:start}
+.kbc{background:var(--chip);border-radius:12px;padding:10px;min-height:120px}.kbh{display:flex;justify-content:space-between;align-items:baseline}.kbh b{font-size:14px}.kbh span{color:var(--mute);font-size:12px}.kbs{font-size:11.5px;color:var(--mute);margin:2px 0 4px}
+.kbk{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px;margin-top:8px;cursor:pointer}.kbk:hover{border-color:var(--line2)}
+.kbt{font-weight:600;font-size:14px;line-height:1.35}.kbt .n{color:var(--mute)}.kbm{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}.kbm .k,.kbt .k{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--mute)}
+.kbcv{display:flex;gap:4px;align-items:center;margin-top:8px}.kbcv img{width:34px;aspect-ratio:9/16;object-fit:cover;border-radius:4px;background:var(--chip)}.kbcv span{font-size:11.5px;color:var(--mute);margin-left:4px}
+.kbf{font-size:11.5px;color:var(--mute);margin-top:6px;min-height:0}.kba{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.kbtn{height:28px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}.kbtn:hover{border-color:var(--ink)}.kbtn.ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}.kbtn.no{color:var(--hot)}.kbtn:disabled{opacity:.5}
+.kbsel{margin-top:8px;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--card);font-size:12px;padding:0 8px;color:var(--ink)}
+.tm{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.45);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:36px 14px}.tm.hidden{display:none}
+.tmp{background:var(--bg);max-width:980px;width:100%;border-radius:14px;padding:20px 24px 28px;position:relative}.tmp .field div{white-space:pre-wrap;font-size:14px}
+.tmex{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0 4px;white-space:normal!important}.tmex .card .meta .h{display:none}
+.tmlinks{display:flex;flex-direction:column;gap:2px;font-size:12.5px;white-space:normal!important}.tmlinks a,.tmlinks span{color:var(--mute)}
+.tmregen{margin:10px 0}.tmregen.hidden{display:none}.tmregen textarea,.tmadd textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;font:inherit;font-size:14px;color:var(--ink);box-sizing:border-box;margin-bottom:6px}
+.tmc{list-style:none;padding:0;margin:4px 0 8px;white-space:normal!important}.tmc li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.tmc li span{color:var(--mute);font-size:12px}.tmc li.decision{color:var(--mute);font-size:13px}.tmc li.empty{color:var(--mute);border:0}
+.tmposts{margin:4px 0 0;padding-left:18px;font-size:13px;white-space:normal!important}
+.saveerr{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--hot);color:#fff;padding:8px 14px;border-radius:8px;z-index:40;font-size:13px}.saveerr.hidden{display:none}
+@media(max-width:820px){header .top{flex-wrap:wrap;row-gap:6px}.tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.tabs::-webkit-scrollbar{display:none}.tabs a{white-space:nowrap;flex:none}.who #me{display:none}}
 </style>
 </head>
 <body>
@@ -1266,45 +1283,114 @@ async function renderClientsList() {
       '<div class="gchips"><span>' + num(tc[r.slug] || 0) + '<i>templates</i></span><span>' + num(live[r.slug] || 0) + '<i>in test</i></span><span>' + num(xc[r.slug] || 0) + '<i>test posts</i></span></div></a>').join('') + '</div>'
       : '<p class="count" style="padding:0">No clients yet.</p>');
 }
-async function renderClient(slug) {
-  window.scrollTo(0, 0);
-  const w = $('clwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+// Board (Reina 12-05): templates are proposals, not final. Accept → production line (scripting → testing → result), comment, regenerate (Claude reworks it, version +1), reject.
+// Writes go through RPCs set_template_decision / set_template_status / add_template_comment (allowlisted viewers only).
+let CL = null;
+const DEC_L = { pending: 'To review', accepted: 'Accepted', rejected: 'Rejected', regenerate: 'Regenerate requested' };
+async function loadClient(slug) {
   const [c, t, s, x] = await Promise.all([
     sb.from('clients').select('*').eq('slug', slug).maybeSingle(),
     sb.from('client_templates').select('*').eq('client', slug).order('n'),
     sb.from('client_template_stats').select('*').eq('client', slug),
     sb.from('client_tests').select('*').eq('client', slug).order('posted_at', { ascending: false, nullsFirst: false }).limit(1000)]);
+  if (c.error || !c.data) throw new Error(c.error ? c.error.message : 'Client not found.');
+  const T = t.data || [], ids = T.map((r) => r.id);
+  const cm = ids.length ? await sb.from('client_template_comments').select('*').in('template_id', ids).order('created_at') : { data: [] };
+  const keys = [...new Set(T.flatMap((r) => r.examples || []))];
+  const ug = keys.filter((k) => !k.startsWith('bigspy|')).map((k) => k.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
+  const ad = keys.filter((k) => k.startsWith('bigspy|')).map((k) => k.slice(7)).filter((x) => /^[a-f0-9]+$/i.test(x));
+  const [uR, aR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? sb.from('ads').select(AD_COLS).in('ad_key', ad) : { data: [] }]);
+  const EX = new Map(); (uR.data || []).forEach((r) => EX.set(r.platform + '|' + r.video_id, Object.assign(r, { _k: 'ugc' }))); (aR.data || []).forEach((r) => EX.set('bigspy|' + r.ad_key, Object.assign(r, { _k: 'ad' })));
+  const CM = new Map(); (cm.data || []).forEach((r) => { if (!CM.has(r.template_id)) CM.set(r.template_id, []); CM.get(r.template_id).push(r); });
+  CL = { slug, C: c.data, T, X: x.data || [], S: new Map((s.data || []).map((r) => [r.template_id, r])), CM, EX };
+}
+async function renderClient(slug, keepOpen) {
+  if (!keepOpen) window.scrollTo(0, 0);
+  const w = $('clwrap'); if (!keepOpen) w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  try { await loadClient(slug); } catch (e) { w.innerHTML = '<a href="#clients" class="link">← All clients</a><p>' + esc(e.message) + '</p>'; return; }
   if (location.hash !== '#cl=' + encodeURIComponent(slug)) return;
-  if (c.error || !c.data) { w.innerHTML = '<a href="#clients" class="link">← All clients</a><p>' + esc(c.error ? c.error.message : 'Client not found.') + '</p>'; return; }
-  const C = c.data, T = t.data || [], X = x.data || [], S = new Map((s.data || []).map((r) => [r.template_id, r]));
-  const byStatus = T.reduce((m, r) => (m[r.status] = (m[r.status] || 0) + 1, m), {});
+  const { C, T, X } = CL;
   const creators = new Set(X.map((r) => r.creator).filter(Boolean)).size, best = X.reduce((m, r) => Math.max(m, r.views || 0), 0);
   const stat = (k, v, sub) => '<div class="stat"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
-  const f = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '';
-  const tplCard = (r) => {
-    const st = S.get(r.id) || {};
-    const res = st.posts ? num(st.posts) + ' posts · ' + num(st.creators) + ' creators · best ' + num(st.best_views) + (st.hits ? ' · ' + num(st.hits) + ' hits' : '') + (st.installs ? ' · ' + num(st.installs) + ' installs' : '') : 'No posts yet';
-    return '<details class="cltpl"><summary><span class="n">#' + r.n + '</span><span class="t">' + esc(r.title) + '</span>' +
-      '<span class="k st-' + esc(r.status) + '">' + esc(T_STATUS[r.status] || r.status) + '</span>' + (r.goal ? '<span class="k">' + esc(GOAL_L[r.goal] || r.goal) + '</span>' : '') + (r.direction ? '<span class="k">' + esc(r.direction) + '</span>' : '') +
-      '<span class="res">' + esc(res) + '</span></summary><div class="clbody">' +
-      f('Path', r.path) + f('Borrowed from', r.borrowed) + f('Why it can work', r.why) + f('Beats', r.beats) + f('Variables', r.variables) + f('Persona', r.persona) + f('CTA', r.cta) + f('Risks and open questions', r.risks) + '</div></details>';
-  };
-  const sec = (title, sub, rows) => rows.length ? '<div class="sechead"><h2>' + esc(title) + '</h2><span>' + esc(sub) + '</span></div>' + rows.map(tplCard).join('') : '';
-  const active = T.filter((r) => r.status !== 'backup');
-  const weeks = [...new Set(active.map((r) => r.week || 0))].sort((a, b) => a - b);
-  const vcell = (r) => safeUrl(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.platform || 'post') + ' ↗</a>' : esc(r.platform || '');
+  const col = (r) => r.decision === 'rejected' ? 'rejected' : r.decision === 'regenerate' ? 'regen' : r.decision === 'accepted' ? (['winner', 'promising', 'dead'].includes(r.status) ? 'results' : 'prod') : (r.status === 'backup' ? 'backup' : 'review');
+  const COLS = [['review', 'To review', 'Accept, ask for a rework, or cross out'], ['regen', 'Regenerate', 'Claude reworks these, then they come back to review'], ['prod', 'In production', 'Scripting → testing'], ['results', 'Results', 'Winner, promising or stopped'], ['backup', 'Backup', 'Swap one in when a template is stopped'], ['rejected', 'Rejected', '']];
   const tn = new Map(T.map((r) => [r.id, r]));
+  const vcell = (r) => safeUrl(r.url) ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.platform || 'post') + ' ↗</a>' : esc(r.platform || '');
   w.innerHTML = '<a href="#clients" class="link">← All clients</a><h1>' + esc(C.name) + '</h1>' +
     '<div class="pos">' + [C.category, CL_STATUS[C.status] || C.status, C.start_date ? 'start ' + day(C.start_date) : '', safeUrl(C.website) ? '<a href="' + esc(C.website) + '" target="_blank" rel="noopener">' + esc(C.website.replace(/^https?:\/\//, '')) + ' ↗</a>' : ''].filter(Boolean).map((x) => x.startsWith('<a') ? x : esc(x)).join(' · ') + '</div>' +
     (C.brief || C.notes ? '<div class="gst">' + (C.brief ? '<div class="box"><b>Product</b><p>' + esc(C.brief) + '</p></div>' : '') + (C.notes ? '<div class="box"><b>Notes</b><p>' + esc(C.notes) + '</p></div>' : '') + '</div>' : '') +
-    '<div class="stats">' + stat('Templates', num(active.length), num(byStatus.backup || 0) + ' backup') + stat('In test', num(byStatus.testing || 0)) + stat('Winners', num(byStatus.winner || 0), num(byStatus.promising || 0) + ' promising') + stat('Stopped', num(byStatus.dead || 0)) + stat('Test posts', num(X.length), num(creators) + ' creators') + stat('Best views', best ? num(best) : '–') + '</div>' +
-    weeks.map((wk) => sec(wk ? 'Week ' + wk : 'Templates', active.filter((r) => (r.week || 0) === wk).length + ' templates', active.filter((r) => (r.week || 0) === wk))).join('') +
-    sec('Backup', 'Swap one in when a template is stopped', T.filter((r) => r.status === 'backup')) +
+    '<div class="stats">' + stat('To review', num(T.filter((r) => col(r) === 'review').length)) + stat('In production', num(T.filter((r) => col(r) === 'prod').length)) + stat('Winners', num(T.filter((r) => r.status === 'winner').length), num(T.filter((r) => r.status === 'promising').length) + ' promising') + stat('Rejected', num(T.filter((r) => col(r) === 'rejected').length)) + stat('Test posts', num(X.length), num(creators) + ' creators') + stat('Best views', best ? num(best) : '–') + '</div>' +
+    '<div class="sechead"><h2>Template board</h2><span>Click a card for the full template, reference videos and comments.</span></div>' +
+    '<div class="kb">' + COLS.map(([k, h, sub]) => { const rs = T.filter((r) => col(r) === k); return '<div class="kbc"><div class="kbh"><b>' + esc(h) + '</b><span>' + rs.length + '</span></div>' + (sub ? '<div class="kbs">' + esc(sub) + '</div>' : '') + rs.map(kbCard).join('') + '</div>'; }).join('') + '</div>' +
     '<div class="sechead"><h2>Test posts</h2><span>Read at 72 hours; CPM settled at day 30. Views winners and conversion winners are tracked separately.</span></div>' +
     (X.length ? '<div style="overflow-x:auto"><table class="sk"><tr><th>Posted</th><th>Template</th><th>Creator</th><th>Post</th><th>Changed</th><th>72h views</th><th>Views</th><th>Installs</th><th>Verdict</th><th>Notes</th></tr>' +
       X.map((r) => '<tr><td>' + esc(day(r.posted_at)) + '</td><td>' + (tn.get(r.template_id) ? '#' + tn.get(r.template_id).n + ' ' + esc(tn.get(r.template_id).title) : '–') + '</td><td>' + esc(r.creator || '') + (r.account ? '<br><span style="color:var(--mute)">@' + esc(r.account) + '</span>' : '') + '</td><td>' + vcell(r) + '</td><td>' + esc(r.variable_changed || '') + '</td><td>' + num(r.views_72h) + '</td><td>' + num(r.views) + '</td><td>' + num(r.installs) + '</td><td>' + esc(r.verdict || '') + '</td><td>' + esc(r.notes || '') + '</td></tr>').join('') + '</table></div>'
       : '<p class="count" style="padding:0">No test posts logged yet. Each post goes into client_tests with its template, creator, 72-hour views and verdict.</p>');
+  bindCards(w);
+  if (keepOpen && $('tplModal') && !$('tplModal').classList.contains('hidden')) openTpl(+$('tplModal').dataset.id, true);
 }
+function kbActs(r) {
+  if (r.decision === 'accepted') return '<select class="kbsel" data-st="' + r.id + '">' + ['scripting', 'testing', 'winner', 'promising', 'dead'].map((s) => '<option value="' + s + '"' + (r.status === s ? ' selected' : '') + '>' + esc(T_STATUS[s]) + '</option>').join('') + '</select>';
+  return '<div class="kba"><button class="kbtn ok" data-act="accepted" data-id="' + r.id + '" title="Accept: goes into the production line">✓ Accept</button>' +
+    '<button class="kbtn" data-act="regenerate" data-id="' + r.id + '" title="Ask for a rework">↻ Regenerate</button>' +
+    (r.decision === 'rejected' ? '<button class="kbtn" data-act="pending" data-id="' + r.id + '" title="Back to review">Undo</button>' : '<button class="kbtn no" data-act="rejected" data-id="' + r.id + '" title="Cross it out">✕</button>') + '</div>';
+}
+function kbCard(r) {
+  const st = CL.S.get(r.id) || {}, nc = (CL.CM.get(r.id) || []).filter((c) => c.kind === 'comment').length;
+  const covers = (r.examples || []).map((k) => CL.EX.get(k)).filter(Boolean).filter((x) => x._k === 'ugc' ? safeUrl(x.cover_url) : safeUrl(x.preview_url)).slice(0, 3);
+  return '<div class="kbk" data-open="' + r.id + '"><div class="kbt"><span class="n">#' + r.n + '</span> ' + esc(r.title) + (r.version > 1 ? ' <span class="k">v' + r.version + '</span>' : '') + '</div>' +
+    '<div class="kbm">' + [r.week ? 'Week ' + r.week : '', GOAL_L[r.goal] || '', r.direction || ''].filter(Boolean).map((x) => '<span class="k">' + esc(x) + '</span>').join('') + '</div>' +
+    (covers.length ? '<div class="kbcv">' + covers.map((x) => '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(x._k === 'ugc' ? x.cover_url : x.preview_url) + '">').join('') + '<span>' + (r.examples || []).length + ' refs</span></div>' : '') +
+    '<div class="kbf">' + (st.posts ? num(st.posts) + ' posts · best ' + num(st.best_views) : '') + (nc ? (st.posts ? ' · ' : '') + nc + ' comment' + (nc > 1 ? 's' : '') : '') + '</div>' +
+    kbActs(r) + '</div>';
+}
+function openTpl(id, refresh) {
+  const r = CL && CL.T.find((x) => x.id === id); if (!r) return;
+  let m = $('tplModal'); if (!m) { m = document.createElement('div'); m.id = 'tplModal'; m.className = 'tm hidden'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) closeTpl(); }); }
+  m.dataset.id = id;
+  const f = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '';
+  const exs = (r.examples || []).map((k) => CL.EX.get(k)).filter(Boolean).sort((a, b) => ((b.views || b.est_impressions || 0) - (a.views || a.est_impressions || 0)));
+  const exLinks = exs.map((x) => x._k === 'ugc' ? (safeUrl(x.url) ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.product || '') + ' · @' + esc(x.account || '') + ' · ' + esc(num(x.views)) + ' views' + (x.likes ? ' · ' + esc(num(x.likes)) + ' likes' : '') + (outlier(x) >= 3 ? ' · ' + esc(fmtX(outlier(x))) + ' its usual' : '') + ' · ' + esc(mon(x.posted_at)) + ' ↗</a>' : '') : '<span>' + esc(x.product || '') + ' ad · ' + esc(num(x.est_impressions)) + ' est. impressions · ' + esc(x.days_running || 0) + ' days running</span>').filter(Boolean);
+  const st = CL.S.get(r.id) || {}, posts = CL.X.filter((x) => x.template_id === r.id), cms = CL.CM.get(r.id) || [];
+  m.innerHTML = '<div class="tmp"><button class="close" data-close>×</button>' +
+    '<div class="kbm"><span class="k">#' + r.n + '</span><span class="k">' + esc(DEC_L[r.decision] || r.decision) + (r.decided_by ? ' · ' + esc(r.decided_by.split('@')[0]) : '') + '</span>' + (r.decision === 'accepted' ? '<span class="k">' + esc(T_STATUS[r.status] || r.status) + '</span>' : '') + (r.version > 1 ? '<span class="k">v' + r.version + '</span>' : '') + (r.week ? '<span class="k">Week ' + r.week + '</span>' : '') + (r.goal ? '<span class="k">' + esc(GOAL_L[r.goal]) + '</span>' : '') + (r.direction ? '<span class="k">' + esc(r.direction) + '</span>' : '') + '</div>' +
+    '<h2 style="margin:8px 0 10px">' + esc(r.title) + '</h2>' + kbActs(r) +
+    '<div class="tmregen hidden"><textarea placeholder="What should change? (e.g. keep the hook, swap the persona to moms)"></textarea><button class="btn" data-regen-send="' + r.id + '">Send to regenerate</button></div>' +
+    f('Path', r.path) +
+    '<div class="field"><h4>Borrowed from</h4><div>' + esc(r.borrowed || '') + '</div>' +
+      (exs.length ? '<div class="tmex">' + exs.map((x) => x._k === 'ugc' ? cardHtml(x, [x.likes ? num(x.likes) + ' likes' : '', outlier(x) >= 3 ? fmtX(outlier(x)) + ' its usual' : ''].filter(Boolean).join(' · ')) : adCardHtml(x)).join('') + '</div><div class="tmlinks">' + exLinks.join('') + '</div>' : '<div class="count" style="padding:4px 0 0">No library reference for this one (new idea or outside evidence).</div>') + '</div>' +
+    f('Why it can work', r.why) + f('Beats', r.beats) + f('Variables', r.variables) + f('Persona', r.persona) + f('CTA', r.cta) + f('Risks and open questions', r.risks) +
+    '<div class="field"><h4>Test results</h4><div>' + (st.posts ? num(st.posts) + ' posts · ' + num(st.creators) + ' creators · best ' + num(st.best_views) + (st.hits ? ' · ' + num(st.hits) + ' hits' : '') + (st.installs ? ' · ' + num(st.installs) + ' installs' : '') : 'No posts yet') + '</div>' +
+      (posts.length ? '<ul class="tmposts">' + posts.map((x) => '<li>' + esc(day(x.posted_at)) + ' · ' + esc(x.creator || '') + ' · ' + esc(num(x.views)) + ' views' + (x.variable_changed ? ' · changed ' + esc(x.variable_changed) : '') + (safeUrl(x.url) ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">post ↗</a>' : '') + '</li>').join('') + '</ul>' : '') + '</div>' +
+    '<div class="field"><h4>Comments</h4><ul class="tmc">' + (cms.length ? cms.map((c) => '<li class="' + esc(c.kind) + '"><b>' + esc((c.author || '').split('@')[0]) + '</b> <span>' + esc(new Date(c.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</span><div>' + esc(c.body) + '</div></li>').join('') : '<li class="empty">No comments yet.</li>') + '</ul>' +
+      '<div class="tmadd"><textarea placeholder="Add a comment"></textarea><button class="btn" data-comment="' + r.id + '">Comment</button></div></div>' +
+    '</div>';
+  m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; bindCards(m);
+  if (!refresh) m.scrollTop = 0;
+}
+function closeTpl() { const m = $('tplModal'); if (m) { m.classList.add('hidden'); document.body.style.overflow = ''; } }
+async function tplRpc(fn, args) {
+  const { error } = await sb.rpc(fn, args);
+  if (error) { alertBar('Could not save: ' + error.message); return false; }
+  await renderClient(CL.slug, true); return true;
+}
+function alertBar(msg) { let b = $('saveErr'); if (!b) { b = document.createElement('div'); b.id = 'saveErr'; b.className = 'saveerr'; document.body.appendChild(b); } b.textContent = msg; b.classList.remove('hidden'); setTimeout(() => b.classList.add('hidden'), 5000); }
+document.addEventListener('click', async (e) => {
+  if (!CL || !location.hash.startsWith('#cl=')) return;
+  const act = e.target.closest('[data-act]'), op = e.target.closest('[data-open]'), cl = e.target.closest('[data-close]'), rs = e.target.closest('[data-regen-send]'), cm = e.target.closest('[data-comment]');
+  if (e.target.closest('select')) return;
+  if (cl) { closeTpl(); return; }
+  if (act) {
+    e.stopPropagation(); const id = +act.dataset.id, d = act.dataset.act;
+    if (d === 'regenerate') { openTpl(id, true); const box = $('tplModal').querySelector('.tmregen'); box.classList.remove('hidden'); box.querySelector('textarea').focus(); return; }
+    act.disabled = true; await tplRpc('set_template_decision', { p_id: id, p_decision: d, p_note: null }); return;
+  }
+  if (rs) { const t = rs.previousElementSibling; rs.disabled = true; await tplRpc('set_template_decision', { p_id: +rs.dataset.regenSend, p_decision: 'regenerate', p_note: t.value }); return; }
+  if (cm) { const t = cm.previousElementSibling; if (!t.value.trim()) return; cm.disabled = true; await tplRpc('add_template_comment', { p_id: +cm.dataset.comment, p_body: t.value }); return; }
+  if (op && !e.target.closest('.card')) openTpl(+op.dataset.open);
+});
+document.addEventListener('change', async (e) => { const s = e.target.closest('select[data-st]'); if (!s || !CL) return; s.disabled = true; await tplRpc('set_template_status', { p_id: +s.dataset.st, p_status: s.value }); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('tplModal') && !$('tplModal').classList.contains('hidden') && $('drawer').classList.contains('hidden')) closeTpl(); });
 
 // ---- User Insights (user_insight_categories / _themes / _search), 2026-12-05: big product type → pain / concern / praise / complaint → themes → a few quotes ----
 const DIM = [['pain', 'Pain points', 'The problem before the product: what users struggle with today'], ['concern', 'Purchase concerns', 'What makes people hesitate to download or pay'], ['praise', 'What users praise', 'What they love once it works'], ['complaint', 'What users dislike', 'What they complain about in these products']];
