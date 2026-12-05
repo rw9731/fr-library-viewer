@@ -490,6 +490,7 @@ function buildQuery(cols, withCount) {
   if (q) qy = qy.or(['caption','hook','script','account'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('product').value.trim(); if (p) qy = qy.eq('product', p);
   if (!p) qy = qy.neq('product', 'Unconfirmed'); // unattributed rows stay out of the wall until confirmed
+  qy = qy.eq('cover_ok', true).eq('gone', false); // no archived cover, or deleted on the platform: kept in the DB, not on the wall (Reina 2026-12-05)
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
   const f = $('format').value; if (f) qy = qy.eq('format', f);
   const ht = $('hookTpl').value; if (ht) qy = qy.eq('hook_template_key', ht);
