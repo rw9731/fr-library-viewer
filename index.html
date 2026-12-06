@@ -376,7 +376,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   </div>
   <div class="filters hidden" id="pbFilterBar">
     <input id="pq" type="search" placeholder="Search product, play, formats, hooks" style="flex:1 1 260px">
-    <select id="psort"><option value="ugc">UGC × Ads first</option><option value="heat">Hottest first</option><option value="ads">Most ads tracked</option><option value="az">A–Z</option></select>
+    <select id="psort"><option value="ugc">Best UGC first</option><option value="heat">Hottest first</option><option value="ads">Most ads tracked</option><option value="az">A–Z</option></select>
   </div>
 </header>
 <main id="vVideos">
@@ -734,7 +734,7 @@ async function loadPlaybooks() {
   if (location.hash === '#playbooks') renderPlaybooks();
 }
 const pbPh = (name) => '<div class="ph0"><b>' + esc(String(name || '·').trim().charAt(0).toUpperCase()) + '</b></div>';
-const PB_TIER = { ugc_ads: ['', 'UGC × Ads'], ugc_led: ['t2', 'UGC-led, few ads tracked'], some_ugc: ['t2', 'Some UGC'], paid_led: ['t3', 'Mostly paid / influencer'] };
+const PB_TIER = { ugc_ads: ['', 'Strong UGC + ads'], ugc_led: ['', 'Strong UGC, few ads tracked'], some_ugc: ['t2', 'Some UGC'], paid_led: ['t3', 'Mostly paid / influencer'] };
 const pbRankBadge = (r) => { const t = PB_TIER[r.pb_tier] || ['t3', '']; return '<span class="rk ' + t[0] + '" title="' + esc(t[1] + ' · ' + r.ugc_hits + ' UGC outliers · ' + r.ugc_n + ' UGC videos from ' + r.ugc_accts + ' accounts · ' + r.infl_n + ' influencer · ' + r.brand_n + ' brand-account · ' + r.ads_n + ' ads') + '">#' + esc(r.pb_rank) + '</span>'; };
 function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
@@ -743,7 +743,7 @@ function renderPlaybooks() {
     .sort((a, b) => by === 'az' ? a.product.localeCompare(b.product) : by === 'ads' ? (pcounts[b.product] || 0) - (pcounts[a.product] || 0) || a.product.localeCompare(b.product)
       : by === 'ugc' ? (prank[a.product]?.pb_rank || 1e9) - (prank[b.product]?.pb_rank || 1e9) || a.product.localeCompare(b.product)
       : (isLab(a.product) - isLab(b.product)) || (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
-  $('pcount').textContent = rows.length + ' products · ' + (by === 'ugc' ? 'ranked by UGC × Ads: organic UGC outliers + paid ads first · then UGC-led, some UGC · mostly paid / influencer last (grey) · labs & chatbots at the end' : by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers (X + IG + LinkedIn), fresh funding, traction (revenue / traffic / downloads), ad push, UGC + partnership posts · model labs & chatbots listed last as benchmarks' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
+  $('pcount').textContent = rows.length + ' products · ' + (by === 'ugc' ? 'ranked by UGC: apps with strong organic UGC first (by outliers, with or without ads) · then some UGC · mostly paid / influencer last (grey) · labs & chatbots at the end' : by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers (X + IG + LinkedIn), fresh funding, traction (revenue / traffic / downloads), ad push, UGC + partnership posts · model labs & chatbots listed last as benchmarks' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
   const kp = (st) => !st ? '' : [st.revenue_usd ? money(st.revenue_usd) + ' ' + (/arr|run/i.test(st.revenue_metric || '') ? 'ARR' : 'rev') : '', st.valuation_usd ? money(st.valuation_usd) + ' val' : st.funding_usd ? money(st.funding_usd) + ' raised' : '', st.x_followers ? num(st.x_followers) + ' on X' : ''].filter(Boolean).join(' · ');
   const firstLab = by === 'heat' || by === 'ugc' ? rows.findIndex((p) => isLab(p.product)) : -1;
   $('pgrid').innerHTML = rows.map((p, i) => (i === firstLab ? '<div class="pdiv"><b>Model labs &amp; chatbots</b>benchmarks, ranked among themselves; too big and too well-funded to compare with the apps above</div>' : '') + '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
