@@ -848,7 +848,8 @@ async function renderProfile(name) {
   const C = (label, v) => '<span class="chip"><b>' + esc(v) + '</b>' + label + '</span>';
   const KP = (label, v) => '<div class="kpi"><b>' + esc(v) + '</b><span>' + label + '</span></div>';
   // Overview fields are written as "- " bullet lines: render them as real lists.
-  const bl = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => /^[-•]\s/.test(x) ? '<li>' + esc(x.replace(/^[-•]\s+/, '')) + '</li>' : '<p>' + esc(x) + '</p>').join('').replace(/(<li>.*?<\/li>)+/g, (m) => '<ul class="ovl">' + m + '</ul>');
+  const bl = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => /^[-•]\s/.test(x) ? '<li>' + esc(x.replace(/^[-•]\s+/, '')) + '</li>' : '<p>' + esc(x) + '</p>').join('').replace(/(<li>.*?<\/li>)+/g, (m) => '<ul class="ovl">' + m + '</ul>')
+    .replace(/\(details in Playbook notes\)/g, '<a href="#" class="link" data-go-notes>details in Playbook notes ↓</a>');
   const BO = (label, v) => v ? '<div class="box"><h4>' + label + '</h4>' + bl(v) + '</div>' : '';
   const B = (label, v, hot) => v ? '<div class="box' + (hot ? ' hot' : '') + '"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
   const topSk = order.find((k) => tail(k) === 0), topFmt = uorder[0];
@@ -911,6 +912,7 @@ async function renderProfile(name) {
     '<div class="cols">' + B('Go-to formats', p.go_to_formats) + B('Hooks they reuse', p.hooks) + B('Talent & look', p.talent_look) + B('Offer & CTA', p.offer_cta) + B('Markets & channels', p.markets_channels) + B("What's new", p.whats_new) + '</div></div></div>';
   bindCards($('prof'));
   const tocBtns = [...$('toc').querySelectorAll('button[data-go]')];
+  if (!$('prof').dataset.gn) $('prof').dataset.gn = '1', $('prof').addEventListener('click', (e) => { const n = e.target.closest('[data-go-notes]'); if (!n) return; e.preventDefault(); const el = $('s-notes'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('toc').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-go]'); if (!b) return;
     const el = document.getElementById(b.dataset.go); if (!el) return;
