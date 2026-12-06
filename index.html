@@ -628,7 +628,7 @@ async function loadAdProducts() {
   $('adProductList').innerHTML = (data || []).map((r) => '<option value="' + esc(r.product) + '">' + esc(r.n) + ' ads</option>').join('');
 }
 function buildAdQuery(withCount) {
-  let qy = sb.from('ads').select(withCount === 'head' ? 'ad_key' : AD_COLS, withCount === 'head' ? { count: 'exact', head: true } : withCount ? { count: 'exact' } : undefined);
+  let qy = sb.from('ads').select(withCount === 'head' ? 'ad_key' : AD_COLS, withCount === 'head' ? { count: 'exact', head: true } : withCount ? { count: 'exact' } : undefined).eq('viewer_hidden', false);
   const q = $('aq').value.replace(/[,()*%\\]/g, ' ').trim();
   if (q) qy = qy.or(['ad_copy','headline','hook_text','script','advertiser_page','beats','selling_angle'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('aproduct').value.trim(); if (p) qy = qy.eq('product', p);
@@ -773,7 +773,7 @@ async function renderProfile(name) {
   const p = playbooks.find((x) => x.product === name) || { product: name };
   const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc, plays, ovr, mcand] = await Promise.all([
     sb.from('templates').select('*').eq('product', name),
-    sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
+    sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).eq('viewer_hidden', false).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ads').select('ad_key', { count: 'exact', head: true }).eq('product', name),
     sb.from('ugc').select(CARD_COLS + ',is_ad').eq('product', name).order('views', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ugc').select('video_id', { count: 'exact', head: true }).eq('product', name),
@@ -795,7 +795,7 @@ async function renderProfile(name) {
   const pKeys = [...new Set(T.flatMap((t) => ids(t.paid_examples)).map((x) => x[1]))];
   const [tu, ta] = await Promise.all([
     oPairs.length ? sb.from('ugc').select(CARD_COLS).or(oPairs.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] },
-    pKeys.length ? sb.from('ads').select(AD_COLS).in('ad_key', pKeys) : { data: [] },
+    pKeys.length ? sb.from('ads').select(AD_COLS).eq('viewer_hidden', false).in('ad_key', pKeys) : { data: [] },
   ]);
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const uBy = new Map((tu.data || []).map((r) => [r.platform + '|' + r.video_id, r])), aBy = new Map((ta.data || []).map((r) => [r.ad_key, r]));
@@ -1365,7 +1365,7 @@ async function loadClient(slug) {
   const keys = [...new Set(T.flatMap((r) => r.examples || []))];
   const ug = keys.filter((k) => !k.startsWith('bigspy|')).map((k) => k.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
   const ad = keys.filter((k) => k.startsWith('bigspy|')).map((k) => k.slice(7)).filter((x) => /^[a-f0-9]+$/i.test(x));
-  const [uR, aR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? sb.from('ads').select(AD_COLS).in('ad_key', ad) : { data: [] }]);
+  const [uR, aR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? sb.from('ads').select(AD_COLS).eq('viewer_hidden', false).in('ad_key', ad) : { data: [] }]);
   const EX = new Map(); (uR.data || []).forEach((r) => EX.set(r.platform + '|' + r.video_id, Object.assign(r, { _k: 'ugc' }))); (aR.data || []).forEach((r) => EX.set('bigspy|' + r.ad_key, Object.assign(r, { _k: 'ad' })));
   const CM = new Map(); (cm.data || []).forEach((r) => { if (!CM.has(r.template_id)) CM.set(r.template_id, []); CM.get(r.template_id).push(r); });
   CL = { slug, C: c.data, T, X: x.data || [], S: new Map((s.data || []).map((r) => [r.template_id, r])), CM, EX };
