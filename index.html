@@ -376,7 +376,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   </div>
   <div class="filters hidden" id="pbFilterBar">
     <input id="pq" type="search" placeholder="Search product, play, formats, hooks" style="flex:1 1 260px">
-    <select id="psort"><option value="heat">Hottest first</option><option value="ads">Most ads tracked</option><option value="az">A–Z</option></select>
+    <select id="psort"><option value="ugc">UGC × Ads first</option><option value="heat">Hottest first</option><option value="ads">Most ads tracked</option><option value="az">A–Z</option></select>
   </div>
 </header>
 <main id="vVideos">
@@ -689,13 +689,14 @@ function goAds(filters) {
 }
 
 // ── Playbooks + Skeletons ──
-let playbooks = [], skeletons = [], pbThumbs = {}, pstats = {}, pcounts = {};
+let playbooks = [], skeletons = [], pbThumbs = {}, pstats = {}, pcounts = {}, prank = {};
 const isLab = (name) => (pstats[name]?.segment || '').startsWith('Model lab') ? 1 : 0;
 const money = (n) => !n ? '' : n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1e3) + 'K';
 async function loadStats() {
   if (Object.keys(pstats).length) return;
-  const [st, ct] = await Promise.all([sb.from('product_stats').select('*'), sb.from('ads_product_counts').select('product,n').limit(1000)]);
+  const [st, ct, rk] = await Promise.all([sb.from('product_stats').select('*'), sb.from('ads_product_counts').select('product,n').limit(1000), sb.from('playbook_rank').select('product,pb_rank,pb_tier,ugc_hits,ugc_n,ugc_accts,infl_n,brand_n,ads_n').limit(2000)]);
   (st.data || []).forEach((r) => { pstats[r.product] = r; });
+  (rk.data || []).forEach((r) => { prank[r.product] = r; });
   (ct.data || []).forEach((r) => { pcounts[r.product] = r.n; });
 }
 async function loadSkeletons() {
@@ -707,7 +708,7 @@ async function loadSkeletons() {
       '</td><td class="n">' + esc(num(s.avg_est_impressions)) + '</td><td class="n">' + esc(s.real_person_share || '') + '</td><td>' + esc(s.example_brands || '') + '</td></tr>').join('');
 }
 $('skTable')?.addEventListener('click', (e) => { const tr = e.target.closest('tr[data-s]'); if (tr) goAds({ askeleton: tr.dataset.s }); });
-const PB_CACHE = 'fr_pb_cache_v1';
+const PB_CACHE = 'fr_pb_cache_v2';
 function applyThumbs(rows) {
   // Playbooks are UGC + ads together: alternate top UGC covers (by views) and top ads (tagged first, by impressions), up to 4 each; extras replace images that fail to load.
   const byKind = {}; pbThumbs = {};
@@ -718,10 +719,10 @@ let pbFresh = false;
 async function loadPlaybooks() {
   if (pbFresh) { renderPlaybooks(); return; }
   let cached = null; try { cached = JSON.parse(localStorage.getItem(PB_CACHE) || 'null'); } catch { cached = null; }
-  if (cached && !playbooks.length) { playbooks = cached.playbooks; pstats = cached.pstats; pcounts = cached.pcounts; applyThumbs(cached.thumbs); renderPlaybooks(); }
+  if (cached && !playbooks.length) { playbooks = cached.playbooks; pstats = cached.pstats; pcounts = cached.pcounts; prank = cached.prank || {}; applyThumbs(cached.thumbs); renderPlaybooks(); }
   else if (!playbooks.length) { $('pcount').innerHTML = LOADING; $('pgrid').innerHTML = skelPb(9); }
   const th = (from) => sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999);
-  pstats = {}; pcounts = {};
+  pstats = {}; pcounts = {}; prank = {};
   const [pb, , t0, t1, t2, ovl] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), th(0), th(1000), th(2000), sb.from('playbook_overview').select('product,value_prop')]);
   if (pb.error) { if (!playbooks.length) $('pcount').textContent = 'Could not load: ' + pb.error.message; return; }
   playbooks = pb.data || []; pbFresh = true;
@@ -729,22 +730,25 @@ async function loadPlaybooks() {
   playbooks.forEach((p) => { p.vp = vpm[p.product] || ''; });
   const thumbs = [...(t0.data || []), ...(t1.data || []), ...(t2.data || [])];
   applyThumbs(thumbs);
-  try { localStorage.setItem(PB_CACHE, JSON.stringify({ playbooks, pstats, pcounts, thumbs })); } catch { /* storage full or blocked: fine, just no cache */ }
+  try { localStorage.setItem(PB_CACHE, JSON.stringify({ playbooks, pstats, pcounts, prank, thumbs })); } catch { /* storage full or blocked: fine, just no cache */ }
   if (location.hash === '#playbooks') renderPlaybooks();
 }
 const pbPh = (name) => '<div class="ph0"><b>' + esc(String(name || '·').trim().charAt(0).toUpperCase()) + '</b></div>';
+const PB_TIER = { ugc_ads: ['', 'UGC × Ads'], ugc_led: ['t2', 'UGC-led, few ads tracked'], some_ugc: ['t2', 'Some UGC'], paid_led: ['t3', 'Mostly paid / influencer'] };
+const pbRankBadge = (r) => { const t = PB_TIER[r.pb_tier] || ['t3', '']; return '<span class="rk ' + t[0] + '" title="' + esc(t[1] + ' · ' + r.ugc_hits + ' UGC outliers · ' + r.ugc_n + ' UGC videos from ' + r.ugc_accts + ' accounts · ' + r.infl_n + ' influencer · ' + r.brand_n + ' brand-account · ' + r.ads_n + ' ads') + '">#' + esc(r.pb_rank) + '</span>'; };
 function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
   const by = $('psort').value;
   const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.vp, p.go_to_formats, p.hooks].join(' ').toLowerCase().includes(q))
     .sort((a, b) => by === 'az' ? a.product.localeCompare(b.product) : by === 'ads' ? (pcounts[b.product] || 0) - (pcounts[a.product] || 0) || a.product.localeCompare(b.product)
+      : by === 'ugc' ? (prank[a.product]?.pb_rank || 1e9) - (prank[b.product]?.pb_rank || 1e9) || a.product.localeCompare(b.product)
       : (isLab(a.product) - isLab(b.product)) || (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
-  $('pcount').textContent = rows.length + ' products · ' + (by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers (X + IG + LinkedIn), fresh funding, traction (revenue / traffic / downloads), ad push, UGC + partnership posts · model labs & chatbots listed last as benchmarks' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
+  $('pcount').textContent = rows.length + ' products · ' + (by === 'ugc' ? 'ranked by UGC × Ads: organic UGC outliers + paid ads first · then UGC-led, some UGC · mostly paid / influencer last (grey) · labs & chatbots at the end' : by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers (X + IG + LinkedIn), fresh funding, traction (revenue / traffic / downloads), ad push, UGC + partnership posts · model labs & chatbots listed last as benchmarks' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
   const kp = (st) => !st ? '' : [st.revenue_usd ? money(st.revenue_usd) + ' ' + (/arr|run/i.test(st.revenue_metric || '') ? 'ARR' : 'rev') : '', st.valuation_usd ? money(st.valuation_usd) + ' val' : st.funding_usd ? money(st.funding_usd) + ' raised' : '', st.x_followers ? num(st.x_followers) + ' on X' : ''].filter(Boolean).join(' · ');
-  const firstLab = by === 'heat' ? rows.findIndex((p) => isLab(p.product)) : -1;
+  const firstLab = by === 'heat' || by === 'ugc' ? rows.findIndex((p) => isLab(p.product)) : -1;
   $('pgrid').innerHTML = rows.map((p, i) => (i === firstLab ? '<div class="pdiv"><b>Model labs &amp; chatbots</b>benchmarks, ranked among themselves; too big and too well-funded to compare with the apps above</div>' : '') + '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
     '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => { const t = (pbThumbs[p.product] || [])[k]; return t ? '<div class="pt"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(t.u) + '"><i>' + t.k + '</i></div>' : pbPh(p.product); }).join('') + '</div>' +
-    '<div class="ph">' + (isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
+    '<div class="ph">' + (by === 'ugc' && !isLab(p.product) && prank[p.product] ? pbRankBadge(prank[p.product]) : isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
     '<b>' + esc(p.product) + '</b></div>' + (kp(pstats[p.product]) ? '<div class="kp">' + esc(kp(pstats[p.product])) + '</div>' : '') + '<div class="pos">' + esc(p.positioning || '') +
     '</div><div class="play">' + esc(p.vp || '') + '</div></div>').join('');
   $('pgrid').querySelectorAll('.pthumbs img').forEach((img) => img.addEventListener('error', function onErr() {
