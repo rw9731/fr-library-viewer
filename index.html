@@ -799,6 +799,19 @@ async function renderProfile(name) {
   ]);
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const uBy = new Map((tu.data || []).map((r) => [r.platform + '|' + r.video_id, r])), aBy = new Map((ta.data || []).map((r) => [r.ad_key, r]));
+  // Paid distribution (Reina 12-06): who runs the paid media. view paid_distribution + creator posts reused as ads (ugc_ad_links).
+  const [pdR, lkR] = await Promise.all([
+    sb.from('paid_distribution').select('*').eq('product', name).maybeSingle(),
+    sb.from('ugc_ad_links').select('platform,video_id,source,ad_key,link_type,lag_days').eq('product', name).limit(500),
+  ]);
+  const PD = pdR && pdR.data, LK = (lkR && lkR.data) || [];
+  const lkPairs = [...new Map(LK.map((l) => [l.platform + '|' + l.video_id, [l.platform, l.video_id]])).values()].filter((x) => /^[A-Za-z0-9_.-]+$/.test(x[1]));
+  const lkKeys = [...new Set(LK.map((l) => l.ad_key))].filter((k) => /^[A-Za-z0-9_.-]+$/.test(k));
+  const [lu, la] = await Promise.all([
+    lkPairs.length ? sb.from('ugc').select(CARD_COLS + ',creator_class').or(lkPairs.map(([p2, v]) => 'and(platform.eq.' + p2 + ',video_id.eq.' + v + ')').join(',')) : { data: [] },
+    lkKeys.length ? sb.from('ads').select('ad_key,est_impressions,first_seen,last_seen').in('ad_key', lkKeys) : { data: [] },
+  ]);
+  if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const skName = Object.fromEntries(skeletons.map((x) => [x.key, x.name]));
   // Rank templates by how much they beat this product's own baseline, not by how many pieces use them.
   // Organic views and paid est. impressions are different units, so each side is indexed against the
@@ -888,8 +901,27 @@ async function renderProfile(name) {
   const playsHtml = PL.map((pl) => '<div class="sechead" id="s-play-' + esc(pl.play) + '"><h2>' + esc(pl.title || 'Play') + '</h2><span>organic account network' + mcLine + (pl.updated ? ' · updated ' + esc(pl.updated) : '') + '</span></div>' +
     '<ul class="plays">' + (pl.points || []).map((x) => '<li' + (/^steal this$/i.test(x.h || '') ? ' class="hot"' : '') + '><b>' + esc(x.h) + '.</b> ' + esc(x.t) + '</li>').join('') + '</ul>' +
     ((pl.accounts || []).length ? '<div class="pacc">' + pl.accounts.map((a) => '<a href="https://www.instagram.com/' + encodeURIComponent(a.handle) + '/" target="_blank" rel="noopener">@' + esc(a.handle) + (a.note ? '<span>' + esc(a.note) + '</span>' : '') + '</a>').join('') + '</div>' : '')).join('');
+  // Paid distribution block: brand-page ads, creator posts reused as TikTok ads (likely Spark Ads), Meta partnership identities.
+  const adBy = new Map((la.data || []).map((r) => [r.ad_key, r]));
+  const lkPosts = (lu.data || []).map((r) => {
+    const ls = LK.filter((l) => l.platform === r.platform && l.video_id === r.video_id);
+    const imp = ls.reduce((t, l) => t + ((adBy.get(l.ad_key) || {}).est_impressions || 0), 0);
+    const lag = Math.min(...ls.map((l) => l.lag_days ?? 9999));
+    const brand = r.creator_class === 'Brand';
+    return { r, n: ls.length, imp, lag, brand, note: (brand ? 'Brand account post' : 'Creator post') + ' → ' + ls.length + ' TikTok ad' + (ls.length > 1 ? 's' : '') + (imp ? ' · ' + num(imp) + ' est. impr.' : '') + (lag < 9999 ? ' · ad seen ' + lag + 'd after posting' : '') };
+  }).sort((a, b) => b.imp - a.imp);
+  const hasDist = PD && (PD.brand_ads || PD.spark_posts || PD.partnership_identities || PD.paid_partnership_posts);
+  const distHtml = !hasDist && !(OV && OV.distribution) ? '' : '<div class="sechead" id="s-dist"><h2>Paid distribution</h2><span>who runs the paid media: the brand page, or creators\' own posts boosted as ads</span></div>' +
+    (PD ? '<div class="kpis">' + KP('Brand-page ads', num(PD.brand_ads) + (PD.brand_ads ? ' (Meta ' + PD.brand_ads_meta + ' · TikTok ' + PD.brand_ads_tiktok + (PD.brand_ads_other ? ' · other ' + PD.brand_ads_other : '') + ')' : '')) +
+      KP('Seen in last 30 days', num(PD.brand_ads_active_30d)) +
+      KP('Creator posts run as TikTok ads', num(PD.spark_posts) + (PD.spark_posts ? ' by ' + PD.spark_creators + ' accounts' : '')) +
+      (PD.spark_posts ? KP('Post → ad lag (median)', PD.spark_median_lag_days + ' days') : '') +
+      (PD.partnership_identities ? KP('Meta partnership identities', num(PD.partnership_identities)) : '') +
+      (PD.paid_partnership_posts ? KP('Paid-partnership posts', num(PD.paid_partnership_posts) + ' by ' + PD.paid_partnership_creators) : '') + '</div>' : '') +
+    (OV && OV.distribution ? '<div class="cols">' + BO('How they distribute', OV.distribution) + '</div>' : '') +
+    (lkPosts.length ? '<div class="lane"><h5>Posts that also ran as TikTok ads · caption matches the ad text (likely Spark Ads)</h5><div class="strip">' + lkPosts.slice(0, 12).map((x) => cardHtml(x.r, x.note)).join('') + '</div></div>' : '');
   const multi = (x) => { const v = [x.o, x.pd].filter(Boolean).map((y) => y.idx); return v.length ? Math.max(...v) : 0; };
-  const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(PL.map((pl) => ['s-play-' + pl.play, pl.title || 'Play'])).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
+  const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(PL.map((pl) => ['s-play-' + pl.play, pl.title || 'Play'])).concat(distHtml ? [['s-dist', 'Paid distribution']] : []).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.map((x, i) => ['s-tpl-' + i, x.t.template, multi(x)]))
     .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]);
   const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m]) => '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') ? ' class="sub"' : '') + '>' + esc(label) +
@@ -900,7 +932,7 @@ async function renderProfile(name) {
       KP('UGC accounts', num(PA && PA.accounts != null ? PA.accounts : new Set(U.map((r) => r.account)).size)) + (U.length ? KP('UGC views', num(views)) : '') + '</div>' +
     '<div class="pact"><button class="btn ghost" id="seeAds">Browse all ads →</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">Browse all UGC →</button>' : '') + '</div>' +
     statsHtml +
-    '<div class="cols ov4" id="s-overview">' + (OV ? BO('Value prop', OV.value_prop) + BO('UGC templates', OV.ugc) + BO('Ad templates', OV.ads) + BO('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml +
+    '<div class="cols ov4" id="s-overview">' + (OV && (OV.value_prop || OV.ugc || OV.ads || OV.link) ? BO('Value prop', OV.value_prop) + BO('UGC templates', OV.ugc) + BO('Ad templates', OV.ads) + BO('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + playsHtml + distHtml +
     (T.length ? tplHead +
       tplCards : '') +
     (T.length ? '<details class="more2" id="s-ads"><summary>All top ads by skeleton (' + A.length + ')</summary>' : '<div class="sechead" id="s-ads"><h2>Paid templates</h2><span>their top ads grouped by skeleton · click a card to play</span></div>') +
