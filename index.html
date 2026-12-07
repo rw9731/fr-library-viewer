@@ -155,6 +155,29 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .gcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;cursor:pointer;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink)}
 .gcard:hover{border-color:var(--line2)}.gcard b{font-size:18px}.gcard .cat{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:600}.gcard .ol{font-size:14px;color:var(--mute);line-height:1.45}
+.tlp{max-width:none}
+.tlp{--s1:light-dark(#257de0,#338ced)}
+.tlhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 12px}
+.tlhead .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.tlhead .seg button{height:34px;padding:0 12px;border:0;background:none;color:var(--mute);font-weight:600;font-size:13px;cursor:pointer}
+.tlhead .seg button.on{background:var(--chip);color:var(--ink)}
+.tlhead select{height:34px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink);font-size:14px}
+.tlleg{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--mute);margin:0 0 8px}.tlleg span{display:inline-flex;align-items:center;gap:6px}
+.tlleg i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.tlbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px 4px;position:relative;overflow-x:auto}
+.tlbox svg{display:block}
+.tlbox .dot{cursor:pointer}
+.tlbox text{font-family:Inter,system-ui,sans-serif}
+.tltip{position:fixed;z-index:30;pointer-events:none;max-width:320px;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.tltip .h{display:flex;gap:9px;align-items:center;margin-bottom:5px}.tltip img{width:34px;height:34px;border-radius:8px;flex:0 0 auto}
+.tltip b{font-size:13.5px}.tltip .m{color:var(--mute)}.tltip .r{margin-top:4px}
+.tlsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:6px 0 18px}
+.tlsum div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}.tlsum b{display:block;font-size:13px;margin-bottom:3px}
+.tlrev{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:8px}
+.tlrev .c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tlrev .c b{font-size:14px}.tlrev .c .m{font-size:12px;color:var(--mute)}
+.tlfoot{font-size:12px;color:var(--mute);margin:14px 0 30px;line-height:1.55}
+
 .gchips{display:flex;flex-wrap:wrap;gap:6px}.gchips span{background:var(--chip);border-radius:999px;padding:3px 9px;font-size:12px}.gchips span i{font-style:normal;color:var(--mute);margin-left:4px}
 .gtl{list-style:none;margin:12px 0 0;padding:0;max-width:900px}.gtl li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.gtl li b{font-size:13px;font-variant-numeric:tabular-nums}
 .gst{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;margin:12px 0}.gst .box b{display:block;font-size:15px;margin-bottom:4px}.gst .box p{font-size:14px;line-height:1.5;margin:0}
@@ -330,7 +353,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#growth" id="tGrowth">Growth</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#growth" id="tGrowth">Growth</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -415,6 +438,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 </main>
 <main id="vProfile" class="hidden"><div class="prof" id="prof"></div></main>
 <main id="vGrowth" class="hidden"><div class="prof" id="gwrap"></div></main>
+<main id="vTimelines" class="hidden"><div class="prof tlp" id="tlwrap"></div></main>
 <main id="vInsights" class="hidden"><div class="prof" id="uiwrap"></div></main>
 <main id="vClients" class="hidden"><div class="prof" id="clwrap"></div></main>
 <main id="vCreators" class="hidden"><div class="prof" id="crwrap"></div></main>
@@ -1729,8 +1753,127 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const b = m.querySelectorAll('[data-crgo]')[e.key === 'ArrowRight' ? 1 : 0]; if (b && b.dataset.crgo) openCreator(+b.dataset.crgo); }
 });
 
+
+// Category timelines (tables market_categories, market_angles, market_apps): when each positioning angle appeared, who copied it, who made money.
+let tlCats = null, tlData = {}, tlRange = 'recent';
+const TL_EVENTS = [['2020-09-16', 'iOS 14 home-screen widgets'], ['2022-11-30', 'ChatGPT launches']];
+const tlMon = (d) => { const x = new Date(d + 'T00:00:00Z'); return x.toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+async function tlLoadCats() { if (tlCats) return tlCats; const { data, error } = await sb.from('market_categories').select('*').order('sort'); if (error) throw error; return (tlCats = data || []); }
+async function tlLoad(cat) {
+  if (tlData[cat]) return tlData[cat];
+  const [a, g] = await Promise.all([sb.from('market_apps').select('*').eq('category', cat).limit(3000), sb.from('market_angles').select('*').eq('category', cat)]);
+  if (a.error) throw a.error; if (g.error) throw g.error;
+  return (tlData[cat] = { apps: (a.data || []).filter((x) => x.released), angles: g.data || [] });
+}
+async function renderTimelines() {
+  const w = $('tlwrap');
+  if (!w.dataset.cat) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; }
+  let cats; try { cats = await tlLoadCats(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load timelines: ' + esc(e.message) + '</p>'; return; }
+  if (!cats.length) { w.innerHTML = '<h1>Category timelines</h1><p class="count" style="padding:0">No categories yet.</p>'; return; }
+  const h = location.hash, cat = h.startsWith('#tl=') ? decodeURIComponent(h.slice(4)) : cats[0].category;
+  const C = cats.find((c) => c.category === cat) || cats[0];
+  let D; try { D = await tlLoad(C.category); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load ' + esc(C.category) + ': ' + esc(e.message) + '</p>'; return; }
+  if (!(location.hash === '#timelines' || location.hash.startsWith('#tl='))) return;
+  w.dataset.cat = C.category;
+  const A = D.apps, blurb = Object.fromEntries(D.angles.map((r) => [r.angle, r.blurb]));
+  const by = {}; A.forEach((x) => (by[x.angle] ||= []).push(x));
+  const L = Object.entries(by).map(([angle, xs]) => {
+    xs.sort((p, q) => p.released.localeCompare(q.released));
+    const real = xs.filter((x) => !x.note), first = (real.length ? real : xs)[0];
+    const big = xs.slice().sort((p, q) => (q.ratings || 0) - (p.ratings || 0))[0];
+    return { angle, xs, first, big, n25: real.filter((x) => x.released >= '2025-01-01').length, rev: xs.filter((x) => x.rev_12m) };
+  }).sort((p, q) => p.first.released.localeCompare(q.first.released));
+  const revApps = A.filter((x) => Array.isArray(x.monthly) && x.rev_12m).sort((p, q) => q.rev_12m - p.rev_12m);
+  w.innerHTML = '<h1>Category timelines</h1><div class="gintro">When each positioning angle appeared, who copied it and who made money. One lane per angle, ordered by when the angle first appeared.</div>' +
+    '<div class="tlhead"><select id="tlCat" aria-label="Category">' + cats.map((c) => '<option' + (c.category === C.category ? ' selected' : '') + '>' + esc(c.category) + '</option>').join('') + '</select>' +
+    '<span class="seg" role="group" aria-label="Time range"><button data-r="recent" class="' + (tlRange === 'recent' ? 'on' : '') + '">2022 to now</button><button data-r="all" class="' + (tlRange === 'all' ? 'on' : '') + '">All years</button></span>' +
+    '<span class="count" style="padding:0">' + A.length + ' apps · ' + L.length + ' angles</span></div>' +
+    (Array.isArray(C.summary) && C.summary.length ? '<div class="tlsum">' + C.summary.map((x) => '<div><b>' + esc(x.h) + '</b>' + esc(x.t) + '</div>').join('') + '</div>' : '') +
+    '<div class="tlleg"><span><i style="background:var(--s1)"></i>Has Sensor Tower revenue (global top 1000)</span><span><i style="background:var(--mute);opacity:.45"></i>No revenue data</span><span><i style="border:2px solid var(--ink);width:8px;height:8px"></i>In a US top-100 chart now</span><span><i style="border:1.5px dashed var(--mute);width:8px;height:8px"></i>Older app renamed into the angle</span><span>Dot size: US App Store ratings, log scale</span></div>' +
+    '<div class="tlbox" id="tlBox"></div>' +
+    (revApps.length ? '<div class="sechead"><h2>Monthly revenue</h2><span>Sensor Tower, global app-store gross, iOS + Google Play, Dec 2025 to Nov 2026 · each card on its own scale</span></div><div class="tlrev">' + revApps.map((x) => tlSpark(x)).join('') + '</div>' : '') +
+    '<div class="sechead"><h2>Angles</h2><span>first app, copies and the biggest player in each lane</span></div>' +
+    '<table class="sk"><thead><tr><th>Angle</th><th>Since</th><th>First app</th><th class="n">Apps</th><th class="n">New since 2025</th><th>Biggest by ratings</th><th>Revenue (12 mo)</th></tr></thead><tbody>' +
+    L.map((l) => '<tr><td><b>' + esc(l.angle) + '</b><div class="m" style="color:var(--mute);font-size:12px">' + esc(blurb[l.angle] || '') + '</div></td><td>' + esc(tlMon(l.first.released)) + '</td><td>' + esc(l.first.name) + '</td><td class="n">' + l.xs.length + '</td><td class="n">' + l.n25 + '</td><td>' + esc(l.big.name) + ' · ' + num(l.big.ratings) + '</td><td>' + (l.rev.length ? l.rev.map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') : '<span style="color:var(--mute)">below top 1000</span>') + '</td></tr>').join('') + '</tbody></table>' +
+    '<div class="tlfoot">Apps: US App Store search and US top charts (2026-12-06), apps with 50+ US ratings or on a chart. Launch date is the original App Store listing, so an older app that pivoted into an angle shows its first launch (dashed). Ratings are cumulative US App Store ratings, a size proxy, not revenue. Revenue: Sensor Tower global non-game top 1000 per platform (iOS floor about $4.3M/yr, Google Play about $1.5M/yr); apps below both floors have no figure. Click a dot to open the App Store page.</div>';
+  $('tlCat').onchange = (e) => { delete w.dataset.cat; location.hash = '#tl=' + encodeURIComponent(e.target.value); };
+  w.querySelectorAll('.seg button').forEach((b) => b.onclick = () => { tlRange = b.dataset.r; renderTimelines(); });
+  tlDraw(L, blurb);
+}
+function tlSpark(x) {
+  const m = x.monthly, W = 230, H = 64, mx = Math.max(...m.map((v) => v || 0), 1), pts = m.map((v, k) => v == null ? null : [6 + k * (W - 12) / 11, H - 6 - (v / mx) * (H - 14)]);
+  const seg = pts.filter(Boolean).map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), last = pts[pts.length - 1];
+  const mon = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+  return '<div class="c"><b>' + esc(x.name) + '</b><div class="m">' + money(x.rev_12m) + ' in 12 months' + (x.ios_12m ? ' · iOS ' + money(x.ios_12m) : '') + (x.gp_12m ? ' · Android ' + money(x.gp_12m) : '') + ' · launched ' + esc(tlMon(x.released)) + '</div>' +
+    '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Monthly revenue of ' + esc(x.name) + ', peak ' + money(mx * 1e3) + '"><line x1="6" x2="' + (W - 6) + '" y1="' + (H - 6) + '" y2="' + (H - 6) + '" stroke="var(--line)"/>' +
+    '<polyline fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" points="' + seg + '"/>' +
+    pts.map((p, k) => p ? '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="7" fill="transparent"><title>' + mon[k] + ' ' + (k === 0 ? 2025 : 2026) + ': ' + money((m[k] || 0) * 1e3 || 1) + '</title></circle>' : '').join('') +
+    (last ? '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>' : '') +
+    '<text x="6" y="10" font-size="10" fill="var(--mute)">peak ' + money(mx * 1e3) + '/mo</text><text x="' + (W - 6) + '" y="10" font-size="10" fill="var(--mute)" text-anchor="end">Nov ' + money((m[11] || 0) * 1e3) + '</text></svg></div>';
+}
+function tlDraw(L) {
+  const box = $('tlBox'); if (!box) return;
+  const W = Math.max(860, box.clientWidth - 8), LW = 232, X0 = LW + 14, X1 = W - 18, TOP = 30, LH = 66;
+  const t0 = Date.parse(tlRange === 'all' ? '2008-06-01' : '2022-01-01'), t1 = Date.parse('2027-01-01');
+  const X = (d) => X0 + (Date.parse(d) - t0) / (t1 - t0) * (X1 - X0);
+  const R = (n) => 3 + 2.1 * Math.log10(Math.max(n || 0, 10) / 10);
+  const H = TOP + L.length * LH + 8;
+  let g = '';
+  for (let y = new Date(t0).getUTCFullYear() + (tlRange === 'all' ? 1 : 0); y <= 2026; y += (tlRange === 'all' ? 2 : 1)) {
+    const x = X(y + '-01-01'); if (x < X0 - 1) continue;
+    g += '<line x1="' + x + '" x2="' + x + '" y1="' + (TOP - 6) + '" y2="' + (H - 6) + '" stroke="var(--line)"/><text x="' + (x + 3) + '" y="' + (TOP - 12) + '" font-size="11" fill="var(--mute)">' + y + '</text>';
+  }
+  TL_EVENTS.forEach(([d, t]) => { const x = X(d); if (x < X0) return; g += '<line x1="' + x + '" x2="' + x + '" y1="' + (TOP - 4) + '" y2="' + (H - 6) + '" stroke="var(--mute)" stroke-dasharray="3 4" opacity=".7"><title>' + esc(t) + '</title></line><text x="' + (x - 3) + '" y="' + (H - 10) + '" font-size="10.5" fill="var(--mute)" text-anchor="end">' + esc(t) + '</text>'; });
+  const dots = [];
+  L.forEach((l, li) => {
+    const top = TOP + li * LH, mid = top + LH / 2 + 4;
+    if (li % 2 === 0) g += '<rect x="0" y="' + top + '" width="' + W + '" height="' + LH + '" fill="var(--chip)" opacity=".45"/>';
+    g += '<text x="10" y="' + (top + 24) + '" font-size="13" font-weight="600" fill="var(--ink)">' + esc(l.angle) + '</text>' +
+      '<text x="10" y="' + (top + 41) + '" font-size="11" fill="var(--mute)">since ' + esc(tlMon(l.first.released)) + ' · ' + l.xs.length + ' apps' + (l.n25 ? ' · ' + l.n25 + ' new since 2025' : '') + '</text>';
+    const early = l.xs.filter((x) => Date.parse(x.released) < t0);
+    if (early.length) g += '<text x="' + (X0 + 2) + '" y="' + (top + 14) + '" font-size="10.5" fill="var(--mute)">◂ ' + early.length + ' earlier</text>';
+    const vis = l.xs.filter((x) => Date.parse(x.released) >= t0).sort((p, q) => (q.ratings || 0) - (p.ratings || 0));
+    vis.forEach((x, k) => {
+      const cx = X(x.released), r = R(x.ratings), cy = mid + ((k % 3) - 1) * 9;
+      dots.push({ x, cx, cy, r });
+    });
+    // labels: the first app and the biggest in the visible range
+    const lab = [];
+    const vf = vis.slice().sort((p, q) => p.released.localeCompare(q.released)).find((x) => !x.note);
+    if (vf) lab.push([vf, vf === l.first ? 'first' : 'earliest shown']);
+    if (vis[0] && vis[0] !== vf) lab.push([vis[0], 'biggest']);
+    lab.forEach(([x, kind], n) => {
+      const d = dots.find((q) => q.x === x), right = d.cx + 160 < X1;
+      const ty = n === 0 ? top + 13 : top + LH - 5;
+      g += '<text x="' + (right ? d.cx + 2 : d.cx - 2) + '" y="' + ty + '" font-size="11" fill="var(--ink)" text-anchor="' + (right ? 'start' : 'end') + '">' + esc(x.name.split(/[:\-–·]/)[0].trim()) + '<tspan fill="var(--mute)"> · ' + kind + '</tspan></text>';
+    });
+  });
+  dots.sort((p, q) => q.r - p.r);
+  g += dots.map((d, i) => { const x = d.x, rev = !!x.rev_12m, piv = !!x.note;
+    return '<g class="dot" data-i="' + i + '" tabindex="0" role="button" aria-label="' + esc(x.name + ', launched ' + tlMon(x.released) + ', ' + (x.ratings || 0) + ' ratings') + '">' +
+      '<circle cx="' + d.cx.toFixed(1) + '" cy="' + d.cy.toFixed(1) + '" r="' + (d.r + 5).toFixed(1) + '" fill="transparent"/>' +
+      '<circle cx="' + d.cx.toFixed(1) + '" cy="' + d.cy.toFixed(1) + '" r="' + d.r.toFixed(1) + '" fill="' + (piv ? 'none' : rev ? 'var(--s1)' : 'var(--mute)') + '" fill-opacity="' + (rev ? 1 : .42) + '" stroke="' + (x.on_chart ? 'var(--ink)' : piv ? 'var(--mute)' : 'var(--card)') + '" stroke-width="' + (x.on_chart ? 1.6 : piv ? 1.4 : 1) + '"' + (piv ? ' stroke-dasharray="2 2"' : '') + '/></g>'; }).join('');
+  box.innerHTML = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Timeline of app launches by positioning angle">' + g + '</svg>';
+  let tip = document.querySelector('.tltip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tltip'; tip.hidden = true; document.body.appendChild(tip); }
+  const show = (el, ev) => { const d = dots[+el.dataset.i], x = d.x;
+    tip.innerHTML = '<div class="h">' + (safeUrl(x.icon) ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(x.icon) + '">' : '') + '<div><b>' + esc(x.name) + '</b><div class="m">' + esc(x.developer || '') + '</div></div></div>' +
+      '<div>Launched ' + esc(tlMon(x.released)) + ' · ' + num(x.ratings || 0) + ' US ratings' + (x.rating_avg ? ' · ' + Number(x.rating_avg).toFixed(1) + '★' : '') + '</div>' +
+      (x.rev_12m ? '<div class="r"><b>' + money(x.rev_12m) + '</b> in 12 months' + (x.ios_12m ? ' · iOS ' + money(x.ios_12m) : '') + (x.gp_12m ? ' · Android ' + money(x.gp_12m) : '') + (Array.isArray(x.monthly) && x.monthly[11] ? ' · Nov ' + money(x.monthly[11] * 1e3) + '/mo' : '') + '</div>' : '') +
+      (x.on_chart ? '<div class="m">In a US top-100 chart (Dec 6, 2026)</div>' : '') + (x.note ? '<div class="m">' + esc(x.note) + '</div>' : '') +
+      (x.description ? '<div class="m r">' + esc(String(x.description).slice(0, 170)) + '…</div>' : '');
+    tip.hidden = false; const rc = el.getBoundingClientRect(), px = ev && ev.clientX ? ev.clientX : rc.left + rc.width / 2, py = ev && ev.clientY ? ev.clientY : rc.top;
+    const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.left = Math.min(window.innerWidth - tw - 8, px + 14) + 'px'; tip.style.top = (py + th + 20 > window.innerHeight ? py - th - 12 : py + 16) + 'px'; };
+  box.querySelectorAll('.dot').forEach((el) => {
+    el.addEventListener('mousemove', (e) => show(el, e)); el.addEventListener('focus', () => show(el)); el.addEventListener('mouseleave', () => tip.hidden = true); el.addEventListener('blur', () => tip.hidden = true);
+    const open = () => window.open('https://apps.apple.com/us/app/id' + encodeURIComponent(dots[+el.dataset.i].x.app_id), '_blank', 'noopener');
+    el.addEventListener('click', open); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+  });
+}
+window.addEventListener('resize', () => { if (!$('vTimelines').classList.contains('hidden') && $('tlwrap').dataset.cat) renderTimelines(); });
+
 function route() {
-  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr;
+  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', tl = h === '#timelines' || h.startsWith('#tl='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !tl;
+  $('vTimelines').classList.toggle('hidden', !tl); $('tTimelines').classList.toggle('on', tl); if (!tl) { const tt = document.querySelector('.tltip'); if (tt) tt.hidden = true; }
   $('vCreators').classList.toggle('hidden', !cr); $('tCreators').classList.toggle('on', cr); if (!cr) closeCreator();
   $('vClients').classList.toggle('hidden', !cl && !cp); $('tClients').classList.toggle('on', cl || cp); $('vInsights').classList.toggle('hidden', !ui && !up); $('tInsights').classList.toggle('on', ui || up);
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
@@ -1752,6 +1895,7 @@ function route() {
   if (ui) renderInsightsList();
   if (up) renderInsight(decodeURIComponent(h.slice(4)));
   if (cr) renderCreators();
+  if (tl) renderTimelines();
 }
 window.addEventListener('hashchange', route);
 boot();
