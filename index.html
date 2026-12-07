@@ -178,22 +178,20 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tlrev .c b{font-size:14px}.tlrev .c .m{font-size:12px;color:var(--mute)}
 .tlera{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto;margin:6px 0 12px}
 .tlera .in{position:relative}
-.tlera .ax{position:absolute;height:1.5px;background:var(--ink);opacity:.55}
-.tlera .tet{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--mute);padding-top:8px}
-.tlera .tet:before{content:'';position:absolute;left:50%;top:-3px;width:1px;height:7px;background:var(--mute)}
-.tlera .ev{position:absolute;font-size:10.5px;color:var(--mute);white-space:nowrap;transform:translateX(-50%);border-left:1px dashed var(--mute);padding-left:4px;transform:none}
-.tlera .ap{position:absolute;z-index:1;width:92px;margin-left:-46px;text-align:center;text-decoration:none;color:var(--ink);background:var(--card);border-radius:8px;padding-bottom:2px}
+.tlera svg.cn{position:absolute;left:0;top:0;pointer-events:none}.tlera svg.cn line{stroke:var(--line2);stroke-width:1}.tlera svg.cn line.g{stroke:var(--line);stroke-width:1}
+.tlera .yl{position:absolute;top:6px;font-size:11px;color:var(--mute);transform:translateX(3px)}
+.tlera .zb{position:absolute;left:0;right:0;background:var(--chip);opacity:.4}
+.tlera .band{position:absolute;border-radius:8px;background:color-mix(in srgb,var(--s1) 11%,transparent);border-left:3px solid var(--s1);box-sizing:border-box}
+.tlera .band.now{border-top-right-radius:0;border-bottom-right-radius:0;background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 11%,transparent) 75%,transparent)}
+.tlera .ll{position:absolute;left:12px;z-index:1}.tlera .ll b{display:block;font-size:13px;line-height:1.3}.tlera .ll span{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.tlera .ap{position:absolute;z-index:2;width:92px;margin-left:-46px;text-align:center;text-decoration:none;color:var(--ink);border-radius:8px}
 .tlera .ap img{width:32px;height:32px;border-radius:8px;display:block;margin:0 auto 3px;border:1px solid var(--line);background:var(--chip)}
 .tlera .ap.rev img{box-shadow:0 0 0 2px var(--s1)}
 .tlera .ap b{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
-.tlera .ap span{display:block;font-size:10px;color:var(--mute);line-height:1.25;white-space:nowrap}
-.tlera .ap span.v{color:var(--ink)}
+.tlera .ap span{display:block;font-size:10px;color:var(--mute);line-height:1.25;white-space:nowrap}.tlera .ap i{font-style:normal;color:var(--ink)}
 .tlera .ap:hover b{text-decoration:underline}
-.tlera svg.cn{position:absolute;left:0;top:0;pointer-events:none}.tlera svg.cn line{stroke:var(--line2);stroke-width:1}
 .tlera .pd{position:absolute;z-index:1;width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);border:1.5px solid var(--card)}
-.tlera .bar{position:absolute;height:26px;border-radius:7px;background:color-mix(in srgb,var(--s1) 13%,var(--card));border-left:3px solid var(--s1);font-size:12px;font-weight:600;line-height:26px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);box-sizing:border-box}
-.tlera .bar.now{border-top-right-radius:0;border-bottom-right-radius:0;background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 13%,var(--card)) 80%,color-mix(in srgb,var(--s1) 3%,var(--card)))}
-.tlera .cap{position:absolute;left:12px;font-size:11px;color:var(--mute)}
+.tlera .cap{position:absolute;left:12px;bottom:-1px;font-size:11px;color:var(--mute);display:none}
 .tlsum.sm div{font-size:13px;padding:10px 12px}
 .tlfoot{font-size:12px;color:var(--mute);margin:14px 0 30px;line-height:1.55}
 
@@ -1807,7 +1805,7 @@ async function renderTimelines() {
   w.innerHTML = '<h1>Category timelines</h1><div class="gintro">When each positioning angle appeared, who copied it and who made money. One lane per angle, ordered by when the angle first appeared.</div>' +
     '<div class="tlhead"><select id="tlCat" aria-label="Category">' + cats.map((c) => '<option' + (c.category === C.category ? ' selected' : '') + '>' + esc(c.category) + '</option>').join('') + '</select>' +
     '<span class="count" style="padding:0">' + A.length + ' apps · ' + L.length + ' angles</span></div>' +
-    (Array.isArray(C.summary) && C.summary.length ? '<div class="tlera" id="tlEra"></div><div class="tlsum sm">' + C.summary.map((x) => '<div><b>' + esc(x.h) + '</b>' + esc(x.t) + '</div>').join('') + '</div>' : '') +
+    (Array.isArray(C.summary) && C.summary.length ? '<div class="tlera" id="tlEra"></div><div class="tlsum sm">' + C.summary.slice().sort((p, q) => String(p.from || '').localeCompare(String(q.from || ''))).map((x) => '<div><b>' + esc(x.h) + '</b>' + esc(x.t) + '</div>').join('') + '</div>' : '') +
     '<div class="tlleg"><span><i style="background:var(--s1)"></i>Has Sensor Tower revenue (global top 1000)</span><span><i style="background:var(--mute);opacity:.45"></i>No revenue data</span><span><i style="border:2px solid var(--ink);width:8px;height:8px"></i>In a US top-100 chart now</span><span><i style="border:1.5px dashed var(--mute);width:8px;height:8px"></i>Older app renamed into the angle</span><span>Dot size: US App Store ratings, log scale</span></div>' +
     '<div class="tlbox" id="tlBox"></div>' +
     (revApps.length ? '<div class="sechead"><h2>Monthly revenue</h2><span>Sensor Tower, global app-store gross, iOS + Google Play, Dec 2025 to Nov 2026 · each card on its own scale</span></div><div class="tlrev">' + revApps.map((x) => tlSpark(x)).join('') + '</div>' : '') +
@@ -1825,32 +1823,38 @@ const TL_BP = [['2008-01-01', 0], ['2017-01-01', .2], ['2023-01-01', .43], ['202
 function tlXf(d) { const t = Date.parse(d); for (let i = 1; i < TL_BP.length; i++) { const a = Date.parse(TL_BP[i - 1][0]), b = Date.parse(TL_BP[i][0]); if (t <= b || i === TL_BP.length - 1) return TL_BP[i - 1][1] + (Math.min(Math.max(t, a), b) - a) / (b - a) * (TL_BP[i][1] - TL_BP[i - 1][1]); } return 0; }
 const tlK = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n || 0);
 function tlDrawEras(C, A) {
-  const box = $('tlEra'), S = (C.summary || []).filter((e) => e.from); if (!box) return; if (!S.length) { box.remove(); return; }
-  const W = Math.max(980, box.clientWidth - 2), P = 34, X = (d) => P + tlXf(d) * (W - 2 * P);
-  const byId = Object.fromEntries(A.map((x) => [x.app_id, x])), lab = Object.assign({}, ...S.map((e) => e.labels || {}));
-  const items = []; S.forEach((e) => (e.apps || []).forEach((id) => { const x = byId[id]; if (x && !items.some((i) => i.x === x)) items.push({ x, cx: X(x.released) }); }));
-  items.sort((p, q) => p.cx - q.cx);
-  // Pack icons into a few rows; an icon may slide right of its launch date and a connector points back to the exact date.
-  const GAP = 96, pack = (nr) => { const ends = Array(nr).fill(-1e9); let worst = 0; items.forEach((it) => { let best = 0, bp = 1e9; ends.forEach((e, r) => { const pos = Math.max(it.cx, e + GAP); if (pos - it.cx < bp - it.cx) { bp = pos; best = r; } }); it.r = best; it.px = bp; ends[best] = bp; worst = Math.max(worst, bp - it.cx); }); return worst; };
-  let NR = 3; while (pack(NR) > 80 && NR < 6) NR++;
-  const RH = 80, AY = 24 + NR * RH + 10;
-  const bars = S.map((e) => ({ e, x0: X(e.from), x1: e.to ? X(e.to) : W - 8 })).sort((p, q) => p.x0 - q.x0), bEnd = [];
-  bars.forEach((b) => { let r = bEnd.findIndex((e) => b.x0 - e >= 6); if (r < 0) { r = bEnd.length; bEnd.push(-1e9); } bEnd[r] = b.x1; b.r = r; });
-  const BY = AY + 34, H = BY + bEnd.length * 32 + 8;
+  // One lane per era: the era span is a tinted band, its key apps sit inside it at their launch dates.
+  const box = $('tlEra'), S = (C.summary || []).filter((e) => e.from).slice().sort((p, q) => p.from.localeCompare(q.from)); if (!box) return; if (!S.length) { box.remove(); return; }
+  const W = Math.max(1000, box.clientWidth - 2), LW = 210, X0 = LW + 46, X1 = W - 50, X = (d) => X0 + tlXf(d) * (X1 - X0);
+  const byId = Object.fromEntries(A.map((x) => [x.app_id, x])), IH = 72, GAP = 96, TOP = 26;
   const mon = (d) => new Date(d + 'T00:00:00Z').toLocaleString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' }).replace(' ', " '");
-  let h = '<div class="cap" style="top:6px">Key apps by launch date · blue ring = has 12-month revenue · axis compressed before 2023</div>';
-  h += '<div class="ax" style="left:' + (P - 14) + 'px;width:' + (W - 2 * P + 28) + 'px;top:' + AY + 'px"></div>';
-  [2008, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2023, 2024, 2025, 2026].forEach((y) => { h += '<div class="tet" style="left:' + X(y + '-01-01').toFixed(1) + 'px;top:' + AY + 'px">' + y + '</div>'; });
-  let ln = '';
-  items.forEach((it) => {
-    const x = it.x, top = 24 + (NR - 1 - it.r) * RH, name = lab[x.app_id] || x.name.split(/[:\-–·]/)[0].trim();
-    ln += '<line x1="' + it.px.toFixed(1) + '" y1="' + (top + 74) + '" x2="' + it.cx.toFixed(1) + '" y2="' + AY + '"/>';
-    h += '<div class="pd" style="left:' + it.cx.toFixed(1) + 'px;top:' + AY + 'px"></div>';
-    h += '<a class="ap' + (x.rev_12m ? ' rev' : '') + '" style="left:' + it.px.toFixed(1) + 'px;top:' + top + 'px" target="_blank" rel="noopener" href="https://apps.apple.com/us/app/id' + encodeURIComponent(x.app_id) + '" title="' + esc(x.name + ' · launched ' + tlMon(x.released) + ' · ' + num(x.ratings || 0) + ' US ratings' + (x.rev_12m ? ' · ' + money(x.rev_12m) + ' in 12 months' : '')) + '">' +
-      (safeUrl(x.icon) ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.icon) + '">' : '<img alt="">') + '<b>' + esc(name) + '</b><span>' + esc(mon(x.released)) + '</span><span class="v">' + (x.rev_12m ? money(x.rev_12m) + '/yr' : tlK(x.ratings) + ' ratings') + '</span></a>';
+  let y = TOP, h = '', ln = '', grid = '';
+  const lanes = S.map((e) => {
+    const lo = X(e.from) + 52, its = (e.apps || []).map((id) => byId[id]).filter(Boolean).map((x) => ({ x, cx: X(x.released) })).sort((p, q) => p.cx - q.cx);
+    const pack = (nr) => { const ends = Array(nr).fill(-1e9); let worst = 0; its.forEach((it) => { let best = 0, bp = 1e9; ends.forEach((en, r) => { const pos = Math.max(it.cx, lo, en + GAP); if (pos < bp) { bp = pos; best = r; } }); it.r = best; it.px = bp; ends[best] = bp; worst = Math.max(worst, bp - it.cx); });
+      for (let r = 0; r < nr; r++) { let mx = W - 50; its.filter((it) => it.r === r).reverse().forEach((it) => { it.px = Math.min(it.px, mx); mx = it.px - GAP; }); }
+      return its.some((it) => it.px < lo - 1) ? 1e9 : worst; };
+    let nr = 1; while (pack(nr) > 160 && nr < 3) nr++;
+    const lh = 14 + nr * (IH + 6) + 8, L = { e, its, nr, top: y, lh }; y += lh; return L;
   });
-  bars.forEach((b) => { const t = b.e.h.replace(/^[^:]*:\s*/, ''); h += '<div class="bar' + (b.e.to ? '' : ' now') + '" style="left:' + b.x0.toFixed(1) + 'px;width:' + Math.max(40, b.x1 - b.x0).toFixed(1) + 'px;top:' + (BY + b.r * 32) + 'px" title="' + esc(b.e.h + ': ' + b.e.t) + '">' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</div>'; });
-  box.innerHTML = '<div class="in" style="width:' + W + 'px;height:' + H + 'px"><svg class="cn" width="' + W + '" height="' + H + '" aria-hidden="true">' + ln + '</svg>' + h + '</div>';
+  const H = y + 6;
+  [2008, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2023, 2024, 2025, 2026].forEach((yr) => { const x = X(yr + '-01-01'); grid += '<line x1="' + x + '" x2="' + x + '" y1="' + (TOP - 4) + '" y2="' + H + '" class="g"/>'; h += '<div class="yl" style="left:' + x.toFixed(1) + 'px">' + yr + '</div>'; });
+  lanes.forEach((L, li) => {
+    const e = L.e, x0 = X(e.from), x1 = e.to ? X(e.to) : X1 + 40, base = L.top + L.lh - 8, lab = e.labels || {};
+    const title = e.h.replace(/^[^:]*:\s*/, ''), span = e.h.split(':')[0];
+    if (li % 2 === 0) h += '<div class="zb" style="top:' + L.top + 'px;height:' + L.lh + 'px"></div>';
+    h += '<div class="band' + (e.to ? '' : ' now') + '" style="left:' + x0.toFixed(1) + 'px;width:' + Math.max(8, x1 - x0).toFixed(1) + 'px;top:' + (L.top + 4) + 'px;height:' + (L.lh - 8) + 'px" title="' + esc(e.h + ': ' + e.t) + '"></div>';
+    h += '<div class="ll" style="top:' + (L.top + 10) + 'px;width:' + (LW - 8) + 'px" title="' + esc(e.t) + '"><b>' + esc(title.charAt(0).toUpperCase() + title.slice(1)) + '</b><span>' + esc(span) + ' · ' + L.its.length + ' key apps</span></div>';
+    L.its.forEach((it) => {
+      const x = it.x, top = L.top + 10 + it.r * (IH + 6), name = lab[x.app_id] || x.name.split(/[:\-–·]/)[0].trim();
+      ln += '<line x1="' + it.px.toFixed(1) + '" y1="' + (top + IH - 4) + '" x2="' + it.cx.toFixed(1) + '" y2="' + base + '"/>';
+      h += '<div class="pd" style="left:' + it.cx.toFixed(1) + 'px;top:' + base + 'px"></div>';
+      h += '<a class="ap' + (x.rev_12m ? ' rev' : '') + '" style="left:' + it.px.toFixed(1) + 'px;top:' + top + 'px" target="_blank" rel="noopener" href="https://apps.apple.com/us/app/id' + encodeURIComponent(x.app_id) + '" title="' + esc(x.name + ' · launched ' + tlMon(x.released) + ' · ' + num(x.ratings || 0) + ' US ratings' + (x.rev_12m ? ' · ' + money(x.rev_12m) + ' in 12 months' : '')) + '">' +
+        (safeUrl(x.icon) ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.icon) + '">' : '<img alt="">') + '<b>' + esc(name) + '</b><span>' + esc(mon(x.released)) + ' · <i>' + (x.rev_12m ? money(x.rev_12m) + '/yr' : tlK(x.ratings)) + '</i></span></a>';
+    });
+  });
+  box.innerHTML = '<div class="in" style="width:' + W + 'px;height:' + H + 'px"><svg class="cn" width="' + W + '" height="' + H + '" aria-hidden="true">' + grid + ln + '</svg>' + h +
+    '<div class="cap">Each lane is one positioning era · band = when it started (fades if still going) · logos = key apps at their launch dates · blue ring = has 12-month revenue, otherwise US ratings · axis compressed before 2023</div></div>';
 }
 function tlSpark(x) {
   const m = x.monthly, W = 230, H = 64, mx = Math.max(...m.map((v) => v || 0), 1), pts = m.map((v, k) => v == null ? null : [6 + k * (W - 12) / 11, H - 6 - (v / mx) * (H - 14)]);
