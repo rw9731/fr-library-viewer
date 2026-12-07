@@ -161,7 +161,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tlhead .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
 .tlhead .seg button{height:34px;padding:0 12px;border:0;background:none;color:var(--mute);font-weight:600;font-size:13px;cursor:pointer}
 .tlhead .seg button.on{background:var(--chip);color:var(--ink)}
-.tlhead select{height:34px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink);font-size:14px}
+.tlhead select{height:36px;min-width:170px;border:1px solid var(--line);border-radius:10px;padding:0 36px 0 12px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--ink);font-size:14px;-webkit-appearance:none;appearance:none;cursor:pointer}
 .tlleg{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--mute);margin:0 0 8px}.tlleg span{display:inline-flex;align-items:center;gap:6px}
 .tlleg i{display:inline-block;width:10px;height:10px;border-radius:50%}
 .tlbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px 4px;position:relative;overflow-x:auto}
@@ -1774,9 +1774,9 @@ document.addEventListener('keydown', (e) => {
 
 
 // Category timelines (tables market_categories, market_angles, market_apps): when each positioning angle appeared, who copied it, who made money.
-let tlCats = null, tlData = {}, tlRange = 'recent';
+let tlCats = null, tlData = {};
 const tlPiv = (x) => /^Older app renamed/.test(x.note || '');
-const TL_EVENTS = [['2020-09-16', 'iOS 14 home-screen widgets'], ['2022-11-30', 'ChatGPT launches']];
+const TL_EVENTS = [['2020-09-16', 'iOS 14 widgets'], ['2022-11-30', 'ChatGPT']];
 const tlMon = (d) => { const x = new Date(d + 'T00:00:00Z'); return x.toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
 async function tlLoadCats() { if (tlCats) return tlCats; const { data, error } = await sb.from('market_categories').select('*').order('sort'); if (error) throw error; return (tlCats = data || []); }
 async function tlLoad(cat) {
@@ -1806,7 +1806,6 @@ async function renderTimelines() {
   const revApps = A.filter((x) => Array.isArray(x.monthly) && x.rev_12m).sort((p, q) => q.rev_12m - p.rev_12m);
   w.innerHTML = '<h1>Category timelines</h1><div class="gintro">When each positioning angle appeared, who copied it and who made money. One lane per angle, ordered by when the angle first appeared.</div>' +
     '<div class="tlhead"><select id="tlCat" aria-label="Category">' + cats.map((c) => '<option' + (c.category === C.category ? ' selected' : '') + '>' + esc(c.category) + '</option>').join('') + '</select>' +
-    '<span class="seg" role="group" aria-label="Time range"><button data-r="recent" class="' + (tlRange === 'recent' ? 'on' : '') + '">2022 to now</button><button data-r="all" class="' + (tlRange === 'all' ? 'on' : '') + '">All years</button></span>' +
     '<span class="count" style="padding:0">' + A.length + ' apps · ' + L.length + ' angles</span></div>' +
     (Array.isArray(C.summary) && C.summary.length ? '<div class="tlera" id="tlEra"></div><div class="tlsum sm">' + C.summary.map((x) => '<div><b>' + esc(x.h) + '</b>' + esc(x.t) + '</div>').join('') + '</div>' : '') +
     '<div class="tlleg"><span><i style="background:var(--s1)"></i>Has Sensor Tower revenue (global top 1000)</span><span><i style="background:var(--mute);opacity:.45"></i>No revenue data</span><span><i style="border:2px solid var(--ink);width:8px;height:8px"></i>In a US top-100 chart now</span><span><i style="border:1.5px dashed var(--mute);width:8px;height:8px"></i>Older app renamed into the angle</span><span>Dot size: US App Store ratings, log scale</span></div>' +
@@ -1817,7 +1816,6 @@ async function renderTimelines() {
     L.map((l) => '<tr><td><b>' + esc(l.angle) + '</b><div class="m" style="color:var(--mute);font-size:12px">' + esc(blurb[l.angle] || '') + '</div></td><td>' + esc(tlMon(l.first.released)) + '</td><td>' + esc(l.first.name) + '</td><td class="n">' + l.xs.length + '</td><td class="n">' + l.n25 + '</td><td>' + esc(l.big.name) + ' · ' + num(l.big.ratings) + '</td><td>' + (l.rev.length ? l.rev.map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') : '<span style="color:var(--mute)">below top 1000</span>') + '</td></tr>').join('') + '</tbody></table>' +
     '<div class="tlfoot">Apps: US App Store search and US top charts (2026-12-06), apps with 50+ US ratings or on a chart. Launch date is the original App Store listing, so an older app that pivoted into an angle shows its first launch (dashed). Ratings are cumulative US App Store ratings, a size proxy, not revenue. Revenue: Sensor Tower global non-game top 1000 per platform (iOS floor about $4.3M/yr, Google Play about $1.5M/yr); apps below both floors have no figure. Click a dot to open the App Store page.</div>';
   $('tlCat').onchange = (e) => { delete w.dataset.cat; location.hash = '#tl=' + encodeURIComponent(e.target.value); };
-  w.querySelectorAll('.seg button').forEach((b) => b.onclick = () => { tlRange = b.dataset.r; renderTimelines(); });
   tlDrawEras(C, D.apps);
   tlDraw(L, blurb);
 }
@@ -1868,13 +1866,12 @@ function tlSpark(x) {
 function tlDraw(L) {
   const box = $('tlBox'); if (!box) return;
   const W = Math.max(860, box.clientWidth - 8), LW = 232, X0 = LW + 14, X1 = W - 18, TOP = 30, LH = 66;
-  const t0 = Date.parse(tlRange === 'all' ? '2008-06-01' : '2022-01-01'), t1 = Date.parse('2027-01-01');
-  const X = (d) => X0 + (Date.parse(d) - t0) / (t1 - t0) * (X1 - X0);
+  const t0 = Date.parse('2008-01-01'), X = (d) => X0 + tlXf(d) * (X1 - X0); // same compressed scale as the era axis
   const R = (n) => 3 + 2.1 * Math.log10(Math.max(n || 0, 10) / 10);
   const H = TOP + L.length * LH + 8;
   let g = '';
-  for (let y = new Date(t0).getUTCFullYear() + (tlRange === 'all' ? 1 : 0); y <= 2026; y += (tlRange === 'all' ? 2 : 1)) {
-    const x = X(y + '-01-01'); if (x < X0 - 1) continue;
+  for (const y of [2008, 2010, 2012, 2014, 2016, 2018, 2020, 2022, 2023, 2024, 2025, 2026]) {
+    const x = X(y + '-01-01');
     g += '<line x1="' + x + '" x2="' + x + '" y1="' + (TOP - 6) + '" y2="' + (H - 6) + '" stroke="var(--line)"/><text x="' + (x + 3) + '" y="' + (TOP - 12) + '" font-size="11" fill="var(--mute)">' + y + '</text>';
   }
   TL_EVENTS.forEach(([d, t]) => { const x = X(d); if (x < X0) return; g += '<line x1="' + x + '" x2="' + x + '" y1="' + (TOP - 4) + '" y2="' + (H - 6) + '" stroke="var(--mute)" stroke-dasharray="3 4" opacity=".7"><title>' + esc(t) + '</title></line><text x="' + (x - 3) + '" y="' + (H - 10) + '" font-size="10.5" fill="var(--mute)" text-anchor="end">' + esc(t) + '</text>'; });
