@@ -370,7 +370,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#growth" id="tGrowth">Growth</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -936,10 +936,12 @@ async function renderProfile(name) {
     '<ul class="plays">' + (pl.points || []).map((x) => '<li' + (/^steal this$/i.test(x.h || '') ? ' class="hot"' : '') + '><b>' + esc(x.h) + '.</b> ' + esc(x.t) + '</li>').join('') + '</ul>' +
     ((pl.accounts || []).length ? '<div class="pacc">' + pl.accounts.map((a) => '<a href="https://www.instagram.com/' + encodeURIComponent(a.handle) + '/" target="_blank" rel="noopener">@' + esc(a.handle) + (a.note ? '<span>' + esc(a.note) + '</span>' : '') + '</a>').join('') + '</div>' : '')).join('');
   const multi = (x) => { const v = [x.o, x.pd].filter(Boolean).map((y) => y.idx); return v.length ? Math.max(...v) : 0; };
+  let GPx = null; try { const gg = (await loadGrowthData()).find((x) => (x.product || '').toLowerCase() === String(name).toLowerCase()); if (gg) GPx = growthParts(gg); } catch (e) {}
+  if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(PL.map((pl) => ['s-play-' + pl.play, pl.title || 'Play'])).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.map((x, i) => ['s-tpl-' + i, x.t.template, multi(x)]))
-    .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]);
-  const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m]) => '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') ? ' class="sub"' : '') + '>' + esc(label) +
+    .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]).concat(GPx ? GPx.toc : []);
+  const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m]) => '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') || (id.startsWith('g-') && id !== 'g-head') ? ' class="sub"' : '') + '>' + esc(label) +
     (m ? '<span class="x"' + (m < 1.5 ? ' style="color:var(--mute);font-weight:400"' : '') + '>' + m.toFixed(1) + '×</span>' : '') + '</button>').join('');
   $('prof').innerHTML = '<div class="pwrap"><nav class="toc" id="toc" aria-label="On this page">' + toc + '</nav><div class="pmain"><a href="#playbooks" class="link">← All playbooks</a>' +
     '<h1>' + esc(name) + '</h1><div class="pos">' + esc(p.positioning || '') + '</div>' +
@@ -955,7 +957,7 @@ async function renderProfile(name) {
     (T.length ? '<details class="more2" id="s-ugc"><summary>All organic videos by format (' + U.length + ')</summary>' : '<div class="sechead" id="s-ugc"><h2>Organic UGC</h2><span>creator videos in the library, grouped by format · click to watch</span></div>') +
       ugcHtml + (T.length ? '</details>' : '') +
     '<div class="sechead" id="s-notes"><h2>Playbook notes</h2><span>' + esc(p.updated || '') + '</span></div>' +
-    '<div class="cols">' + B('Go-to formats', p.go_to_formats) + B('Hooks they reuse', p.hooks) + B('Talent & look', p.talent_look) + B('Offer & CTA', p.offer_cta) + B('Markets & channels', p.markets_channels) + B("What's new", p.whats_new) + '</div></div></div>';
+    '<div class="cols">' + B('Go-to formats', p.go_to_formats) + B('Hooks they reuse', p.hooks) + B('Talent & look', p.talent_look) + B('Offer & CTA', p.offer_cta) + B('Markets & channels', p.markets_channels) + B("What's new", p.whats_new) + '</div>' + (GPx ? GPx.html : '') + '</div></div>';
   bindCards($('prof'));
   const tocBtns = [...$('toc').querySelectorAll('button[data-go]')];
   if (!$('prof').dataset.gn) $('prof').dataset.gn = '1', $('prof').addEventListener('click', (e) => { const n = e.target.closest('[data-go-notes]'); if (!n) return; e.preventDefault(); const el = $('s-notes'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -1331,6 +1333,42 @@ async function renderGrowthList() {
   w.innerHTML = '<h1>Growth profiles</h1><div class="gintro">Growth strategy, leadership insights and tactics of fast-growing products, from interviews, podcasts, posts and press. Each point links to its source.</div>' +
     '<div class="ggrid">' + G.map((g) => '<a class="gcard" href="#gp=' + encodeURIComponent(g.slug) + '"><span class="cat">' + esc(g.category || '') + '</span><b>' + esc(g.company) + '</b><div class="ol">' + esc(g.one_liner || '') + '</div>' +
       '<div class="gchips">' + (g.snapshot || []).slice(0, 3).map((x) => '<span>' + esc(x.v) + '<i>' + esc(x.k) + '</i></span>').join('') + '</div></a>').join('') + '</div>';
+}
+// Growth profile shown at the bottom of a product's Playbook page (merged from the old Growth tab, 2026-12-08).
+function growthParts(g) {
+  const groups = []; (g.moves || []).forEach((m) => { let gr = groups.find((x) => x.name === m.g); if (!gr) groups.push(gr = { name: m.g, items: [] }); gr.items.push(m); });
+  const has = (k) => Array.isArray(g[k]) && g[k].length;
+  const toc = [['g-snap', 'Key numbers']].concat(has('engines') ? [['g-eng', 'Growth engine mix']] : []).concat(has('funnel') ? [['g-fun', 'Funnel and pricing']] : []).concat(has('signals') ? [['g-sig', 'Growth signals']] : [])
+    .concat([['g-tl', 'Timeline']]).concat(has('inflections') ? [['g-inf', 'Inflection points']] : []).concat([['g-dao', 'Growth strategy'], ['g-voice', 'Leadership insights'], ['g-moves', 'Tactics']]).concat(groups.map((gr, i) => ['g-mv-' + i, gr.name, 1]))
+    .concat(has('switching') ? [['g-sw', 'Switching']] : []).concat([['g-risk', 'Risks and setbacks'], ['g-src', 'Sources']]);
+  const dots = (n) => { n = Math.max(0, Math.min(3, +n || 0)); return '<span class="gdots" title="' + n + ' of 3">' + '●'.repeat(n) + '<i>' + '●'.repeat(3 - n) + '</i></span>'; };
+  const arrow = { up: '↑ Up', down: '↓ Down', flat: '→ Flat', mixed: '↕ Mixed' };
+  const fstate = { works: 'Works', partial: 'Partly', breaks: 'Breaks', na: 'n/a' };
+  const engHtml = has('engines') ? '<div class="sechead" id="g-eng"><h2>Growth engine mix</h2><span>0 absent · 1 minor · 2 significant · 3 primary</span></div>' + (g.engine_mix ? '<div class="gmix">' + esc(g.engine_mix) + '</div>' : '') +
+    '<div class="gtw"><table class="gtab"><thead><tr><th>Engine</th><th>Score</th><th>Evidence</th><th>Vs. what the company says</th></tr></thead><tbody>' + [...g.engines].sort((a, b) => (b.score || 0) - (a.score || 0)).map((x) => '<tr><td><b>' + esc(x.e) + '</b></td><td>' + dots(x.score) + '</td><td>' + esc(x.ev || '') + gsrc(x.src) + '</td><td class="m">' + esc(x.vs || '') + '</td></tr>').join('') + '</tbody></table></div>' : '';
+  const funHtml = has('funnel') ? '<div class="sechead" id="g-fun"><h2>Funnel and pricing</h2></div>' + (g.funnel_verdict ? '<div class="gmix">' + esc(g.funnel_verdict) + '</div>' : '') +
+    '<ul class="gtl gfun">' + g.funnel.map((x) => '<li><b>' + esc(x.stage) + (x.ok ? '<em>' + esc(fstate[x.ok] || x.ok) + '</em>' : '') + '</b><span>' + esc(x.t) + gsrc(x.src) + '</span></li>').join('') + '</ul>' : '';
+  const sigHtml = has('signals') ? '<div class="sechead" id="g-sig"><h2>Growth signals</h2><span>read together, not one by one</span></div>' +
+    '<div class="gtw"><table class="gtab"><thead><tr><th>Signal</th><th>Reading</th><th>Trend</th></tr></thead><tbody>' + g.signals.map((x) => '<tr><td><b>' + esc(x.sig) + '</b></td><td>' + esc(x.v || '') + gsrc(x.src) + '</td><td class="m nw">' + esc(arrow[x.trend] || x.trend || '') + '</td></tr>').join('') + '</tbody></table></div>' +
+    (g.signal_read ? '<div class="box gread"><b>What the signals say together</b><p>' + esc(g.signal_read) + '</p></div>' : '') : '';
+  const infHtml = has('inflections') ? '<div class="sechead" id="g-inf"><h2>Inflection points</h2><span>when growth jumped and what lined up with it</span></div><ul class="gtl">' + g.inflections.map((x) => '<li><b>' + esc(x.d) + '</b><span><b>' + esc(x.what) + '.</b> ' + esc(x.why || '') + gsrc(x.src) + '</span></li>').join('') + '</ul>' : '';
+  const swCol = (dir, title) => { const L = (g.switching || []).filter((x) => x.dir === dir); return L.length ? '<div class="box"><b>' + title + '</b><ul>' + L.map((x) => '<li><span class="tag">' + esc(x.other) + '</span> ' + (x.q ? '“' + esc(x.q) + '” ' : '') + esc(x.t || '') + gsrc(x.src) + '</li>').join('') + '</ul></div>' : ''; };
+  const swHtml = has('switching') ? '<div class="sechead" id="g-sw"><h2>Switching</h2><span>who comes in from where, who leaves for what</span></div><div class="gsw">' + swCol('in', 'Coming in from') + swCol('out', 'Leaving for') + '</div>' : '';
+  const tocG = [['g-head', 'Growth profile']].concat(toc.map(([id, l]) => [id, l, 1]));
+  const html = '<div class="sechead" id="g-head" style="margin-top:40px"><h2>Growth profile</h2><span>' + esc(g.company) + (g.updated ? ' · as of ' + esc(g.updated) : '') + '</span></div><div class="pos">' + esc(g.one_liner || '') + '</div>' +
+    '<div class="sechead" id="g-snap"><h2>Key numbers</h2><span>' + (g.updated ? 'as of ' + esc(g.updated) + ' · ' : '') + 'mostly company-reported</span></div>' +
+    '<div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">' + (g.snapshot || []).map((x) => '<div class="stat"><span>' + esc(x.k) + '</span><b>' + esc(x.v) + '</b>' + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + (x.src ? gsrc(x.src) : '') + '</div>').join('') + '</div>' +
+    engHtml + funHtml + sigHtml +
+    '<div class="sechead" id="g-tl"><h2>Timeline</h2></div><ul class="gtl">' + (g.timeline || []).map((x) => '<li><b>' + esc(x.d) + '</b><span>' + esc(x.t) + gsrc(x.src) + '</span></li>').join('') + '</ul>' +
+    infHtml +
+    '<div class="sechead" id="g-dao"><h2>Growth strategy</h2></div><div class="gst">' + (g.strategy || []).map((x) => '<div class="box"><b>' + esc(x.h) + '</b><p>' + esc(x.t) + gsrc(x.src) + '</p></div>').join('') + '</div>' +
+    '<div class="sechead" id="g-voice"><h2>Leadership insights</h2></div><div class="gq">' + (g.voices || []).map((x) => '<div class="box"><span class="who">' + esc(x.who) + (x.role ? ' · ' + esc(x.role) : '') + '</span>' + (x.q ? '<blockquote>“' + esc(x.q) + '”</blockquote>' : '') + '<p>' + esc(x.t || '') + gsrc(x.src) + '</p></div>').join('') + '</div>' +
+    '<div class="sechead" id="g-moves"><h2>Tactics</h2></div><div class="gmv">' + groups.map((gr, i) => '<h3 id="g-mv-' + i + '">' + esc(gr.name) + '</h3><ul>' + gr.items.map((m) => '<li><b>' + esc(m.h) + '.</b> ' + esc(m.t) + gsrc(m.src) + '</li>').join('') + '</ul>').join('') + '</div>' +
+    swHtml +
+    '<div class="sechead" id="g-risk"><h2>Risks and setbacks</h2></div><ul class="plays grisk">' + (g.risks || []).map((x) => '<li><b>' + esc(x.h) + '.</b> ' + esc(x.t) + gsrc(x.src) + '</li>').join('') + '</ul>' +
+    '<div class="sechead" id="g-src"><h2>Sources</h2><span>' + (g.sources || []).length + '</span></div><ol class="gsrcs">' + (g.sources || []).filter((x) => safeUrl(x.u)).map((x) => '<li><a href="' + esc(x.u) + '" target="_blank" rel="noopener">' + esc(x.t) + '</a></li>').join('') + '</ol>' +
+    '';
+  return { html, toc: tocG };
 }
 async function renderGrowthProfile(slug) {
   window.scrollTo(0, 0);
@@ -1938,7 +1976,7 @@ function route() {
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
   $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
   $('vPlaybooks').classList.toggle('hidden', !pb); $('pbFilterBar').classList.toggle('hidden', !pb);
-  $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf); $('vGrowth').classList.toggle('hidden', !gl && !gp); $('tGrowth').classList.toggle('on', gl || gp);
+  $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf); $('vGrowth').classList.toggle('hidden', !gl && !gp); 
   $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr);
   if (tr && !$('extList').dataset.loaded) { $('extList').dataset.loaded = '1'; loadExtTrends(); loadSounds(); loadLibMemes(); }
   if (hk && !$('hookList').children.length) loadHooks();
@@ -1947,8 +1985,8 @@ function route() {
   if (a && !$('agrid').children.length) loadAds(true);
   if (pb) loadPlaybooks();
   if (pf) renderProfile(decodeURIComponent(h.slice(4)));
-  if (gl) renderGrowthList();
-  if (gp) renderGrowthProfile(decodeURIComponent(h.slice(4)));
+  if (gl) { location.replace('#playbooks'); return; }
+  if (gp) { const sl = decodeURIComponent(h.slice(4)); loadGrowthData().then((G) => { const g = G.find((x) => x.slug === sl); location.replace(g && g.product ? '#pb=' + encodeURIComponent(g.product) : '#playbooks'); }).catch(() => location.replace('#playbooks')); return; }
   if (cl) renderClientsList();
   if (cp) renderClient(decodeURIComponent(h.slice(4)));
   if (ui) renderInsightsList();
