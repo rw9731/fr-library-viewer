@@ -1609,7 +1609,7 @@ async function renderInsight(slug) {
 // creator for outreach (outreach_status = queued).
 let CR = null;
 const CR_DEC = { pending: 'To review', pick: 'Picked', maybe: 'Maybe', pass: 'Passed' };
-Object.assign(PILL, { crStatus: 'Status', crPool: 'Pool', crChan: 'Contact', crCountry: 'Country', crTalk: 'Speaking', crSort: 'Sort' });
+Object.assign(PILL, { crStatus: 'Status', crPool: 'Pool', crChan: 'Contact', crCountry: 'Country', crTalk: 'Speaking', crLane: 'Lane', crSort: 'Sort' });
 async function loadCreators(force) {
   if (CR && !force) return CR;
   const [c, s, v] = await Promise.all([
@@ -1619,7 +1619,7 @@ async function loadCreators(force) {
   if (c.error) throw c.error;
   const V = new Map(); (v.data || []).forEach((r) => { if (!V.has(r.creator_id)) V.set(r.creator_id, []); V.get(r.creator_id).push(r); });
   V.forEach((a) => a.sort((x, y) => (y.is_top - x.is_top) || ((y.views || 0) - (x.views || 0))));
-  const f = CR ? CR.f : { status: 'pending', pool: '', chan: '', country: '', talk: 'sop', sort: 'score', q: '' };
+  const f = CR ? CR.f : { status: 'pending', pool: '', chan: '', country: '', talk: 'sop', lane: '', sort: 'score', q: '' };
   CR = { rows: c.data || [], S: new Map((s.data || []).map((r) => [r.id, r])), V, f, list: [] };
   return CR;
 }
@@ -1629,7 +1629,8 @@ function crFilter() {
   let L = CR.rows.filter((r) => (f.status === 'all' || r.decision === f.status) &&
     (!f.pool || (f.pool === 'Poach' ? r.source_path === 'Poach' : r.batch === f.pool)) &&
     (!f.chan || r.channel === f.chan) && (!f.country || (f.country === '?' ? !r.country : r.country === f.country)) &&
-    (!f.talk || (f.talk === 'sop' ? (r.talking_n >= 3 || r.talking_of == null) : f.talk === 'half' ? crTalkP(r) >= 0.5 : f.talk === 'any' ? r.talking_n > 0 : f.talk === 'clips' ? (CR.V.get(r.id) || []).some((x) => x.is_talking) : (r.talking_of != null && r.talking_n < 3))) &&
+    (!f.lane || (r.lane || 'talking') === f.lane) &&
+    (r.lane === 'visual' || !f.talk || (f.talk === 'sop' ? (r.talking_n >= 3 || r.talking_of == null) : f.talk === 'half' ? crTalkP(r) >= 0.5 : f.talk === 'any' ? r.talking_n > 0 : f.talk === 'clips' ? (CR.V.get(r.id) || []).some((x) => x.is_talking) : (r.talking_of != null && r.talking_n < 3))) &&
     (!q || [r.handle, r.name, r.email, r.previous_program, r.va_notes].some((x) => String(x || '').toLowerCase().includes(q))));
   const k = { score: (r) => r.score ?? -1, best: (r) => r.best_talking_views ?? -1, tmed: (r) => r.talking_median_views ?? -1, med: (r) => r.median_views ?? -1, foll: (r) => r.followers ?? -1, ratio: (r) => r.best_talking_ratio ?? -1, mult: (r) => r.best_multiple ?? -1, recent: (r) => r.decided_at ? +new Date(r.decided_at) : 0 }[f.sort];
   L.sort((a, b) => k(b) - k(a));
@@ -1640,9 +1641,10 @@ function crTags(r) {
   const t = [];
   if (r.source_path === 'Poach') t.push('Poach' + (r.previous_program ? ' · was on ' + r.previous_program : '') + (r.poach_status ? ' · ' + r.poach_status : ''));
   else t.push(r.batch || 'New');
+  if (r.lane === 'visual') t.push('Visual lane · no talking needed');
   t.push(r.channel === 'Email' ? 'Email' : 'DM only'); if (r.country) t.push(r.country); t.push(r.platform === 'instagram' ? 'IG' : 'TikTok');
   let h = t.map((x) => '<span class="k">' + esc(x) + '</span>').join('');
-  if (r.talking_of && r.talking_n < 3) h += '<span class="k warn">' + (r.talking_n ? 'Only ' + r.talking_n + ' speaking' : 'No speaking video') + ' in last ' + r.talking_of + ' (SOP: 3+)</span>';
+  if (r.lane !== 'visual' && r.talking_of && r.talking_n < 3) h += '<span class="k warn">' + (r.talking_n ? 'Only ' + r.talking_n + ' speaking' : 'No speaking video') + ' in last ' + r.talking_of + ' (SOP: 3+)</span>';
   if (r.talking_of == null) h += '<span class="k warn">Speaking not checked</span>';
   if (r.decision !== 'pending') h += '<span class="k dec">' + esc(CR_DEC[r.decision]) + (r.decided_by ? ' · ' + esc(r.decided_by.split('@')[0]) : '') + '</span>';
   if (r.outreach_status) h += '<span class="k">Outreach: ' + esc(r.outreach_status) + '</span>';
@@ -1674,16 +1676,17 @@ async function renderCreators() {
     '<div class="stats">' + stat('In pool', num(R.length)) + stat('To review', num(cnt('pending'))) + stat('Picked', num(cnt('pick')), num(R.filter((r) => r.outreach_status === 'queued').length) + ' queued for outreach') + stat('Maybe', num(cnt('maybe'))) + stat('Passed', num(cnt('pass'))) + '</div>' +
     '<div class="crbar row"><input id="crq" type="search" placeholder="Search handle, name, app, notes" value="' + esc(f.q) + '">' +
     '<select id="crStatus">' + [['pending', 'To review'], ['pick', 'Picked'], ['maybe', 'Maybe'], ['pass', 'Passed'], ['all', 'Everyone']].map(([v, l]) => opt(v, l, f.status)).join('') + '</select>' +
-    '<select id="crPool">' + [['', 'All pools'], ['Batch 1', 'Batch 1 (study / work search)'], ['Batch 2', 'Batch 2 (gym / college / GRWM search)'], ['Batch 3', 'Batch 3 (yap / chatty GRWM tags, proven speaking hit)'], ['Poach', 'Poach (from the library)']].map(([v, l]) => opt(v, l, f.pool)).join('') + '</select>' +
+    '<select id="crPool">' + [['', 'All pools'], ['Batch 1', 'Batch 1 (study / work search)'], ['Batch 2', 'Batch 2 (gym / college / GRWM search)'], ['Batch 3', 'Batch 3 (yap / chatty GRWM tags, proven speaking hit)'], ['Batch 4', 'Batch 4 (lookalikes + vibe pre-screen)'], ['Batch 5', 'Batch 5 (drama keyword search)'], ['Batch 6', 'Batch 6 (drama keywords, cheaper run)'], ['Batch 7', 'Batch 7 (yap hashtags)'], ['Batch 8', 'Batch 8 (gym tags)'], ['Poach', 'Poach (from the library)']].map(([v, l]) => opt(v, l, f.pool)).join('') + '</select>' +
     '<select id="crChan">' + [['', 'Any contact'], ['Email', 'Has email'], ['DM', 'DM only']].map(([v, l]) => opt(v, l, f.chan)).join('') + '</select>' +
     '<select id="crCountry">' + opt('', 'Any country', f.country) + countries.map((c) => opt(c, c, f.country)).join('') + opt('?', 'Not recorded', f.country) + '</select>' +
     '<select id="crTalk">' + [['', 'Anyone'], ['sop', 'Meets SOP (3+ speaking) or not checked'], ['half', 'Speaks in half or more'], ['clips', 'Has speaking videos to watch'], ['none', 'Below SOP (under 3)']].map(([v, l]) => opt(v, l, f.talk)).join('') + '</select>' +
+    '<select id="crLane">' + [['', 'Both lanes'], ['talking', 'Talking (speaks to camera)'], ['visual', 'Visual (no talking needed: reactions, hook to demo)']].map(([v, l]) => opt(v, l, f.lane)).join('') + '</select>' +
     '<select id="crSort">' + [['score', 'Sourcing score'], ['best', 'Best speaking video views'], ['tmed', 'Speaking median views'], ['ratio', 'Best speaking ÷ followers'], ['mult', 'Speaking hit vs their usual'], ['med', 'Median views'], ['foll', 'Followers'], ['recent', 'Recently decided']].map(([v, l]) => opt(v, l, f.sort)).join('') + '</select>' +
     '<button class="kbtn" id="crCsv" title="Picked creators with email, for Instantly">Download picked (CSV)</button></div>' +
     '<div class="crhint">"Speaking videos" counts recent videos with speech, from TikTok auto-captions. Voiceovers count too, so watch before deciding. Default view follows the SOP: 3+ speaking videos among the recent ones. Open a card to watch; deciding inside the card saves and moves to the next one.</div>' +
     '<div class="count" style="padding:10px 0 0" id="crcount"></div><div class="crgrid" id="crgrid"></div>';
   enhancePills(w);
-  const map = { crStatus: 'status', crPool: 'pool', crChan: 'chan', crCountry: 'country', crTalk: 'talk', crSort: 'sort' };
+  const map = { crStatus: 'status', crPool: 'pool', crChan: 'chan', crCountry: 'country', crTalk: 'talk', crLane: 'lane', crSort: 'sort' };
   Object.entries(map).forEach(([id, k]) => $(id).addEventListener('change', (e) => { CR.f[k] = e.target.value; crGrid(); }));
   $('crq').addEventListener('input', (e) => { CR.f.q = e.target.value; crGrid(); });
   $('crCsv').addEventListener('click', crCsv);
