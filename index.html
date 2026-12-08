@@ -320,6 +320,14 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .aisrc{font-size:12px;color:var(--mute);margin:10px 0 0}
 @media (prefers-color-scheme: dark){.aic .k.ready,.aic .k.best{color:#7fdc9d;border-color:#2f6b45;background:#13281b}.aic .k.tells,.aic .k.tested{color:#e8c27a;border-color:#6b5524;background:#2a2112}}
 @media (max-width:640px){.aig{grid-template-columns:1fr}.aic .aif{grid-template-columns:1fr}.apxh{grid-template-columns:44px 1fr}.apxa{grid-column:1/-1}.apt{width:44px}}
+.arun{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}.arun:first-of-type{border-top:0}
+.arunm{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}.arunm .arr{align-self:center;color:var(--mute);font-size:16px;padding:0 2px}.arunm>.c{align-self:center}
+.ain{margin:0;width:64px;display:flex;flex-direction:column;gap:3px}.ain a,.ain>span{display:block;width:64px;aspect-ratio:9/16;border-radius:7px;overflow:hidden;background:var(--chip);position:relative}
+.ain img,.ain video{width:100%;height:100%;object-fit:cover;display:block}.ain i{font-style:normal;font-size:10px;color:var(--mute);position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ain figcaption{font-size:10px;line-height:1.25;color:var(--mute)}.ain figcaption b{display:block;color:inherit;font-weight:700;color:var(--ink,inherit)}.ain.out a{outline:2px solid #1d6b37;outline-offset:-2px}
+.arunt{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.arunt span{color:var(--mute)}.arunt .v{color:inherit}
+.aexin{margin:0 0 10px}.aexin h5,.aprt h5{margin:4px 0 6px;font-size:12.5px}
+@media (max-width:640px){.arun{grid-template-columns:1fr}}
 .bothl{font-size:13.5px;line-height:1.8}.bothl a{cursor:pointer}
 @media (max-width:640px){.aitpl .aif{grid-template-columns:1fr}.aitpl .aif dt{padding-top:6px}}
 
@@ -1444,16 +1452,30 @@ function aiPromptThumb(p) {
   if (!r) return '<div class="apt ph">' + esc(p.kind === 'block' ? 'Aa' : p.kind === 'image' ? 'IMG' : 'VID') + '</div>';
   return '<a class="apt" target="_blank" rel="noopener" href="' + esc(r.result_url) + '">' + (isVid(r.result_url) ? '<video muted playsinline preload="metadata" src="' + esc(r.result_url) + '#t=1"></video>' : '<img loading="lazy" alt="" src="' + esc(r.result_url) + '">') + '</a>';
 }
+function aiInTile(i) { // one input of a run: character sheet image or motion reference video, labeled with its prompt slot
+  const u = i.url && /^https:\/\//.test(i.url) ? i.url : '';
+  const media = !u ? '<i>' + esc(i.kind === 'video' ? 'VID' : 'IMG') + '</i>' : i.kind === 'video' ? '<video muted playsinline preload="metadata" src="' + esc(u) + '#t=1"></video>' : '<img loading="lazy" alt="" src="' + esc(u) + '">';
+  return '<figure class="ain">' + (u ? '<a target="_blank" rel="noopener" href="' + esc(u) + '">' + media + '</a>' : '<span>' + media + '</span>') + '<figcaption><b>' + esc(i.slot || '') + '</b>' + esc(i.label || '') + '</figcaption></figure>';
+}
+function aiOutTile(r) {
+  const u = r.result_url;
+  if (!(isVid(u) || isImg(u))) return u && /^https:\/\//.test(u) ? '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '"><i>Open ↗</i></a><figcaption><b>Result</b>external</figcaption></figure>' : '';
+  return '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (isVid(u) ? '<video muted playsinline preload="metadata" src="' + esc(u) + '#t=1"></video><span class="aip">▶</span>' : '<img loading="lazy" alt="" src="' + esc(u) + '">') + '</a><figcaption><b>Result</b>' + (isVid(u) ? 'video' : 'image') + '</figcaption></figure>';
+}
 function aiPromptHtml(p) {
   const chips = Object.entries(p.params || {}).filter(([k]) => ['resolution', 'duration', 'aspect_ratio'].includes(k)).map(([k, v]) => '<span class="c">' + esc(k === 'duration' ? v + 's' : v) + '</span>').join('');
-  const tests = (p.tests || []).map((r) => '<div class="aprr">' + aiPromptThumb({ tests: [r], kind: p.kind }) + '<div><b>' + esc(r.date || '') + (r.credits != null ? ' · ' + esc(r.credits) + ' credits' : '') + '</b><span>' + esc(r.params || '') + '</span>' + (r.verdict ? '<span class="v">' + esc(r.verdict) + '</span>' : '') +
-    (r.result_url && /^https:\/\//.test(r.result_url) && !isVid(r.result_url) && !isImg(r.result_url) ? '<a target="_blank" rel="noopener" href="' + esc(r.result_url) + '">Open ↗</a>' : '') + '</div></div>').join('');
+  const runs = (p.tests || []).map((r) => '<div class="arun"><div class="arunm">' + (r.inputs || []).map(aiInTile).join('') + ((r.inputs || []).length ? '<span class="arr">→</span>' : '') + aiOutTile(r) + '</div>' +
+    '<div class="arunt"><div class="apxm">' + (r.model ? '<span class="c m">' + esc(r.model) + '</span>' : '') + (r.credits != null ? '<span class="c">' + esc(r.credits) + ' credits</span>' : '') + (r.date ? '<span class="c">' + esc(r.date) + '</span>' : '') + '</div>' +
+    (r.params ? '<span>' + esc(r.params) + '</span>' : '') + (r.verdict ? '<span class="v">' + esc(r.verdict) + '</span>' : '') + '</div></div>').join('');
+  const best = (p.tests || []).find((r) => (r.inputs || []).some((i) => i.url));
   return '<div class="apx' + (p.status === 'superseded' ? ' old' : '') + '">' +
     '<div class="apxh">' + aiPromptThumb(p) + '<div class="apxt"><b>' + esc(p.title) + '</b><div class="apxm"><span class="k ' + esc(p.status) + '">' + esc(PST[p.status] || p.status) + '</span>' + (p.model_short || p.model ? '<span class="c m">' + esc(p.model_short || p.model) + '</span>' : '') + chips + ((p.tests || []).length ? '<span class="c">' + p.tests.length + ' test' + (p.tests.length > 1 ? 's' : '') + '</span>' : '') + '</div></div>' +
     '<div class="apxa"><button class="btn ghost aprc" type="button">Copy</button><button class="btn ghost aprx" type="button">View</button></div></div>' +
-    '<div class="apxb hidden">' + '<dl class="aif">' + (p.inputs ? '<dt>Inputs</dt><dd>' + esc(p.inputs) + '</dd>' : '') + (p.notes ? '<dt>Notes</dt><dd>' + esc(p.notes) + '</dd>' : '') +
+    '<div class="apxb hidden">' +
+      (best ? '<div class="aexin"><h5>Inputs used in the best run</h5><div class="arunm">' + best.inputs.map(aiInTile).join('') + '<span class="c m">' + esc(best.model || p.model_short || '') + '</span></div></div>' : '') +
+      '<dl class="aif">' + (p.model ? '<dt>Model</dt><dd>' + esc(p.model) + '</dd>' : '') + (p.inputs ? '<dt>Inputs</dt><dd>' + esc(p.inputs) + '</dd>' : '') + (p.notes ? '<dt>Notes</dt><dd>' + esc(p.notes) + '</dd>' : '') +
       (p.source ? '<dt>Source</dt><dd>' + (p.source_url && /^https:\/\//.test(p.source_url) ? '<a target="_blank" rel="noopener" href="' + esc(p.source_url) + '">' + esc(p.source) + ' ↗</a>' : esc(p.source)) + '</dd>' : '') + '</dl>' +
-      '<pre>' + esc(p.prompt) + '</pre>' + (tests ? '<div class="aprt"><h5>Test runs</h5>' + tests + '</div>' : '') + '</div></div>';
+      '<pre>' + esc(p.prompt) + '</pre>' + (runs ? '<div class="aprt"><h5>Test runs</h5>' + runs + '</div>' : '') + '</div></div>';
 }
 async function loadAiTpl() {
   const box = $('tplAi'); box.dataset.loaded = '1'; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
