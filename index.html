@@ -277,6 +277,17 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 @media (prefers-color-scheme: dark){.cx .cxst .key.recent b,.cx .cxst .key.recent span{color:#7fdc9d}.cx .cxst .key.stale b{color:#e8c27a}}
 .cx .cxs.wide{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-width:none}.cx .cxs.wide .card .meta{display:block}
 .cx .cf{font-size:14px;margin:6px 0 2px;line-height:1.45}
+.tseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin:0 0 14px}
+.tseg button{height:34px;padding:0 18px;border:0;background:none;color:var(--mute);font-weight:600;font-size:13px;cursor:pointer}
+.tseg button.on{background:var(--chip);color:var(--ink)}
+.aitpl .aif{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:13.5px;line-height:1.5;margin:10px 0 8px}.aitpl .aif dt{color:var(--mute);font-size:12px;padding-top:2px}.aitpl .aif dd{margin:0;white-space:pre-line}
+.aitpl .k.ready{color:#1d6b37;border-color:#1d6b37}.aitpl .k.tells{color:#9a6a1c;border-color:#9a6a1c}
+@media (prefers-color-scheme: dark){.aitpl .k.ready{color:#7fdc9d;border-color:#7fdc9d}.aitpl .k.tells{color:#e8c27a;border-color:#e8c27a}}
+.aitpl .lnk{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;font-size:13px;color:inherit;text-decoration:none;max-width:560px}.aitpl .lnk b{display:block}.aitpl .lnk span{color:var(--mute)}
+.aitpl .egn{font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.35}
+.bothl{font-size:13.5px;line-height:1.8}.bothl a{cursor:pointer}
+@media (max-width:640px){.aitpl .aif{grid-template-columns:1fr}.aitpl .aif dt{padding-top:6px}}
+
 .tr .k.tpl{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.tr .k.both{background:light-dark(#257de0,#338ced);color:#fff}
 .cx .cxmore{margin-top:6px}.cxg{margin:10px 0}.cxg h4{margin:0 0 6px;font-size:14px}.cxg h4 span{color:var(--mute);font-weight:400;font-size:12.5px}.cxg .cxall{margin-top:6px}
 @media(max-width:760px){.cx .cxs{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -445,13 +456,16 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   </div>
 </main>
 <main id="vHooks" class="trends hidden">
-  <div class="row"><select id="hLayer"><option value="cross">Cross-app templates</option><option value="hook">Hook formulas</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
+  <div class="tseg" id="tSeg" role="tablist"><button data-t="ugc" class="on">UGC</button><button data-t="ads">Ads</button><button data-t="ai">AI</button></div>
+  <div class="row" id="hRow"><select id="hLayer"><option value="cross">Cross-app templates</option><option value="hook">Hook formulas</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
     <select id="hFam"><option value="">All families</option></select>
     <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select>
     <select id="xSort"><option value="recent">Latest outlier</option><option value="apps">Most apps</option><option value="hits90">Most outliers, last 90 days</option><option value="hits">Most outliers overall</option></select>
     <select id="xRole"><option value="">Any app role</option></select><select id="xFit"><option value="">Any product</option></select><select id="xTalk"><option value="">Talking or not</option><option value="none">No talking</option><option value="talking">Talking</option></select></div>
   <div class="count" id="hcount" style="padding:0 0 10px"></div>
   <div id="hookList"></div>
+  <div id="tplAds" class="hidden"></div>
+  <div id="tplAi" class="hidden"></div>
 </main>
 <main id="vProfile" class="hidden"><div class="prof" id="prof"></div></main>
 <main id="vGrowth" class="hidden"><div class="prof" id="gwrap"></div></main>
@@ -1315,6 +1329,87 @@ async function crossMore(btn, kind) {
 }
 $('hookList').addEventListener('click', (e) => { const b = e.target.closest('[data-cv],[data-ca]'); if (b) crossMore(b, b.dataset.ca ? 'ads' : 'ugc'); });
 ['hLayer', 'hFam', 'hSort', 'xSort', 'xRole', 'xFit', 'xTalk'].forEach((id) => $(id).addEventListener('change', loadHooks));
+// ---- Templates sub-tabs (Reina 2026-12-08): UGC = cross-app organic templates; Ads = ad skeletons from the ads library; AI = what AI video can make today ----
+let TSEG = 'ugc';
+function setTSeg(t) {
+  if (!['ugc', 'ads', 'ai'].includes(t)) t = 'ugc';
+  TSEG = t;
+  document.querySelectorAll('#tSeg button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  ['hRow', 'hcount', 'hookList'].forEach((id) => $(id).classList.toggle('hidden', t !== 'ugc'));
+  $('tplAds').classList.toggle('hidden', t !== 'ads'); $('tplAi').classList.toggle('hidden', t !== 'ai');
+  if (t === 'ads' && !$('tplAds').dataset.loaded) loadAdTpl();
+  if (t === 'ai' && !$('tplAi').dataset.loaded) loadAiTpl();
+}
+$('tSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.t === 'ugc' ? '#hooks' : '#hooks/' + b.dataset.t; });
+
+let ADTPL = null, ADTPL_ADS = new Map(), ADTPL_BOTH = [];
+async function loadAdTpl() {
+  const box = $('tplAds'); box.dataset.loaded = '1'; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const [sRes, xRes] = await Promise.all([
+    sb.from('ad_skeleton_cards').select('*'),
+    sb.from('cross_templates').select('key,name,status,n_ads,top_ad_impressions,n_ugc,n_apps').gt('n_ads', 0).in('status', ['template', 'watch']).order('top_ad_impressions', { ascending: false, nullsFirst: false }),
+  ]);
+  if (sRes.error) { box.textContent = 'Could not load: ' + sRes.error.message; box.dataset.loaded = ''; return; }
+  ADTPL = sRes.data || []; ADTPL_BOTH = xRes.data || [];
+  const keys = [...new Set(ADTPL.flatMap((t) => t.top_keys || []))];
+  const aRes = keys.length ? await sb.from('ads').select(AD_COLS).in('ad_key', keys) : { data: [] };
+  ADTPL_ADS = new Map((aRes.data || []).map((r) => [r.ad_key, r]));
+  renderAdTpl();
+}
+function renderAdTpl() {
+  const box = $('tplAds'), srt = (box.querySelector('#adTplSort') || {}).value || 'ads';
+  const cmp = { ads: (a, b) => b.n_ads - a.n_ads, top: (a, b) => (b.top_impressions || 0) - (a.top_impressions || 0), ai: (a, b) => (+b.pct_ai || 0) - (+a.pct_ai || 0) || b.n_ads - a.n_ads }[srt];
+  const st = (v, l, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
+  const card = (t) => {
+    const ads = (t.top_keys || []).map((k) => ADTPL_ADS.get(k)).filter(Boolean).slice(0, 5);
+    return '<div class="tr cx"><h3>' + esc(t.skeleton) + (+t.pct_ai >= 20 ? ' <span class="k">' + esc(t.pct_ai) + '% AI-made</span>' : '') + '</h3>' +
+      '<div class="cxst">' + st(num(t.n_ads), 'ads', 'key') + st(num(t.n_brands), 'brands', 'key') + '<i class="sep"></i>' +
+      st(num(t.top_impressions || 0), 'top est. impressions') + st(num(Math.round(t.median_impressions || 0)), 'median per ad') +
+      (t.pct_real != null ? st(t.pct_real + '%', 'real person on camera') : '') + st(t.pct_ai + '%', 'AI-made') + (t.last_seen ? st(day(t.last_seen), 'last seen running') : '') + '</div>' +
+      (t.definition ? '<div class="cf">' + esc(t.definition) + '</div>' : '') +
+      (ads.length ? '<div class="cxs">' + ads.map((r) => adCardHtml(r)).join('') + '</div>' : '') +
+      '<div class="acts"><button class="btn ghost" data-sk="' + esc(t.skeleton) + '">All ' + num(t.n_ads) + ' ads →</button></div></div>';
+  };
+  box.innerHTML = '<div class="row" style="margin:0 0 10px"><select id="adTplSort"><option value="ads">Most ads</option><option value="top">Top impressions</option><option value="ai">Most AI-made</option></select></div>' +
+    '<p class="count" style="padding:0 0 10px">' + ADTPL.length + ' ad structures across the ads library, from the ad tagging (one structure per ad). Covers are the biggest ads by est. impressions.</p>' +
+    [...ADTPL].sort(cmp).map(card).join('') +
+    (ADTPL_BOTH.length ? '<div class="sechd2" style="margin-top:28px"><h2>Also runs as organic UGC</h2><span>Cross-app UGC templates that brands also run as ads. Open one to see its videos and ads.</span></div><div class="bothl">' +
+      ADTPL_BOTH.map((x) => '<div><a data-cx="' + esc(x.key) + '">' + esc(x.name) + '</a> <span style="color:var(--mute)">· ' + num(x.n_ads) + ' ads, top ' + num(x.top_ad_impressions || 0) + ' · ' + num(x.n_ugc) + ' UGC videos, ' + num(x.n_apps) + ' apps</span></div>').join('') + '</div>' : '');
+  const sel = box.querySelector('#adTplSort'); sel.value = srt; sel.addEventListener('change', renderAdTpl);
+  box.querySelectorAll('[data-sk]').forEach((b) => b.addEventListener('click', () => goAds({ askeleton: b.dataset.sk })));
+  box.querySelectorAll('[data-cx]').forEach((a) => a.addEventListener('click', async () => {
+    location.hash = '#hooks'; if (!CROSS) await loadCross();
+    setTimeout(() => document.getElementById('cx-' + a.dataset.cx)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }));
+  bindCards(box);
+}
+
+const AI_MAT = { ready: ['Ready', 'Good enough to ship now'], tells: ['Works, with tells', 'Usable; check the weak spots below before scaling'], not_yet: ['Not yet', 'Still breaks too often'] };
+async function loadAiTpl() {
+  const box = $('tplAi'); box.dataset.loaded = '1'; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const { data, error } = await sb.from('ai_templates').select('*').order('sort');
+  if (error) { box.textContent = 'Could not load: ' + error.message; box.dataset.loaded = ''; return; }
+  const ids = [...new Set((data || []).flatMap((t) => (t.examples || []).filter((e) => e.kind === 'ad').map((e) => e.id)))];
+  const aRes = ids.length ? await sb.from('ads').select(AD_COLS).in('ad_key', ids) : { data: [] };
+  const ads = new Map((aRes.data || []).map((r) => [r.ad_key, r]));
+  const row = (l, v) => v ? '<dt>' + esc(l) + '</dt><dd>' + esc(v) + '</dd>' : '';
+  const card = (t) => {
+    const m = AI_MAT[t.maturity] || [t.maturity, ''];
+    const egAds = (t.examples || []).filter((e) => e.kind === 'ad' && ads.has(e.id));
+    const egLinks = (t.examples || []).filter((e) => e.kind === 'link' && /^https:\/\//.test(e.url || ''));
+    return '<div class="tr cx aitpl"><h3>' + esc(t.name) + ' <span class="k ' + esc(t.maturity) + '" title="' + esc(m[1]) + '">' + esc(m[0]) + '</span></h3>' +
+      (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
+      '<dl class="aif">' + row('Replaces', t.replaces) + row('How it\'s made', t.how) + row('Tools', t.tools) + row('Cost', t.cost) + row('Watch out', t.tells) + '</dl>' +
+      (egLinks.length ? egLinks.map((e) => '<a class="lnk" target="_blank" rel="noopener" href="' + esc(e.url) + '"><b>' + esc(e.label || e.url) + ' ↗</b><span>' + esc(e.note || '') + '</span></a>').join('') : '') +
+      (egAds.length ? '<div class="cxs">' + egAds.map((e) => '<div>' + adCardHtml(ads.get(e.id)) + (e.note ? '<div class="egn">' + esc(e.note) + '</div>' : '') + '</div>').join('') + '</div>' : '') +
+      (t.source ? '<div class="m" style="color:var(--mute);font-size:12px;margin-top:6px">Sources: ' + esc(t.source) + '</div>' : '') + '</div>';
+  };
+  const ugc = (data || []).filter((t) => t.lane === 'ugc'), ad = (data || []).filter((t) => t.lane === 'ad');
+  box.innerHTML = '<p class="count" style="padding:0 0 10px">What AI video can make today, and how. Each card says what it replaces in our UGC and ad templates, the steps and tools, cost, and where it still gives itself away.</p>' +
+    '<div class="sechd2"><h2>UGC-style</h2><span>Made to pass as a real creator\'s post.</span></div>' + (ugc.map(card).join('') || '<p class="count" style="padding:0">None yet.</p>') +
+    '<div class="sechd2" style="margin-top:28px"><h2>Ad-style</h2><span>Cinematic, animated or hard-sell creative that is openly an ad.</span></div>' + (ad.map(card).join('') || '<p class="count" style="padding:0">None yet.</p>');
+  bindCards(box);
+}
 $('hookTpl').addEventListener('change', () => loadVideos(true));
 $('ahookTpl').addEventListener('change', () => loadAds(true));
 
@@ -1969,7 +2064,7 @@ function tlDraw(L) {
 window.addEventListener('resize', () => { if (!$('vTimelines').classList.contains('hidden') && $('tlwrap').dataset.cat) renderTimelines(); });
 
 function route() {
-  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks', gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', tl = h === '#timelines' || h.startsWith('#tl='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !tl;
+  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', tl = h === '#timelines' || h.startsWith('#tl='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !tl;
   $('vTimelines').classList.toggle('hidden', !tl); $('tTimelines').classList.toggle('on', tl); if (!tl) { const tt = document.querySelector('.tltip'); if (tt) tt.hidden = true; }
   $('vCreators').classList.toggle('hidden', !cr); $('tCreators').classList.toggle('on', cr); if (!cr) closeCreator();
   $('vClients').classList.toggle('hidden', !cl && !cp); $('tClients').classList.toggle('on', cl || cp); $('vInsights').classList.toggle('hidden', !ui && !up); $('tInsights').classList.toggle('on', ui || up);
@@ -1979,7 +2074,8 @@ function route() {
   $('vTrends').classList.toggle('hidden', !tr); $('vHooks').classList.toggle('hidden', !hk); $('tHooks').classList.toggle('on', hk); $('vProfile').classList.toggle('hidden', !pf); $('vGrowth').classList.toggle('hidden', !gl && !gp); 
   $('tVideos').classList.toggle('on', v); $('tAds').classList.toggle('on', a); $('tPlaybooks').classList.toggle('on', pb || pf); $('tTrends').classList.toggle('on', tr);
   if (tr && !$('extList').dataset.loaded) { $('extList').dataset.loaded = '1'; loadExtTrends(); loadSounds(); loadLibMemes(); }
-  if (hk && !$('hookList').children.length) loadHooks();
+  if (hk) setTSeg(h.startsWith('#hooks/') ? h.slice(7) : 'ugc');
+  if (hk && TSEG === 'ugc' && !$('hookList').children.length) loadHooks();
   loadHT();
   if (v && !$('grid').children.length) loadVideos(true);
   if (a && !$('agrid').children.length) loadAds(true);
