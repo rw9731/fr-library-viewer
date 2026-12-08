@@ -285,6 +285,12 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 @media (prefers-color-scheme: dark){.aitpl .k.ready{color:#7fdc9d;border-color:#7fdc9d}.aitpl .k.tells{color:#e8c27a;border-color:#e8c27a}}
 .aitpl .lnk{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;font-size:13px;color:inherit;text-decoration:none;max-width:560px}.aitpl .lnk b{display:block}.aitpl .lnk span{color:var(--mute)}
 .aitpl .egn{font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.35}
+.aitpl .aprs{margin:12px 0 4px;border-top:1px solid var(--line);padding-top:10px}.aitpl .aprs h4{margin:0 0 6px;font-size:13px}
+.aitpl .apr{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0}.aitpl .apr.old{opacity:.7}.aitpl .apr summary{cursor:pointer;font-size:13.5px}.aitpl .apr .am{color:var(--mute);font-size:12px}
+.aitpl .k.best{color:#1d6b37;border-color:#1d6b37}.aitpl .k.works{color:#1d6b37;border-color:var(--line)}.aitpl .k.untested,.aitpl .k.superseded,.aitpl .k.tested{color:var(--mute)}
+.aitpl .aprw{position:relative;margin:8px 0}.aitpl .aprw pre{white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--chip);border-radius:8px;padding:10px 12px;margin:0;max-height:340px;overflow:auto}.aitpl .aprc{position:absolute;top:6px;right:6px;height:28px;padding:0 10px;font-size:12px}
+.aitpl .aprt{font-size:12.5px;line-height:1.5;margin-top:6px}.aitpl .aprt>div{margin:4px 0}.aitpl .aprt span{color:var(--mute)}
+@media (prefers-color-scheme: dark){.aitpl .k.best{color:#7fdc9d;border-color:#7fdc9d}}
 .bothl{font-size:13.5px;line-height:1.8}.bothl a{cursor:pointer}
 @media (max-width:640px){.aitpl .aif{grid-template-columns:1fr}.aitpl .aif dt{padding-top:6px}}
 
@@ -1385,9 +1391,30 @@ function renderAdTpl() {
 }
 
 const AI_MAT = { ready: ['Ready', 'Good enough to ship now'], tells: ['Works, with tells', 'Usable; check the weak spots below before scaling'], not_yet: ['Not yet', 'Still breaks too often'] };
+// Prompt library (table ai_prompts, Reina 2026-12-08): exact prompts, model, params, inputs and every test run, under each AI card.
+const PST = { best: 'Best so far', works: 'Works', tested: 'Tested', untested: 'Not tested yet', superseded: 'Replaced' };
+function promptsHtml(list) {
+  if (!list.length) return '';
+  const prm = (o) => Object.entries(o || {}).map(([k, v]) => k.replace(/_/g, ' ') + ' ' + v).join(' · ');
+  const item = (p) => '<details class="apr' + (p.status === 'superseded' ? ' old' : '') + '"><summary><b>' + esc(p.title) + '</b> <span class="k ' + esc(p.status) + '">' + esc(PST[p.status] || p.status) + '</span>' +
+    (p.model ? ' <span class="am">' + esc(p.model) + '</span>' : '') + '</summary>' +
+    '<dl class="aif">' + (prm(p.params) ? '<dt>Settings</dt><dd>' + esc(prm(p.params)) + '</dd>' : '') + (p.inputs ? '<dt>Inputs</dt><dd>' + esc(p.inputs) + '</dd>' : '') + (p.notes ? '<dt>Notes</dt><dd>' + esc(p.notes) + '</dd>' : '') +
+    (p.source ? '<dt>Source</dt><dd>' + (p.source_url && /^https:\/\//.test(p.source_url) ? '<a target="_blank" rel="noopener" href="' + esc(p.source_url) + '">' + esc(p.source) + ' ↗</a>' : esc(p.source)) + '</dd>' : '') + '</dl>' +
+    '<div class="aprw"><button class="btn ghost aprc" type="button">Copy prompt</button><pre>' + esc(p.prompt) + '</pre></div>' +
+    ((p.tests || []).length ? '<div class="aprt"><b>Test runs</b>' + p.tests.map((r) => '<div>' + esc(r.date || '') + ' · ' + esc(r.params || '') + (r.credits != null ? ' · ' + esc(r.credits) + ' credits' : '') +
+      (r.result_url && /^https:\/\//.test(r.result_url) ? ' · <a target="_blank" rel="noopener" href="' + esc(r.result_url) + '">result ↗</a>' : '') + (r.verdict ? '<br><span>' + esc(r.verdict) + '</span>' : '') + '</div>').join('') + '</div>' : '') + '</details>';
+  return '<div class="aprs"><h4>Prompts (' + list.length + ')</h4>' + list.map(item).join('') + '</div>';
+}
+$('tplAi').addEventListener('click', (e) => {
+  const b = e.target.closest('.aprc'); if (!b) return;
+  const txt = b.parentElement.querySelector('pre').textContent;
+  const done = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy prompt'; }, 1500); };
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, () => { const r = document.createRange(); r.selectNodeContents(b.parentElement.querySelector('pre')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = 'Press Cmd+C'; });
+});
 async function loadAiTpl() {
   const box = $('tplAi'); box.dataset.loaded = '1'; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
-  const { data, error } = await sb.from('ai_templates').select('*').order('sort');
+  const [{ data, error }, pRes] = await Promise.all([sb.from('ai_templates').select('*').order('sort'), sb.from('ai_prompts').select('*').order('sort')]);
+  const PR = new Map(); (pRes.data || []).forEach((p) => { if (!PR.has(p.template_key)) PR.set(p.template_key, []); PR.get(p.template_key).push(p); });
   if (error) { box.textContent = 'Could not load: ' + error.message; box.dataset.loaded = ''; return; }
   const ids = [...new Set((data || []).flatMap((t) => (t.examples || []).filter((e) => e.kind === 'ad').map((e) => e.id)))];
   const aRes = ids.length ? await sb.from('ads').select(AD_COLS).in('ad_key', ids) : { data: [] };
@@ -1402,6 +1429,7 @@ async function loadAiTpl() {
       '<dl class="aif">' + row('Replaces', t.replaces) + row('How it\'s made', t.how) + row('Tools', t.tools) + row('Cost', t.cost) + row('Watch out', t.tells) + '</dl>' +
       (egLinks.length ? egLinks.map((e) => '<a class="lnk" target="_blank" rel="noopener" href="' + esc(e.url) + '"><b>' + esc(e.label || e.url) + ' ↗</b><span>' + esc(e.note || '') + '</span></a>').join('') : '') +
       (egAds.length ? '<div class="cxs">' + egAds.map((e) => '<div>' + adCardHtml(ads.get(e.id)) + (e.note ? '<div class="egn">' + esc(e.note) + '</div>' : '') + '</div>').join('') + '</div>' : '') +
+      promptsHtml(PR.get(t.key) || []) +
       (t.source ? '<div class="m" style="color:var(--mute);font-size:12px;margin-top:6px">Sources: ' + esc(t.source) + '</div>' : '') + '</div>';
   };
   const ugc = (data || []).filter((t) => t.lane === 'ugc'), ad = (data || []).filter((t) => t.lane === 'ad');
