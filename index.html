@@ -246,6 +246,22 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .pact{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.pact .btn{height:36px;padding:0 14px;font-size:14px}
 .tract{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2fr);gap:10px;margin:10px 0;align-items:start}.tract .stats{margin:0;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.tract.noheat{grid-template-columns:1fr}
 @media(max-width:760px){.tract{grid-template-columns:1fr}.kpi{padding:0 14px}}
+.apst{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px 12px;margin:10px 0}
+.apst-h{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}.apst-h b{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}.apst-h span{font-size:12px;color:var(--mute)}
+.stk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 18px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.stk h6{margin:0;font-size:11px;font-weight:600;color:var(--mute);letter-spacing:.02em}.stk b{display:block;font-size:22px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}.stk b i{font-style:normal;font-size:13px;font-weight:500;color:var(--mute);margin-left:2px}.stk small{display:block;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.stk .up{color:light-dark(#1f8a5b,#3fbf86);font-weight:600}.stk .dn{color:light-dark(#c4472f,#f07a62);font-weight:600}
+.stc{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin-top:12px}@media(max-width:760px){.stc{grid-template-columns:1fr}}
+.stch h5{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--ink)}.stch h5 span{font-weight:400;color:var(--mute);margin-left:4px}
+.stg{display:grid;grid-template-columns:auto 1fr;column-gap:8px;padding-top:14px}
+.sty{position:relative;height:96px;min-width:38px;font-size:10px;color:var(--mute);font-variant-numeric:tabular-nums}.sty span{position:absolute;right:0;transform:translateY(-50%);line-height:1;white-space:nowrap}
+.stb{position:relative;height:96px;display:flex;align-items:flex-end;gap:4px;border-top:1px dashed var(--line);border-bottom:1px solid var(--line2);background:linear-gradient(to bottom,transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px))}
+.stb>div{flex:1;height:100%;position:relative;display:flex;align-items:flex-end;cursor:default}.stb i{display:block;width:100%;height:var(--h);background:var(--c);border-radius:3px 3px 0 0;opacity:.9}
+.stb em{position:absolute;bottom:calc(var(--h) + 3px);left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;background:var(--card);padding:0 2px;border-radius:3px}
+.stb>div.lab em,.stb>div:hover em{opacity:1}.stb>div:hover i{opacity:1}.stb:hover>div.lab:not(:hover) em{opacity:0}
+.stx{display:flex;gap:4px;margin-top:3px;font-size:10px;color:var(--mute)}.stx span{flex:1;text-align:center;white-space:nowrap;overflow:visible}
+.stb>div:last-child em{left:auto;right:0;transform:none}.tract.noheat:has(> .stats:empty){display:none}
+.apst-f{margin-top:10px;font-size:11px;color:var(--mute)}
 .sig{display:grid;grid-template-columns:132px 1fr 30px;gap:4px 8px;align-items:center;font-size:12px;color:var(--mute);margin-top:6px}.sig i{display:block;height:6px;border-radius:3px;background:var(--hot)}.sig .bg{background:var(--chip);border-radius:3px}
 .srcs{font-size:12px;color:var(--mute);margin:4px 0 0;overflow-wrap:anywhere}.srcs a{color:inherit;margin-right:10px}
 .bclist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.bclist a{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--ink);text-decoration:none}.bclist a span{color:var(--mute);margin-left:6px}
@@ -806,9 +822,35 @@ function goAds(filters) {
 let playbooks = [], skeletons = [], pbThumbs = {}, pstats = {}, pcounts = {}, prank = {};
 const isLab = (name) => (pstats[name]?.segment || '').startsWith('Model lab') ? 1 : 0;
 const money = (n) => !n ? '' : n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace(/\.0$/, '') + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1e3) + 'K';
-const ST_NOTE = 'Sensor Tower top 5000 non-game, global, Dec 2025 to Nov 2026';
-const stSpark = (m, label) => { const pts = (m || []).map((v, k) => v == null ? null : [k, v]).filter(Boolean), mx = Math.max(...pts.map((q) => q[1]), 1); return pts.length > 1 ? '<svg width="120" height="26" viewBox="0 0 120 26" style="display:block;margin:4px 0" aria-label="' + label + '"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="' + pts.map((q) => (q[0] * 120 / 11).toFixed(1) + ',' + (24 - q[1] / mx * 22).toFixed(1)).join(' ') + '"/></svg>' : ''; };
-const stSplit = (ios, gp, f) => [ios ? 'iOS ' + f(ios) : 'iOS below top 5000', gp ? 'Android ' + f(gp) : 'Android below top 5000'].join(' · ');
+const AP_M = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+const apNice = (v) => { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)); for (const m of [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10]) if (m * p >= v * 1.04) return m * p; return 10 * p; };
+const apMoney = (n) => n ? money(n) : '$0';
+const apNum = (n) => n ? num(n) : '0';
+const apDelta = (a, b, vs) => a == null || !b ? '' : (() => { const d = (a / b - 1) * 100; return '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(Math.abs(d) < 10 ? 1 : 0) + '%</span> vs ' + vs; })();
+const apChart = (title, vals, fmt, color) => {
+  const v = (vals || []).map((x) => x == null ? null : +x), mx = Math.max(0, ...v.filter((x) => x != null)), top = apNice(mx);
+  const last = v.length - 1, peak = v.indexOf(mx);
+  return '<div class="stch"><h5>' + title + ' <span>Dec ’25 – Nov ’26</span></h5><div class="stg"><div class="sty">' + [top, top / 2, 0].map((t, k) => '<span style="top:' + k * 50 + '%">' + fmt(t) + '</span>').join('') + '</div>' +
+    '<div class="stb" style="--c:' + color + '">' + v.map((x, k) => { const h = x == null ? 0 : Math.max(x / top * 100, x > 0 ? 1.5 : 0); return '<div class="' + ((k === last || (k === peak && last - peak > 1)) && x ? 'lab' : '') + '" style="--h:' + h.toFixed(1) + '%" title="' + AP_M[k] + (k ? ' 2026' : ' 2025') + ': ' + (x == null ? 'not live / no data' : fmt(x)) + '">' + (x == null ? '' : '<i></i><em>' + fmt(x) + '</em>') + '</div>'; }).join('') + '</div>' +
+    '<div></div><div class="stx">' + AP_M.map((m) => '<span>' + m + '</span>').join('') + '</div></div></div>';
+};
+const apStore = (a) => {
+  if (!a || !a.rev_12m) return '';
+  const r = a.monthly || [], d = a.dl_monthly || [], n = r.length - 1;
+  const rNov = r[n] == null ? null : r[n] * 1e3, rOct = r[n - 1] == null ? null : r[n - 1] * 1e3, dNov = d[n], dOct = d[n - 1];
+  const split = (i, g, f) => 'iOS ' + (i ? f(i) : '—') + ' · Android ' + (g ? f(g) : '—');
+  const K = (h, v, sub) => '<div><h6>' + h + '</h6><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  return '<div class="apst"><div class="apst-h"><b>App stores · Sensor Tower</b><span>' + [a.released ? 'launched ' + esc(a.released) : '', a.rank_ios ? '#' + esc(a.rank_ios) + ' iOS non-game by revenue' : '', a.rank_gp ? '#' + esc(a.rank_gp) + ' Google Play' : ''].filter(Boolean).join(' · ') + '</span></div>' +
+    '<div class="stk">' +
+    K('Revenue · 12 mo', esc(money(a.rev_12m)), split(a.ios_12m, a.gp_12m, money)) +
+    K('Revenue · Nov', rNov != null ? esc(apMoney(rNov)) + '<i>/mo</i>' : '—', apDelta(rNov, rOct, 'Oct')) +
+    K('Downloads · 12 mo', a.dl_12m ? esc(num(a.dl_12m)) : '—', split(a.ios_dl_12m, a.gp_dl_12m, num)) +
+    K('Downloads · Nov', dNov != null ? esc(apNum(dNov)) + '<i>/mo</i>' : '—', apDelta(dNov, dOct, 'Oct')) +
+    (a.mau ? K('MAU · Nov', esc(num(a.mau)), a.dau ? esc(num(a.dau)) + ' DAU · ' + Math.round(a.dau / a.mau * 100) + '% daily' : '') : '') +
+    (a.dl_12m ? K('Revenue / download', '$' + (a.rev_12m / a.dl_12m).toFixed(2), rNov && dNov ? 'Nov $' + (rNov / dNov).toFixed(2) : '') : '') +
+    '</div><div class="stc">' + apChart('Revenue by month', r.map((x) => x == null ? null : x * 1e3), apMoney, 'light-dark(#1f8a5b,#3fbf86)') + apChart('Downloads by month', d, apNum, 'light-dark(#3b6fd4,#6f9cf0)') + '</div>' +
+    '<div class="apst-f">Global app-store gross spend (no ad revenue), iOS + Google Play, Dec 2025 to Nov 2026. — = below that store’s top 5000 non-game. Hover a bar for the month’s value.</div></div>';
+};
 async function loadStats() {
   if (Object.keys(pstats).length) return;
   const [st, ct, rk] = await Promise.all([sb.from('product_stats').select('*'), sb.from('ads_product_counts').select('product,n').limit(1000), sb.from('playbook_rank').select('product,pb_rank,pb_tier,ugc_hits,ugc_n,ugc_accts,infl_n,brand_n,ads_n').limit(2000)]);
@@ -1005,14 +1047,12 @@ async function renderProfile(name) {
       '<div class="stats">' +
       S('Revenue', st.revenue_usd ? money(st.revenue_usd) : '', [esc(st.revenue_metric || ''), esc(st.revenue_as_of || ''), st.revenue_confidence ? esc(st.revenue_confidence) : '', src(st.revenue_source)].filter(Boolean).join(' · ') +
         (st.revenue_prior_usd && st.revenue_usd ? '<br>from ' + esc(money(st.revenue_prior_usd)) + ' (' + esc(st.revenue_prior_as_of || '') + ') · ' + (st.revenue_usd / st.revenue_prior_usd).toFixed(1) + '×' : '')) +
-      (st.app_st?.rev_12m ? S('App store revenue (12 mo)', money(st.app_st.rev_12m) + '/yr', (() => { const a = st.app_st, m = a.monthly || [], last = m[m.length - 1], ago = m[m.length - 4]; return stSpark(m, 'Monthly revenue Dec 2025 to Nov 2026') + [stSplit(a.ios_12m, a.gp_12m, money), last != null ? 'Nov ' + money(last * 1e3) + '/mo' + (ago ? ' (' + (last / ago).toFixed(1) + '× vs Aug)' : '') : '', a.dl_12m ? '$' + (a.rev_12m / a.dl_12m).toFixed(2) + ' per download' : '', a.released ? 'launched ' + esc(a.released) : '', a.rank_ios ? '#' + esc(a.rank_ios) + ' iOS non-game by revenue' : a.rank ? '#' + esc(a.rank) + ' non-game by revenue' : '', ST_NOTE].filter(Boolean).join(' · '); })()) : '') +
       S('Valuation', st.valuation_usd ? money(st.valuation_usd) : '', esc(st.valuation_as_of || '')) +
       S('Raised', st.funding_usd ? money(st.funding_usd) : '', [esc(st.last_round || ''), esc(st.last_round_date || ''), st.lead_investors ? 'led by ' + esc(st.lead_investors) : ''].filter(Boolean).join(' · ')) +
       S('Web traffic', st.monthly_visits ? num(st.monthly_visits) + '/mo' : st.tranco_rank ? 'Top ' + num(st.tranco_rank) : '', [st.monthly_visits ? src(st.visits_source) : '', st.tranco_rank ? 'Tranco rank #' + esc(Number(st.tranco_rank).toLocaleString()) : '', st.website ? src('https://' + String(st.website).replace(/^https?:\/\//, ''), st.website) : ''].filter(Boolean).join(' · ')) +
       S('IG followers', st.ig_followers ? num(st.ig_followers) : '', st.ig_handle ? src('https://www.instagram.com/' + encodeURIComponent(String(st.ig_handle).replace(/^@/, '')) + '/', st.ig_handle) + (st.partnership_posts ? ' · ' + esc(st.partnership_posts) + ' paid-partnership posts (6 mo)' : '') : '') +
-      (st.users || !st.app_st?.mau ? VS('Users', st.users) : S('Users', num(st.app_st.mau) + ' MAU', [st.app_st.dau ? num(st.app_st.dau) + ' DAU' : '', 'Sensor Tower, Nov 2026'].filter(Boolean).join(' · '))) +
-      (st.app_st?.dl_12m ? S('App downloads (12 mo)', num(st.app_st.dl_12m) + '/yr', (() => { const a = st.app_st, m = a.dl_monthly || [], last = m[m.length - 1], ago = m[m.length - 4]; return stSpark(m, 'Monthly downloads Dec 2025 to Nov 2026') + [stSplit(a.ios_dl_12m, a.gp_dl_12m, num), last != null ? 'Nov ' + num(last) + '/mo' + (ago ? ' (' + (last / ago).toFixed(1) + '× vs Aug)' : '') : '', st.downloads ? 'other source: ' + esc(st.downloads) : '', 'Sensor Tower'].filter(Boolean).join(' · '); })()) : VS('Downloads', st.downloads)) +
-      '</div></div>' + (st.buzz_note ? '<div class="cols">' + B('Why people talk about it' + (st.buzz_level ? ' · buzz ' + st.buzz_level + '/5' : ''), st.buzz_note) + (st.investors ? B('Notable investors', st.investors) : '') + '</div>' : '') +
+      VS('Users', st.users) + VS('Downloads', st.downloads) +
+      '</div></div>' + apStore(st.app_st) + (st.buzz_note ? '<div class="cols">' + B('Why people talk about it' + (st.buzz_level ? ' · buzz ' + st.buzz_level + '/5' : ''), st.buzz_note) + (st.investors ? B('Notable investors', st.investors) : '') + '</div>' : '') +
       (st.sources ? '<div class="srcs">Sources: ' + String(st.sources).split(/\s+/).filter(safeUrl).map((u) => src(u)).join('') + '</div>' : '') : '') +
     (subs.length ? '<div class="box" style="margin-top:12px"><h4>Other ad pages in their library</h4><div>' + subs.map((r) => esc(r.advertiser) + ' (' + esc(r.role) + (r.sub_brand ? ': ' + esc(r.sub_brand) : '') + ', ' + esc(r.ads) + ' ads)').join('\n') + '</div></div>' : '') +
     (BC.length ? '<div class="box" style="margin-top:12px" id="s-bc"><h4>Paid-partnership posts (Meta branded content) · ' + BC.length + ' posts by ' + bcCreators.length + ' creators</h4><div class="bclist">' +
