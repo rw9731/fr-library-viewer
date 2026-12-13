@@ -985,7 +985,7 @@ async function renderProfile(name) {
   const perf = (st, unit, base) => !st ? '' : '<span class="tag' + (st.idx >= 1.5 ? ' both' : '') + '">' + 'avg ' + esc(num(Math.round(st.avg))) + ' ' + unit + ' · ' + st.idx.toFixed(1) + '× their median</span>';
   // Is this template still working? (Reina 12-13) templates.recency_status from refresh_template_recency(), standard section 5.
   const RC = { hitting: ['Hitting now', 'rc-live'], moved_to_paid: ['Moved to paid', 'rc-live'], ads_running: ['Ads still running', 'rc-live'],
-    fading: ['Fading', 'rc-warn'], dropped: ['Dropped', 'rc-warn'], ads_stopped: ['Ads stopped', 'rc-warn'],
+    fading: ['Fading', 'rc-warn'], dropped: ['Dropped', 'rc-warn'], ads_stopped: ['Ads stopped', 'rc-warn'], app_quiet: ['App went quiet', 'rc-warn'],
     data_stale: ['No recent data', 'rc-dim'], pending_sort: ['Sorting pending', 'rc-dim'] };
   const recencyTag = (t) => {
     const r = RC[t.recency_status]; if (!r) return '';
