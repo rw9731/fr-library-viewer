@@ -164,6 +164,7 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .tcard .tt{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.tcard .tt b{font-size:18px}
 .tag{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 8px;font-size:12px;color:var(--mute)}
 .tag.both{background:var(--hot);color:#fff}
+.tag.rc-live{background:light-dark(#dcefe2,#1f3a2a);color:light-dark(#1b6b3a,#8fd4a8)}.tag.rc-warn{background:rgba(212,167,44,.16);color:light-dark(#8a6a10,#e2c063)}.tag.rc-dim{background:transparent;border:1px solid var(--line)}
 .tcard .fm{margin:6px 0 2px}.tcard .wy{color:var(--mute);font-size:14px}
 .tcard .lane{margin-top:12px}.tcard .lane h5{margin:0;font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.02em;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mute)}
@@ -937,10 +938,21 @@ async function renderProfile(name) {
   const tplSort = window.__tplSort || 'perf';
   TS.sort((a, b) => tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol);
   const perf = (st, unit, base) => !st ? '' : '<span class="tag' + (st.idx >= 1.5 ? ' both' : '') + '">' + 'avg ' + esc(num(Math.round(st.avg))) + ' ' + unit + ' · ' + st.idx.toFixed(1) + '× their median</span>';
+  // Is this template still working? (Reina 12-13) templates.recency_status from refresh_template_recency(), standard section 5.
+  const RC = { hitting: ['Hitting now', 'rc-live'], moved_to_paid: ['Moved to paid', 'rc-live'], ads_running: ['Ads still running', 'rc-live'],
+    fading: ['Fading', 'rc-warn'], dropped: ['Dropped', 'rc-warn'], ads_stopped: ['Ads stopped', 'rc-warn'],
+    data_stale: ['No recent data', 'rc-dim'], pending_sort: ['Sorting pending', 'rc-dim'] };
+  const recencyTag = (t) => {
+    const r = RC[t.recency_status]; if (!r) return '';
+    const bits = [t.last_post_date ? 'last used ' + mon(t.last_post_date) : '', t.last_hit_date ? 'last hit ' + mon(t.last_hit_date) : '',
+      t.ad_last_seen ? 'ads seen ' + mon(t.ad_last_seen) + (t.ad_max_days ? ', longest ran ' + t.ad_max_days + ' days' : '') : ''].filter(Boolean);
+    const tip = bits.concat(t.recency_note ? [t.recency_note] : []).join(' · ');
+    return '<span class="tag ' + r[1] + '" title="' + esc(tip) + '">' + esc(r[0]) + '</span>' + (bits.length ? '<span class="tag rc-dim">' + esc(bits.slice(0, 2).join(' · ')) + '</span>' : '');
+  };
   const tplCards = TS.map(({ t, ouAll, paAll, o, pd }, ti) => {
     const ou = ouAll.slice(0, 6), pa = paAll.slice(0, 6);
     const both = (t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0;
-    return '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt"><b>' + esc(t.template) + '</b>' + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
+    return '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt"><b>' + esc(t.template) + '</b>' + recencyTag(t) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
       (t.skeleton && skName[t.skeleton] ? '<span class="tag">' + esc(skName[t.skeleton]) + '</span>' : '') + '</div>' +
       '<div class="fm">' + esc(t.formula || '') + '</div><div class="wy">' + esc(t.why || '') + '</div>' +
       (ou.length ? '<div class="lane"><h5>Organic · ' + esc(t.organic_videos) + ' videos ' + perf(o, 'views', orgBase) + '</h5><div class="strip">' + ou.map((r) => cardHtml(r)).join('') + '</div></div>' : '') +
