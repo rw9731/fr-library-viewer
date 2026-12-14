@@ -446,6 +446,27 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .crdec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.crdec textarea{flex:1 1 260px;min-height:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;font:inherit;font-size:13.5px;color:var(--ink);resize:vertical}
 .crnav{display:flex;justify-content:space-between;align-items:center;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 .crv span a,.crmail a{color:var(--mute)}.crst{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.crcov{width:42px;height:56px;object-fit:cover;border-radius:8px;flex:none;background:var(--chip)}.crfound{font-size:12px;color:var(--mute);line-height:1.35}.crfound b{color:var(--ink);font-weight:600;margin-right:3px}.crmail{font-size:13.5px}.crmail button{margin-left:6px}
+/* Inspo tab (2026-12-14) */
+.inadd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;max-width:820px;margin:0 0 18px}
+.inadd input,.inadd textarea,.inta{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:9px 11px;font:inherit;font-size:14px}
+.inadd input:focus,.inadd textarea:focus,.inta:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--ring)}
+.inlbl{font-size:12px;font-weight:600;color:var(--mute);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.inchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.inchips .kbtn i{font-style:normal;font-weight:500;color:var(--mute);font-size:11px}
+.inchips .kbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.inchips .kbtn.on i{color:inherit;opacity:.7}
+.innew{display:inline-flex;gap:6px;align-items:center}.innew input{width:220px;height:28px;padding:0 8px;font-size:13px}
+.inrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border:1px dashed var(--line2);border-radius:8px;margin-top:6px}
+.inrow b{font-size:13px;min-width:90px}.inrow select,.inrow input{height:32px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:0 8px;width:auto;flex:1 1 220px;max-width:420px}
+.inact{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.inbar{margin:0 0 8px}
+.ingrid{padding:8px 0 40px}
+.inks{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.inks .k,.inls .k{display:inline-block;font-size:11px;font-weight:600;line-height:1.5;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--mute);text-decoration:none}
+.inks a.k,.inls a.k{color:var(--ink)}.inks a.k:hover,.inls a.k:hover{background:var(--line2)}
+.k.inwarn{background:color-mix(in srgb,var(--hot) 14%,var(--card));color:light-dark(#b3261e,#ff8a80)}
+.invp{font-size:12px;color:var(--mute);font-style:italic}
+.inls{display:flex;flex-direction:column;gap:6px}.inls>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.inmore{margin-top:10px}.inmore summary{cursor:pointer;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -471,7 +492,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#hooks" id="tHooks">Templates</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#hooks" id="tHooks">Templates</a><a href="#inspo" id="tInspo">Inspo</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -564,6 +585,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <main id="vInsights" class="hidden"><div class="prof" id="uiwrap"></div></main>
 <main id="vClients" class="hidden"><div class="prof" id="clwrap"></div></main>
 <main id="vCreators" class="hidden"><div class="prof" id="crwrap"></div></main>
+<main id="vInspo" class="hidden"><div class="prof" id="inwrap"></div></main>
 </div>
 
 <div id="drawer" class="drawer hidden" role="dialog" aria-modal="true">
@@ -1156,7 +1178,7 @@ $('amore').addEventListener('click', () => loadAds(false));
 const aio = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('amore').classList.contains('hidden')) loadAds(false); });
 aio.observe($('amore'));
 
-function openCard(c) { if (c.dataset.k) openAd(c.dataset.k); else openVideo(c.dataset.p, c.dataset.v); }
+function openCard(c) { if (c.dataset.i) openInspo(+c.dataset.i); else if (c.dataset.k) openAd(c.dataset.k); else openVideo(c.dataset.p, c.dataset.v); }
 document.addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
@@ -1766,10 +1788,11 @@ async function loadClient(slug) {
   const T = t.data || [], ids = T.map((r) => r.id);
   const cm = ids.length ? await sb.from('client_template_comments').select('*').in('template_id', ids).order('created_at') : { data: [] };
   const keys = [...new Set(T.flatMap((r) => r.examples || []))];
-  const ug = keys.filter((k) => !k.startsWith('bigspy|')).map((k) => k.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
+  const ug = keys.filter((k) => !k.startsWith('bigspy|') && !k.startsWith('inspo|')).map((k) => k.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
   const ad = keys.filter((k) => k.startsWith('bigspy|')).map((k) => k.slice(7)).filter((x) => /^[a-f0-9]+$/i.test(x));
-  const [uR, aR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? sb.from('ads').select(AD_COLS).eq('viewer_hidden', false).in('ad_key', ad) : { data: [] }]);
-  const EX = new Map(); (uR.data || []).forEach((r) => EX.set(r.platform + '|' + r.video_id, Object.assign(r, { _k: 'ugc' }))); (aR.data || []).forEach((r) => EX.set('bigspy|' + r.ad_key, Object.assign(r, { _k: 'ad' })));
+  const ins = keys.filter((k) => /^inspo\|\d+$/.test(k)).map((k) => +k.slice(6));
+  const [uR, aR, iR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? sb.from('ads').select(AD_COLS).eq('viewer_hidden', false).in('ad_key', ad) : { data: [] }, ins.length ? sb.from('organic_refs_view').select('*').in('id', ins) : { data: [] }]);
+  const EX = new Map(); (iR.data || []).forEach((r) => EX.set('inspo|' + r.id, Object.assign(r, { _k: 'inspo' }))); (uR.data || []).forEach((r) => EX.set(r.platform + '|' + r.video_id, Object.assign(r, { _k: 'ugc' }))); (aR.data || []).forEach((r) => EX.set('bigspy|' + r.ad_key, Object.assign(r, { _k: 'ad' })));
   const CM = new Map(); (cm.data || []).forEach((r) => { if (!CM.has(r.template_id)) CM.set(r.template_id, []); CM.get(r.template_id).push(r); });
   CL = { slug, C: c.data, T, X: x.data || [], S: new Map((s.data || []).map((r) => [r.template_id, r])), CM, EX };
 }
@@ -1807,13 +1830,13 @@ function kbActs(r) {
 }
 function kbCard(r) {
   const st = CL.S.get(r.id) || {}, nc = (CL.CM.get(r.id) || []).filter((c) => c.kind === 'comment').length;
-  const covers = (r.examples || []).map((k) => CL.EX.get(k)).filter(Boolean).filter((x) => x._k === 'ugc' ? safeUrl(x.cover_url) : safeUrl(x.preview_url)).slice(0, 3);
+  const covers = (r.examples || []).map((k) => CL.EX.get(k)).filter(Boolean).filter((x) => x._k !== 'ad' ? safeUrl(x.cover_url) : safeUrl(x.preview_url)).slice(0, 3);
   const regen = r.decision === 'regenerate' ? (CL.CM.get(r.id) || []).filter((c) => c.kind === 'decision' && /^Regenerate/.test(c.body)).pop() : null;
   const ns = Array.isArray(r.scripts) ? r.scripts.length : 0;
   return '<div class="kbk' + (regen || r.decision === 'regenerate' ? ' rw' : '') + '" data-open="' + r.id + '"><div class="kbt"><span class="n">#' + r.n + '</span> ' + esc(r.title) + (r.version > 1 ? ' <span class="k">v' + r.version + '</span>' : '') + '</div>' +
     (r.decision === 'regenerate' ? '<div class="kbrw"><b>Rework requested</b>' + (regen && regen.body.replace(/^Regenerate:?\s*/, '') ? ': ' + esc(regen.body.replace(/^Regenerate:?\s*/, '')) : '') + '</div>' : '') +
     '<div class="kbm">' + [r.week ? 'Week ' + r.week : '', GOAL_L[r.goal] || '', r.direction || ''].filter(Boolean).map((x) => '<span class="k">' + esc(x) + '</span>').join('') + '</div>' +
-    (covers.length ? '<div class="kbcv">' + covers.map((x) => '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(x._k === 'ugc' ? x.cover_url : x.preview_url) + '">').join('') + '<span>' + (r.examples || []).length + ' refs</span></div>' : '') +
+    (covers.length ? '<div class="kbcv">' + covers.map((x) => '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(x._k !== 'ad' ? x.cover_url : x.preview_url) + '">').join('') + '<span>' + (r.examples || []).length + ' refs</span></div>' : '') +
     '<div class="kbf">' + [ns ? ns + ' script' + (ns > 1 ? 's' : '') : 'No script yet', st.posts ? num(st.posts) + ' posts · best ' + num(st.best_views) : '', nc ? nc + ' comment' + (nc > 1 ? 's' : '') : ''].filter(Boolean).join(' · ') + '</div>' +
     kbActs(r) + '</div>';
 }
@@ -1823,7 +1846,7 @@ function openTpl(id, refresh) {
   m.dataset.id = id;
   const f = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '';
   const exs = (r.examples || []).map((k) => CL.EX.get(k)).filter(Boolean).sort((a, b) => ((b.views || b.est_impressions || 0) - (a.views || a.est_impressions || 0)));
-  const exLinks = exs.map((x) => x._k === 'ugc' ? (safeUrl(x.url) ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.product || '') + ' · @' + esc(x.account || '') + ' · ' + esc(num(x.views)) + ' views' + (x.likes ? ' · ' + esc(num(x.likes)) + ' likes' : '') + (outlier(x) >= 3 ? ' · ' + esc(fmtX(outlier(x))) + ' its usual' : '') + ' · ' + esc(mon(x.posted_at)) + ' ↗</a>' : '') : '<span>' + esc(x.product || '') + ' ad · ' + esc(num(x.est_impressions)) + ' est. impressions · ' + esc(x.days_running || 0) + ' days running</span>').filter(Boolean);
+  const exLinks = exs.map((x) => x._k === 'inspo' ? (safeUrl(x.url) ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">Inspo · @' + esc(x.account || '') + ' · ' + esc(num(x.likes)) + ' likes' + (x.outlier_x != null ? ' · ' + esc(fmtX(+x.outlier_x)) + ' its usual' : '') + ' · added by ' + esc(x.added_by || '') + ' ↗</a>' : '') : x._k === 'ugc' ? (safeUrl(x.url) ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.product || '') + ' · @' + esc(x.account || '') + ' · ' + esc(num(x.views)) + ' views' + (x.likes ? ' · ' + esc(num(x.likes)) + ' likes' : '') + (outlier(x) >= 3 ? ' · ' + esc(fmtX(outlier(x))) + ' its usual' : '') + ' · ' + esc(mon(x.posted_at)) + ' ↗</a>' : '') : '<span>' + esc(x.product || '') + ' ad · ' + esc(num(x.est_impressions)) + ' est. impressions · ' + esc(x.days_running || 0) + ' days running</span>').filter(Boolean);
   const st = CL.S.get(r.id) || {}, posts = CL.X.filter((x) => x.template_id === r.id), cms = CL.CM.get(r.id) || [];
   m.innerHTML = '<div class="tmp"><button class="close" data-close>×</button>' +
     '<div class="kbm"><span class="k">#' + r.n + '</span><span class="k">' + esc(DEC_L[r.decision] || r.decision) + (r.decided_by ? ' · ' + esc(r.decided_by.split('@')[0]) : '') + '</span>' + (r.decision === 'accepted' ? '<span class="k">' + esc(T_STATUS[r.status] || r.status) + '</span>' : '') + (r.version > 1 ? '<span class="k">v' + r.version + '</span>' : '') + (r.week ? '<span class="k">Week ' + r.week + '</span>' : '') + (r.goal ? '<span class="k">' + esc(GOAL_L[r.goal]) + '</span>' : '') + (r.direction ? '<span class="k">' + esc(r.direction) + '</span>' : '') + '</div>' +
@@ -1831,7 +1854,7 @@ function openTpl(id, refresh) {
     '<div class="tmregen hidden"><textarea placeholder="What should change? (e.g. keep the hook, swap the persona to moms)"></textarea><button class="btn" data-regen-send="' + r.id + '">Send to regenerate</button></div>' +
     f('Path', r.path) + f('Why it can work', r.why) + scriptsHtml(r) +
     '<div class="field"><h4>Borrowed from</h4><div>' + esc(r.borrowed || '') + '</div>' +
-      (exs.length ? '<div class="tmex">' + exs.map((x) => x._k === 'ugc' ? cardHtml(x, [x.likes ? num(x.likes) + ' likes' : '', outlier(x) >= 3 ? fmtX(outlier(x)) + ' its usual' : ''].filter(Boolean).join(' · ')) : adCardHtml(x)).join('') + '</div><div class="tmlinks">' + exLinks.join('') + '</div>' : '<div class="count" style="padding:4px 0 0">No library reference for this one (new idea or outside evidence).</div>') + '</div>' +
+      (exs.length ? '<div class="tmex">' + exs.map((x) => x._k === 'inspo' ? inCardHtml(x) : x._k === 'ugc' ? cardHtml(x, [x.likes ? num(x.likes) + ' likes' : '', outlier(x) >= 3 ? fmtX(outlier(x)) + ' its usual' : ''].filter(Boolean).join(' · ')) : adCardHtml(x)).join('') + '</div><div class="tmlinks">' + exLinks.join('') + '</div>' : '<div class="count" style="padding:4px 0 0">No library reference for this one (new idea or outside evidence).</div>') + '</div>' +
     f('Beats', r.beats) + f('Variables', r.variables) + f('Persona', r.persona) + f('CTA', r.cta) + f('Risks and open questions', r.risks) +
     '<div class="field"><h4>Test results</h4><div>' + (st.posts ? num(st.posts) + ' posts · ' + num(st.creators) + ' creators · best ' + num(st.best_views) + (st.hits ? ' · ' + num(st.hits) + ' hits' : '') + (st.installs ? ' · ' + num(st.installs) + ' installs' : '') : 'No posts yet') + '</div>' +
       (posts.length ? '<ul class="tmposts">' + posts.map((x) => '<li>' + esc(day(x.posted_at)) + ' · ' + esc(x.creator || '') + ' · ' + esc(num(x.views)) + ' views' + (x.variable_changed ? ' · changed ' + esc(x.variable_changed) : '') + (safeUrl(x.url) ? ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">post ↗</a>' : '') + '</li>').join('') + '</ul>' : '') + '</div>' +
@@ -2352,8 +2375,245 @@ function tlDraw(L) {
 }
 window.addEventListener('resize', () => { if (!$('vTimelines').classList.contains('hidden') && $('tlwrap').dataset.cat) renderTimelines(); });
 
+// Inspo (Reina 2026-12-14): organic viral videos with no product in them, added by hand with a product judgment.
+// Tables organic_refs / organic_ref_links (migration inspo_v1). Writes only through RPCs inspo_add / inspo_link /
+// inspo_unlink / inspo_update / inspo_delete / add_prospect_client. Stats, transcript and the account median are
+// filled by the Edge Function inspo-enrich and the cron inspo_tick after a link is added.
+// Bars are hints, never gates: TikTok 100K+ likes, 5x+ the account's usual views.
+let IN = null;
+const IN_BAR = { likes: 100000, x: 5 };
+const IN_F = { client: '', by: '', plat: '', sort: 'added' };
+async function loadInspo() {
+  const [r, l, c, t] = await Promise.all([
+    sb.from('organic_refs_view').select('*').order('added_at', { ascending: false }).limit(2000),
+    sb.from('organic_ref_links').select('*').order('added_at'),
+    sb.from('clients').select('slug,name,status,created_at').order('created_at', { ascending: false }),
+    sb.from('client_templates').select('id,client,n,title,decision,status').order('n')]);
+  if (r.error) throw new Error(r.error.message);
+  IN = { refs: r.data || [], links: l.data || [], clients: c.data || [], tpls: t.data || [] };
+  IN.byId = new Map(IN.refs.map((x) => [x.id, x]));
+  IN.cl = new Map(IN.clients.map((x) => [x.slug, x]));
+  IN.tp = new Map(IN.tpls.map((x) => [x.id, x]));
+}
+const inLinks = (id) => IN.links.filter((l) => l.ref_id === id);
+const inBusy = (r) => r.enrich_status === 'pending' || ['queued', 'sent'].includes(r.page_status) || ['queued', 'run_sent', 'file_sent', 'post_sent'].includes(r.median_status);
+function inFlags(r) {
+  const f = [];
+  if (r.enrich_status === 'failed') f.push(['Could not read the page', 1]);
+  else if (inBusy(r)) f.push(['Fetching stats…', 0]);
+  if (r.platform === 'tiktok' && r.likes != null && r.likes < IN_BAR.likes) f.push(['Under 100K likes', 1]);
+  if (r.outlier_x != null && +r.outlier_x < IN_BAR.x) f.push(['Only ' + (+r.outlier_x).toFixed(1).replace(/\.0$/, '') + '× its usual', 1]);
+  if (r.median_status === 'done' && r.low_confidence) f.push(['Small account, multiple is rough', 0]);
+  if (r.app_account) f.push(['This account also posts app UGC', 1]);
+  return f;
+}
+const inFlagHtml = (r) => inFlags(r).map(([t, warn]) => '<span class="k' + (warn ? ' inwarn' : '') + '">' + esc(t) + '</span>').join('');
+const inClientName = (s) => (IN && IN.cl.get(s) || {}).name || s;
+function inLinkChip(l) {
+  const t = l.template_id ? IN.tp.get(l.template_id) : null;
+  return '<a class="k inlk" href="#cl=' + encodeURIComponent(l.client) + '" title="' + esc(t ? '#' + t.n + ' ' + t.title : '') + '">' + esc(inClientName(l.client)) + (t ? ' · #' + t.n : '') + '</a>';
+}
+function inCardHtml(r) {
+  const cover = safeUrl(r.cover_url), ls = IN ? inLinks(r.id) : [];
+  const x = r.outlier_x != null ? +r.outlier_x : null;
+  return '<div class="card incard" tabindex="0" data-i="' + r.id + '">' +
+    '<div class="thumb">' + (cover ? '<img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(cover) + '">' : '') +
+    '<div class="nocover' + (cover ? ' hidden' : '') + '"><b>' + esc((r.account || '·').charAt(0).toUpperCase()) + '</b><span>' + (inBusy(r) ? 'Fetching…' : 'No cover') + '</span></div>' +
+    '<span class="plat">' + (r.platform === 'instagram' ? 'IG' : 'TT') + '</span>' +
+    (x != null && x >= IN_BAR.x ? '<span class="hit">' + esc(fmtX(x)) + '</span>' : '') +
+    '<span class="badge">' + (r.likes != null ? esc(num(r.likes)) + ' likes' : r.views != null ? esc(num(r.views)) : '–') + '</span></div>' +
+    '<div class="meta"><div class="p">@' + esc(r.account || '?') + '</div>' +
+    '<div class="a">' + esc(day(r.posted_at) || '') + (r.views != null ? ' · ' + esc(num(r.views)) + ' views' : '') + '</div>' +
+    (r.note ? '<div class="h">' + esc(r.note) + '</div>' : '') +
+    (r.value_prop ? '<div class="invp">' + esc(r.value_prop) + '</div>' : '') +
+    '<div class="inks">' + (IN ? (ls.length ? ls.map(inLinkChip).join('') : '<span class="k">Pool</span>') : '') + inFlagHtml(r) + '</div>' +
+    '<div class="note">Added by ' + esc(r.added_by || '?') + ' · ' + esc(day(r.added_at)) + '</div></div></div>';
+}
+
+// Client picker: chips for every client (multi-select), "+ New prospect", and per picked client a
+// choice between a new template and an existing one. No client = pool.
+function inPickerHtml(pfx) {
+  return '<div class="inlbl">Client <span class="note" style="border:0;padding:0;margin:0">Pick none to keep it in the pool. Pick several if it fits more than one.</span></div>' +
+    '<div class="inchips" id="' + pfx + 'Cl">' + IN.clients.map((c) => '<button type="button" class="kbtn inc" data-c="' + esc(c.slug) + '">' + esc(c.name) + (c.status === 'pitch' ? ' <i>prospect</i>' : '') + '</button>').join('') +
+    '<button type="button" class="kbtn" data-newcl>+ New prospect</button>' +
+    '<span class="innew hidden"><input data-newname placeholder="Prospect name, e.g. Open Design" maxlength="60"><button type="button" class="kbtn ok" data-newsave>Add</button></span></div>' +
+    '<div id="' + pfx + 'Rows"></div>';
+}
+function inRowHtml(slug) {
+  const ts = IN.tpls.filter((t) => t.client === slug && t.decision !== 'rejected');
+  return '<div class="inrow" data-c="' + esc(slug) + '"><b>' + esc(inClientName(slug)) + '</b>' +
+    '<select data-mode><option value="new">New template</option>' + (ts.length ? '<option value="attach">Add to an existing template</option>' : '') + '</select>' +
+    '<input data-title placeholder="Template title (defaults to your note)" maxlength="120">' +
+    '<select data-tid class="hidden">' + ts.map((t) => '<option value="' + t.id + '">#' + t.n + ' ' + esc(t.title.slice(0, 70)) + '</option>').join('') + '</select></div>';
+}
+function bindPicker(root, pfx) {
+  const box = root.querySelector('#' + pfx + 'Cl'), rows = root.querySelector('#' + pfx + 'Rows');
+  const toggle = (slug, on) => {
+    const b = box.querySelector('[data-c="' + CSS.escape(slug) + '"]'); if (b) b.classList.toggle('on', on);
+    const ex = rows.querySelector('.inrow[data-c="' + CSS.escape(slug) + '"]');
+    if (on && !ex) rows.insertAdjacentHTML('beforeend', inRowHtml(slug)); else if (!on && ex) ex.remove();
+  };
+  box.addEventListener('click', async (e) => {
+    const c = e.target.closest('[data-c]'); if (c) { toggle(c.dataset.c, !c.classList.contains('on')); return; }
+    if (e.target.closest('[data-newcl]')) { const w = box.querySelector('.innew'); w.classList.toggle('hidden'); w.querySelector('input').focus(); return; }
+    if (e.target.closest('[data-newsave]')) {
+      const inp = box.querySelector('[data-newname]'), name = inp.value.trim(); if (!name) return;
+      const { data: slug, error } = await sb.rpc('add_prospect_client', { p_name: name });
+      if (error) { inp.value = ''; inp.placeholder = error.message; return; }
+      if (!IN.cl.has(slug)) { const c2 = { slug, name, status: 'pitch' }; IN.clients.unshift(c2); IN.cl.set(slug, c2); box.querySelector('[data-newcl]').insertAdjacentHTML('beforebegin', '<button type="button" class="kbtn inc" data-c="' + esc(slug) + '">' + esc(name) + ' <i>prospect</i></button>'); }
+      inp.value = ''; box.querySelector('.innew').classList.add('hidden'); toggle(slug, true);
+    }
+  });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-newname]')) { e.preventDefault(); box.querySelector('[data-newsave]').click(); } });
+  rows.addEventListener('change', (e) => {
+    const s = e.target.closest('[data-mode]'); if (!s) return;
+    const row = s.closest('.inrow'); row.querySelector('[data-title]').classList.toggle('hidden', s.value !== 'new'); row.querySelector('[data-tid]').classList.toggle('hidden', s.value !== 'attach');
+  });
+}
+const pickerLinks = (root, pfx) => [...root.querySelectorAll('#' + pfx + 'Rows .inrow')].map((row) => {
+  const mode = row.querySelector('[data-mode]').value;
+  return mode === 'attach' ? { client: row.dataset.c, mode, template_id: +row.querySelector('[data-tid]').value } : { client: row.dataset.c, mode, title: row.querySelector('[data-title]').value.trim() };
+});
+
+function inFiltered() {
+  let rs = IN.refs.slice();
+  const f = IN_F;
+  if (f.client === '_pool') rs = rs.filter((r) => !inLinks(r.id).length);
+  else if (f.client) rs = rs.filter((r) => inLinks(r.id).some((l) => l.client === f.client));
+  if (f.by) rs = rs.filter((r) => (r.added_by || '') === f.by);
+  if (f.plat) rs = rs.filter((r) => r.platform === f.plat);
+  const k = { likes: (r) => r.likes ?? -1, x: (r) => r.outlier_x != null ? +r.outlier_x : -1, views: (r) => r.views ?? -1 }[f.sort];
+  if (k) rs.sort((a, b) => k(b) - k(a));
+  return rs;
+}
+function inPill(id, label, opts, val) {
+  const cur = opts.find((o) => o[0] === val);
+  return '<label class="pill ' + (val ? 'set' : 'idle') + '"><span class="pl">' + esc(label) + '</span><span class="pv">' + esc(cur && val ? cur[1] : '') + '</span><select id="' + id + '">' + opts.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+}
+function renderInspoGrid() {
+  const rs = inFiltered(), g = $('inGrid'); if (!g) return;
+  $('inCount').textContent = rs.length + ' of ' + IN.refs.length + ' videos';
+  g.innerHTML = rs.length ? rs.map(inCardHtml).join('') : '<p class="count" style="padding:0">' + (IN.refs.length ? 'Nothing matches these filters.' : 'No inspo yet. Paste the first link above.') + '</p>';
+  bindCards(g);
+}
+async function renderInspo() {
+  const w = $('inwrap');
+  if (!IN) w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  try { await loadInspo(); } catch (e) { w.innerHTML = '<p>Could not load Inspo: ' + esc(e.message) + '</p>'; return; }
+  if (location.hash !== '#inspo') return;
+  const by = [...new Set(IN.refs.map((r) => r.added_by).filter(Boolean))].sort();
+  w.innerHTML = '<h1>Inspo</h1><div class="gintro">Organic viral videos with no product in them. We copy the opening and put the product in the middle. Paste a link with why it fits; stats, transcript and how far it beat the account\'s usual views fill in by themselves. Bars are hints only: TikTok 100K+ likes, 5× the account\'s usual views.</div>' +
+    '<form id="inForm" class="inadd" autocomplete="off">' +
+      '<input id="inUrl" type="text" inputmode="url" placeholder="Paste a TikTok or Instagram link" required>' +
+      '<textarea id="inNote" rows="2" placeholder="Why it fits, and where the product comes in (e.g. keep the opening word for word, swap the reveal for the 30-second print)"></textarea>' +
+      '<input id="inVp" list="inVpList" placeholder="Product value it carries (optional), e.g. saves time, looks smart, makes money" maxlength="80">' +
+      '<datalist id="inVpList">' + [...new Set(IN.refs.map((r) => r.value_prop).filter(Boolean))].map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
+      inPickerHtml('inA') +
+      '<div class="inact"><button class="btn" type="submit" id="inGo">Add</button><span id="inMsg" class="note" style="border:0;padding:0;margin:0"></span></div>' +
+    '</form>' +
+    '<div class="row inbar">' +
+      inPill('inFc', 'Client', [['', 'All'], ['_pool', 'Pool (no client)']].concat(IN.clients.map((c) => [c.slug, c.name])), IN_F.client) +
+      inPill('inFb', 'Added by', [['', 'Anyone']].concat(by.map((b) => [b, b])), IN_F.by) +
+      inPill('inFp', 'Platform', [['', 'All'], ['tiktok', 'TikTok'], ['instagram', 'Instagram']], IN_F.plat) +
+      '<label class="pill sortp"><span class="pl">Sort</span><span class="pv">' + ({ added: 'Newest added', likes: 'Most likes', x: 'Beat its usual most', views: 'Most views' })[IN_F.sort] + '</span><select id="inFs"><option value="added">Newest added</option><option value="likes">Most likes</option><option value="x">Beat its usual most</option><option value="views">Most views</option></select></label>' +
+    '</div><p class="count" id="inCount" style="padding:0 0 4px"></p><div class="grid ingrid" id="inGrid"></div>';
+  $('inFs').value = IN_F.sort;
+  [['inFc', 'client'], ['inFb', 'by'], ['inFp', 'plat'], ['inFs', 'sort']].forEach(([id, k]) => $(id).addEventListener('change', (e) => {
+    IN_F[k] = e.target.value; const p = e.target.closest('.pill');
+    if (k !== 'sort') { p.classList.toggle('set', !!e.target.value); p.classList.toggle('idle', !e.target.value); }
+    p.querySelector('.pv').textContent = e.target.value ? e.target.selectedOptions[0].textContent : '';
+    renderInspoGrid();
+  }));
+  bindPicker(w, 'inA');
+  $('inForm').addEventListener('submit', inSubmit);
+  renderInspoGrid();
+  inPoll();
+}
+async function inSubmit(e) {
+  e.preventDefault();
+  const btn = $('inGo'), msg = $('inMsg'), f = $('inForm');
+  const links = pickerLinks(f, 'inA');
+  if (links.some((l) => l.mode === 'attach' && !l.template_id)) { msg.textContent = 'Pick the template to add it to.'; return; }
+  btn.disabled = true; msg.textContent = 'Adding…';
+  const { data, error } = await sb.rpc('inspo_add', { p_url: $('inUrl').value, p_note: $('inNote').value, p_value_prop: $('inVp').value, p_links: links });
+  if (error) { btn.disabled = false; msg.textContent = error.message; return; }
+  msg.textContent = (data.existed ? 'Already in Inspo; client links added. ' : 'Added' + (links.length ? ' to ' + links.map((l) => inClientName(l.client)).join(', ') : ' to the pool') + '. ') + 'Fetching stats…';
+  ['inUrl', 'inNote', 'inVp'].forEach((id) => { $(id).value = ''; });
+  f.querySelectorAll('#inACl .inc.on').forEach((b) => b.classList.remove('on')); $('inARows').innerHTML = '';
+  btn.disabled = false;
+  await loadInspo(); renderInspoGrid();
+  sb.functions.invoke('inspo-enrich', { body: { id: data.id } }).then(async () => { if (location.hash !== '#inspo') return; await loadInspo(); renderInspoGrid(); msg.textContent = 'Stats in. The account\'s usual views take about a minute.'; inPoll(); });
+}
+let inTimer = null;
+function inPoll() {
+  clearTimeout(inTimer);
+  if (!IN || !IN.refs.some(inBusy)) return;
+  inTimer = setTimeout(async () => { if (location.hash !== '#inspo' && $('drawer').classList.contains('hidden')) return; await loadInspo(); if (location.hash === '#inspo') renderInspoGrid(); inPoll(); }, 15000);
+}
+
+async function openInspo(id) {
+  if (!IN || !IN.byId.has(id)) { try { await loadInspo(); } catch (e) { return; } }
+  const r = IN.byId.get(id); if (!r) return;
+  $('drawer').classList.remove('hidden');
+  const src = embedUrl(r), link = safeUrl(r.url);
+  $('player').innerHTML = (src ? '<iframe src="' + esc(src) + '" allow="encrypted-media; fullscreen" allowfullscreen></iframe>' : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No embed yet</div>') +
+    (link ? '<div class="alt"><a href="' + esc(link) + '" target="_blank" rel="noopener">Open original ↗</a></div>' : '');
+  const ls = inLinks(id);
+  const x = r.outlier_x != null ? +r.outlier_x : null;
+  $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
+    '<h2>@' + esc(r.account || '?') + '</h2>' +
+    '<div style="color:var(--mute)">' + esc([r.platform === 'instagram' ? 'Instagram' : 'TikTok', r.posted_at ? 'posted ' + day(r.posted_at) : '', 'added by ' + (r.added_by || '?') + ' ' + day(r.added_at)].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="inks" style="margin-top:8px">' + inFlagHtml(r) + '</div>' +
+    '<div class="stats">' + S('Likes', num(r.likes)) + S('Views', num(r.views)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) +
+      S('Followers', num(r.author_followers)) + S('Its usual views', r.account_median_views != null ? num(r.account_median_views) + (r.account_sample_n ? ' (' + r.account_sample_n + ' posts)' : '') : inBusy(r) ? '…' : '–') +
+      S('Vs its usual', x != null ? (x >= 1000 ? '999+×' : x.toFixed(x < 10 ? 1 : 0).replace(/\.0$/, '') + '×') : '–') + S('Length', r.duration_s ? r.duration_s + 's' : '–') + '</div>' +
+    '<div class="field"><h4>Why it fits / where the product comes in</h4><textarea id="inEdNote" rows="3" class="inta">' + esc(r.note || '') + '</textarea>' +
+      '<input id="inEdVp" class="inta" placeholder="Product value it carries" value="' + esc(r.value_prop || '') + '" style="margin-top:6px">' +
+      '<div class="inact"><button class="kbtn ok" id="inEdSave">Save</button><span class="note" id="inEdMsg" style="border:0;padding:0;margin:0"></span></div></div>' +
+    '<div class="field"><h4>Clients</h4>' + (ls.length ? '<div class="inls">' + ls.map((l) => { const t = l.template_id ? IN.tp.get(l.template_id) : null;
+      return '<div>' + inLinkChip(l) + ' <span>' + esc(t ? t.title : '(template deleted)') + '</span> <span class="note" style="border:0;padding:0;margin:0">' + (l.mode === 'new' ? 'new template' : 'added to template') + ' · ' + esc(l.added_by || '') + '</span> <button class="kbtn no" data-unlink="' + l.id + '" title="' + (l.mode === 'new' ? 'Unlink. The template stays on the client board; reject it there if unwanted.' : 'Take it out of this template') + '">Remove</button></div>'; }).join('') + '</div>' : '<div class="count" style="padding:0">In the pool, not linked to a client yet.</div>') +
+      '<details class="inmore"><summary>Link to a client</summary>' + inPickerHtml('inB') + '<div class="inact"><button class="kbtn ok" id="inLinkGo">Link</button><span class="note" id="inLinkMsg" style="border:0;padding:0;margin:0"></span></div></details></div>' +
+    F('Opening lines (first 6 seconds, auto-captions)', r.opening_text) +
+    F('Caption', r.caption) + F('Sound', r.sound) +
+    (r.transcript ? '<details><summary>Full transcript</summary><div class="field"><div>' + esc(r.transcript) + '</div></div></details>' : '<div class="field"><h4>Transcript</h4><div class="count" style="padding:0">' + (inBusy(r) ? 'Fetching…' : r.platform === 'instagram' ? 'Instagram has no auto-captions to read.' : 'This video has no auto-captions.') + '</div></div>') +
+    (r.enrich_notes ? '<div class="note">Fetch notes: ' + esc(r.enrich_notes) + '</div>' : '') +
+    '<div class="inact" style="margin-top:16px"><button class="kbtn" id="inRefetch">Refetch stats</button><button class="kbtn no" id="inDel">Delete</button><span class="note" id="inActMsg" style="border:0;padding:0;margin:0"></span></div>';
+  $('x').addEventListener('click', closeDrawer);
+  bindPicker($('info'), 'inB');
+  const after = async (msgEl, text) => { await loadInspo(); if (msgEl) msgEl.textContent = text; if (location.hash === '#inspo') renderInspoGrid(); };
+  $('inEdSave').addEventListener('click', async () => {
+    const { error } = await sb.rpc('inspo_update', { p_id: id, p_note: $('inEdNote').value, p_value_prop: $('inEdVp').value });
+    await after($('inEdMsg'), error ? error.message : 'Saved.');
+  });
+  $('inLinkGo').addEventListener('click', async () => {
+    const links = pickerLinks($('info'), 'inB'); if (!links.length) { $('inLinkMsg').textContent = 'Pick a client first.'; return; }
+    const { error } = await sb.rpc('inspo_link', { p_ref: id, p_links: links });
+    if (error) { $('inLinkMsg').textContent = error.message; return; }
+    await loadInspo(); openInspo(id); if (location.hash === '#inspo') renderInspoGrid();
+  });
+  $('info').querySelectorAll('[data-unlink]').forEach((b) => b.addEventListener('click', async () => {
+    const { error } = await sb.rpc('inspo_unlink', { p_link: +b.dataset.unlink });
+    if (error) { $('inActMsg').textContent = error.message; return; }
+    await loadInspo(); openInspo(id); if (location.hash === '#inspo') renderInspoGrid();
+  }));
+  $('inRefetch').addEventListener('click', async () => {
+    $('inActMsg').textContent = 'Fetching…';
+    const { error } = await sb.functions.invoke('inspo-enrich', { body: { id } });
+    await loadInspo(); openInspo(id); if (location.hash === '#inspo') { renderInspoGrid(); inPoll(); }
+    if (error) $('inActMsg').textContent = error.message;
+  });
+  $('inDel').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Click again to delete'; $('inActMsg').textContent = 'Templates made from it stay on the client boards.'; return; }
+    const { error } = await sb.rpc('inspo_delete', { p_id: id });
+    if (error) { $('inActMsg').textContent = error.message; return; }
+    closeDrawer(); await loadInspo(); if (location.hash === '#inspo') renderInspoGrid();
+  });
+}
+
 function route() {
-  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', tl = h === '#timelines' || h.startsWith('#tl='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !tl;
+  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', tl = h === '#timelines' || h.startsWith('#tl='), ins = h === '#inspo', v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !tl && !ins;
+  $('vInspo').classList.toggle('hidden', !ins); $('tInspo').classList.toggle('on', ins);
   $('vTimelines').classList.toggle('hidden', !tl); $('tTimelines').classList.toggle('on', tl); if (!tl) { const tt = document.querySelector('.tltip'); if (tt) tt.hidden = true; }
   $('vCreators').classList.toggle('hidden', !cr); $('tCreators').classList.toggle('on', cr); if (!cr) { closeCreator(); closeCoach(); }
   $('vClients').classList.toggle('hidden', !cl && !cp); $('tClients').classList.toggle('on', cl || cp); $('vInsights').classList.toggle('hidden', !ui && !up); $('tInsights').classList.toggle('on', ui || up);
@@ -2378,6 +2638,7 @@ function route() {
   if (up) renderInsight(decodeURIComponent(h.slice(4)));
   if (cr) renderCreators();
   if (tl) renderTimelines();
+  if (ins) renderInspo();
 }
 window.addEventListener('hashchange', route);
 boot();

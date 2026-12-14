@@ -20,3 +20,13 @@ This went live without a staging review, so the previous state is kept on its ow
 - Restore point: branch `restore/pre-coach-interviews-20261213` (commit `af4fb65`), the page as it was before the block.
 - Roll back the page: `git revert 908a0d8` and push `main`. That one commit added the block, so one revert removes it.
 - The two tables can stay; nothing else reads them. To remove them as well: `drop table public.coach_interviews; drop table public.coach_rubric;`
+
+## Inspo tab (added 2026-12-14)
+
+- Organic viral videos with no product in them, added by hand by Reina or Felix with a product judgment. FR copies the opening and puts the product in the middle. Kept apart from `ugc` so no-product videos never enter cross_templates, playbooks or outlier stats.
+- Tables `organic_refs` (one row per video; `added_by` comes from `viewer_allowlist.name`) and `organic_ref_links` (video to client, and to the client template it created or was added to). Read through the view `organic_refs_view` (adds `app_account`: the account also posts app UGC in our library). Migrations `inspo_v1`, `inspo_v2_ig_via_pgnet`, `inspo_v3_ig_stats_monid`.
+- Writes only through RPCs: `inspo_add(url, note, value_prop, links)`, `inspo_link`, `inspo_unlink`, `inspo_update`, `inspo_delete`, `add_prospect_client(name)` (new client row with status `pitch`). A "new template" link creates a `client_templates` row (status backlog, decision pending) with `examples = ['inspo|<id>']`; the note goes to `borrowed` (internal), never to `why`. The title is client-visible once accepted: run the portal leak check before accepting.
+- After adding, the page calls Edge Function `inspo-enrich`. TikTok: stats, caption, sound, cover (archived to Storage), auto-captions as transcript plus the first 6 seconds. Instagram: queued for `inspo_tick` (cron `inspo-tick-1m`), which reads the embed page through pg_net (Edge fetches get an empty page) and Monid's free `/free/instagram/reels` for stats; an older reel falls back to one paid `/instagram.post` call. The account's usual views: TikTok via Monid litescrape profile videos ($0.00015 a call), latest 30 posts, no pinned, not the video itself, not under 3 days old.
+- Bars are hints only, never gates: TikTok 100K+ likes, 5x the account's usual views.
+- Client boards show inspo videos among a template's references (Clients tab and template modal).
+- Rollback: `git revert` the commit that added the tab; the tables can stay.
