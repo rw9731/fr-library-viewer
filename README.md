@@ -15,8 +15,8 @@ FR Creations' internal viewer for the UGC library.
 
 ### Restore point and rollback
 
-This went live without a staging review, so the previous state is tagged.
+This went live without a staging review, so the previous state is kept on its own branch.
 
-- Restore point: tag `pre-coach-interviews-20261213` (commit `af4fb65`), the page as it was before the block.
-- Roll back the page: `git revert` the commit titled "Creators: add Coach interviews block (coach_interviews / coach_rubric)" and push `main`. One commit added the block, so one revert removes it.
+- Restore point: branch `restore/pre-coach-interviews-20261213` (commit `af4fb65`), the page as it was before the block.
+- Roll back the page: `git revert 908a0d8` and push `main`. That one commit added the block, so one revert removes it.
 - The two tables can stay; nothing else reads them. To remove them as well: `drop table public.coach_interviews; drop table public.coach_rubric;`
