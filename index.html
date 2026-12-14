@@ -722,8 +722,12 @@ async function loadProducts() {
 function buildQuery(cols, withCount) {
   let qy = sb.from('ugc').select(cols, withCount === 'head' ? { count: 'exact', head: true } : withCount ? { count: 'exact' } : undefined);
   const q = $('q').value.replace(/[,()*%\\]/g, ' ').trim();
-  if (q) qy = qy.or(['caption','hook','script','account'].map((c) => c + '.ilike.*' + q + '*').join(','));
-  const p = $('product').value.trim(); if (p) qy = qy.eq('product', p);
+  if (q) qy = qy.or(['caption','hook','script','account','product'].map((c) => c + '.ilike.*' + q + '*').join(','));
+  const p = $('product').value.trim();
+  if (p) { // case-insensitive: "lupa" finds Lupa; no exact name match → partial match (Reina 2026-12-14)
+    const hit = PROD_ROWS.find((r) => r.name.toLowerCase() === p.toLowerCase());
+    qy = hit ? qy.eq('product', hit.name) : qy.ilike('product', '*' + p.replace(/[,()*%\\]/g, ' ') + '*');
+  }
   if (!p) qy = qy.neq('product', 'Unconfirmed'); // unattributed rows stay out of the wall until confirmed
   const tn = p ? null : productsForType($('vType').value); if (tn) qy = qy.in('product', tn.length ? tn : ['__none__']);
   qy = qy.eq('cover_ok', true).eq('gone', false); // no archived cover, or deleted on the platform: kept in the DB, not on the wall (Reina 2026-12-05)
