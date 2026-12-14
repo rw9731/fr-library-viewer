@@ -1049,7 +1049,9 @@ async function renderProfile(name) {
     return { t, ouAll, paAll, o, pd, score, vol: (t.organic_videos || 0) + (t.paid_ads || 0) };
   });
   const tplSort = window.__tplSort || 'perf';
-  TS.sort((a, b) => tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol);
+  // templates.pin_rank (Reina 12-14): a hand-picked order (e.g. the template that drove a revenue jump) beats the perf / volume sort
+  const pinOf = (x) => (x.t.pin_rank == null ? Infinity : x.t.pin_rank);
+  TS.sort((a, b) => (pinOf(a) - pinOf(b)) || (tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol));
   const perf = (st, unit, base) => !st ? '' : '<span class="tag' + (st.idx >= 1.5 ? ' both' : '') + '">' + 'avg ' + esc(num(Math.round(st.avg))) + ' ' + unit + ' · ' + st.idx.toFixed(1) + '× their median</span>';
   // Is this template still working? (Reina 12-13) templates.recency_status from refresh_template_recency(), standard section 5.
   const RC = { hitting: ['Hitting now', 'rc-live'], moved_to_paid: ['Moved to paid', 'rc-live'], ads_running: ['Ads still running', 'rc-live'],
