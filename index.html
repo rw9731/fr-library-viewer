@@ -477,7 +477,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="filters" id="filterBar">
     <input id="q" type="search" placeholder="Search hooks, scripts, accounts">
     <input id="product" list="productList" placeholder="All products" autocomplete="off"><datalist id="productList"></datalist>
-    <select id="vType"><option value="">All product types</option></select>
+    <select id="vType"><option value="">All industries</option></select>
     <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
     <select id="format"><option value="">All formats</option></select>
     <select id="hookTpl"><option value="">All hook templates</option></select>
@@ -608,7 +608,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Type', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -617,7 +617,7 @@ function syncPill(sel) {
   w.querySelector('.pv').textContent = txt; w.title = (PILL[sel.id] || '') + ': ' + txt;
   w.classList.toggle('idle', idle); w.classList.toggle('set', !sort && !idle);
 }
-const V_HIDE = new Set(['vTrend', 'vStory', 'vEdit', 'vAction', 'vBusy', 'vCover']);
+const V_HIDE = new Set(['vTrend', 'vStory', 'vEdit', 'vAction', 'vBusy', 'vCover', 'vAcct']);
 function enhancePills(root) {
   root.querySelectorAll('select[id]').forEach((sel) => {
     if (!PILL[sel.id] || sel.parentElement.classList.contains('pill')) return;
@@ -713,9 +713,9 @@ async function loadProducts() {
   const opt = (v, label) => '<option value="' + esc(v) + '">' + esc(label) + '</option>';
   const byN = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
   const sel = $('vType'), cur = sel.value;
-  sel.innerHTML = '<option value="">All product types</option>' + opt('combo:3d-design', 'AI 3D + AI Design') +
-    '<optgroup label="AI type">' + byN(types).filter(([, n]) => n >= 2).map(([t, n]) => opt('t:' + t, t + ' (' + n + ')')).join('') + '</optgroup>' +
-    '<optgroup label="Category">' + byN(cats).map(([c, n]) => opt('c:' + c, c + ' (' + n + ')')).join('') + '</optgroup>';
+  sel.innerHTML = '<option value="">All industries</option>' + opt('combo:3d-design', 'AI 3D + AI Design') +
+    '<optgroup label="AI segment">' + byN(types).filter(([, n]) => n >= 2).map(([t, n]) => opt('t:' + t, t + ' (' + n + ')')).join('') + '</optgroup>' +
+    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, c + ' (' + n + ')')).join('') + '</optgroup>';
   sel.value = cur; fillProductList(); if (typeof syncPill === 'function') syncPill(sel);
 }
 
