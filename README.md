@@ -7,19 +7,23 @@ FR Creations' internal viewer for the UGC library.
 - Access is enforced in the database: only signed-in emails on `viewer_allowlist` can read (see `002_viewer.sql` in the data-infra repo). Everyone else gets nothing back.
 - Sign-in: email magic link (Supabase Auth).
 
-## Creators tab: Coach interviews (added 2026-12-13)
+## Coach tab (added 2026-12-14; replaces the Coach interviews block on the Creators tab from 2026-12-13)
 
-- A block on top of the Creators tab with one row per UGC coach interview: the interviewer's 1-5 scores ("You") and the scores read from the call transcript ("T") side by side for the eight scorecard areas, with the quote behind each transcript score one click away.
-- Reads `coach_interviews` and `coach_rubric` (migrations `coach_interviews_v1`, `coach_interviews_note_you`). Read-only in the viewer; rows are written after each interview. If either table is missing or empty, the block does not render and the rest of the tab is unchanged.
+- A tab next to Creators with one card per UGC coach candidate. The cards come from `coach_candidates`, a copy of the outreach tracker (Google Sheet "FR UGC coach outreach list", tab "UGC coaches"). The sheet stays the master for outreach status; Claude re-syncs the copy.
+- Interviewed candidates carry a scorecard square on the card: per area, the interviewer's 1-5 ("You") next to the score read from the call transcript ("T"). "Full card" opens everything: evidence per area with the quote behind each transcript score, red flags, gaps, and the tracker facts and notes.
+- "Score interview" opens the after-call form: 1-5 per area, Yes / Maybe / No, the candidate's phone number and a note. It saves through `set_coach_scores` (security definer; allowlisted logins only; inputs checked; every save stamped with who and when). The transcript layer is written by Claude after each interview.
+- A collapsed "Compare scorecards" table above the cards lines up all interviews.
 - Trial rule, computed in the page: Trial = proven volume 4+ and coaching skill 4+ on both layers; Junior trial = coaching skill 4+ and format instinct 4+ on both layers with proven volume 3+. Both need zero red flags.
+- Database: migrations `coach_interviews_v1`, `coach_interviews_note_you`, `coach_tab_v1`.
 
-### Restore point and rollback
+### Restore points and rollback
 
-This went live without a staging review, so the previous state is kept on its own branch.
+These went live without a staging review, so each previous state is kept on its own branch.
 
-- Restore point: branch `restore/pre-coach-interviews-20261213` (commit `af4fb65`), the page as it was before the block.
-- Roll back the page: `git revert 908a0d8` and push `main`. That one commit added the block, so one revert removes it.
-- The two tables can stay; nothing else reads them. To remove them as well: `drop table public.coach_interviews; drop table public.coach_rubric;`
+- Coach tab (2026-12-14): restore point `restore/pre-coach-tab-20261214` (commit `1dd3dfd`). Roll back with `git revert ccd367d` and push `main`. That commit touches `index.html` only, so the revert is clean; it brings back the block on the Creators tab. Scores saved in the meantime stay in the database.
+- Coach interviews block (2026-12-13): restore point `restore/pre-coach-interviews-20261213` (commit `af4fb65`). To remove the block as well, after the tab rollback: `git revert -n 908a0d8`, then `git checkout HEAD -- README.md` (a plain revert stops on a README conflict), commit and push.
+- Never reset `main` to a restore branch: other sessions push to `main` too, and a reset would wipe their work.
+- The tables can stay; nothing else reads them. To remove the tab's database side: `drop function public.set_coach_scores(text, jsonb, text, text, text); drop table public.coach_candidates; alter table public.coach_interviews drop column phone, drop column scored_by, drop column scored_by_email, drop column scored_at;`. To remove everything: also `drop table public.coach_interviews; drop table public.coach_rubric;`.
 
 ## Inspo tab (added 2026-12-14)
 
