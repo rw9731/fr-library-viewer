@@ -425,6 +425,20 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .crc .kba{margin-top:0}.kbtn.pick{background:light-dark(#2f8a52,#3f9e66);border-color:transparent;color:#fff}.kbtn.mb{color:light-dark(#8a6a10,#e2c063)}.kbtn.on{outline:2px solid var(--ink);outline-offset:1px}
 .crbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}.crbar input[type=search]{height:38px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:14px;flex:1 1 220px;max-width:320px}
 .crhint{font-size:12.5px;color:var(--mute);margin-top:8px}
+.cob{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px;margin:0 0 18px}
+.cob>summary{cursor:pointer;font-weight:700;font-size:15px}.cob>summary span{font-weight:400;color:var(--mute);font-size:12px;margin-left:10px}
+.cobx{overflow-x:auto;margin-top:10px}
+.cot{border-collapse:separate;border-spacing:3px;font-size:12.5px}
+.cot th{font-size:11px;color:var(--mute);font-weight:600;text-align:center;padding:0 2px;white-space:nowrap}.cot th.l,.cot td.l{text-align:left}.cot th[colspan]{border-bottom:1px solid var(--line)}
+.cot td{padding:0;text-align:center}.cot td.l{padding:2px 12px 2px 0;white-space:nowrap}.cot td.l span.sub{display:block;font-size:11.5px;color:var(--mute);max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.cot tr[data-co]{cursor:pointer}.cot tr[data-co]:hover td.l b{text-decoration:underline}
+.cos{display:inline-block;text-align:center;min-width:28px;height:26px;line-height:26px;border-radius:5px;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;background:var(--chip);color:var(--mute)}
+.cos.e{background:none;border:1px dashed var(--line2);line-height:24px}
+.cos.s1{background:light-dark(#eaf2fb,#1b2533);color:light-dark(#4b6a8c,#8fa9c7)}.cos.s2{background:light-dark(#cfe2f6,#213348);color:light-dark(#2f5580,#a9c4e2)}.cos.s3{background:light-dark(#9cc4ee,#285083);color:light-dark(#10335c,#e3eefb)}.cos.s4{background:light-dark(#4f97e0,#2f74c9);color:light-dark(#06213f,#fff)}.cos.s5{background:light-dark(#1b62b5,#63a8f5);color:light-dark(#fff,#04172c)}
+.cos.gap{outline:2px solid var(--hot);outline-offset:1px}
+.coc{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--mute);margin:0 4px 2px 0;white-space:nowrap}
+.coc.r-yes,.coc.v-yes{background:light-dark(#dcefe1,#1d3a27);color:light-dark(#1f6b36,#8fd6a5)}.coc.r-jr{background:light-dark(#dbe9f9,#1f3550);color:light-dark(#1f5aa3,#9cc4f2)}.coc.r-no,.coc.v-no{background:light-dark(#f8dcd8,#45211d);color:light-dark(#a02c20,#f0a79d)}.coc.v-maybe{background:rgba(212,167,44,.16);color:light-dark(#8a6a10,#e2c063)}.coc.r-wait{border:1px dashed var(--line2);background:none}
+.coch{margin:4px 0}.cod td{font-size:13px}.cod q{font-style:italic}.cod .ts{color:var(--mute);font-size:11.5px}.cod .five{color:var(--mute);font-size:12px;max-width:220px}
 .crvids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:8px 0}.crv{display:flex;flex-direction:column;gap:4px}.crv iframe{width:100%;aspect-ratio:9/16;max-height:560px;border:0;border-radius:10px;background:#000}.crv span{font-size:12px;color:var(--mute)}
 .crv .ph{width:100%;aspect-ratio:9/16;max-height:560px;border-radius:10px;background:#16171a;color:#fff;display:grid;place-items:center;font-weight:600;border:0;font-size:14px}
 .crmh{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.crmh .cra{width:48px;height:48px;font-size:18px}.crmh h2{margin:0;font-size:24px}.crmh a{color:var(--mute);font-size:14px}
@@ -1976,6 +1990,7 @@ function crCard(r) {
 async function renderCreators() {
   const w = $('crwrap');
   if (!CR) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; try { await loadCreators(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load creators: ' + esc(e.message) + '</p>'; return; } }
+  if (!CO) { try { await loadCoaches(); } catch (e) { CO = { rows: [], R: [] }; } }
   if (location.hash !== '#creators') return;
   const R = CR.rows, cnt = (d) => R.filter((r) => r.decision === d).length, f = CR.f;
   const countries = [...new Set(R.map((r) => r.country).filter(Boolean))].sort();
@@ -1994,6 +2009,7 @@ async function renderCreators() {
     '<button class="kbtn" id="crCsv" title="Picked creators with email, for Instantly">Download picked (CSV)</button></div>' +
     '<div class="crhint">"Speaking videos" counts recent videos with speech, from TikTok auto-captions. Voiceovers count too, so watch before deciding. Default view follows the SOP: 3+ speaking videos among the recent ones. Open a card to watch; deciding inside the card saves and moves to the next one.</div>' +
     '<div class="count" style="padding:10px 0 0" id="crcount"></div><div class="crgrid" id="crgrid"></div>';
+  const cob = coBoard(); if (cob) w.querySelector('.gintro').insertAdjacentHTML('afterend', cob);
   enhancePills(w);
   const map = { crStatus: 'status', crPool: 'pool', crChan: 'chan', crCountry: 'country', crTalk: 'talk', crLane: 'lane', crSort: 'sort' };
   Object.entries(map).forEach(([id, k]) => $(id).addEventListener('change', (e) => { CR.f[k] = e.target.value; crGrid(); }));
@@ -2083,6 +2099,71 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const b = m.querySelectorAll('[data-crgo]')[e.key === 'ArrowRight' ? 1 : 0]; if (b && b.dataset.crgo) openCreator(+b.dataset.crgo); }
 });
 
+
+// ---- Coach interviews (tables coach_interviews / coach_rubric), 2026-12-13 ----
+// Scorecards for UGC coach candidates, shown as a block on top of the Creators tab. Two layers per area: You = the interviewer's
+// 1–5 right after the call, T = scored from the call transcript with the quote behind it (null = the call never probed it).
+// Trial rule (interview template, Decision): Trial = proven volume 4+ and coaching skill 4+ on both layers; Junior trial =
+// coaching skill 4+ and format instinct 4+ on both layers with proven volume 3+; both need zero red flags. A pair of scores
+// 2+ apart is ringed: re-listen to that part before deciding. Rows are written by Claude after each interview; read-only here.
+let CO = null;
+const CO_SHORT = { proven_volume: 'Volume', coaching_skill: 'Coaching', format_instinct: 'Formats', data_habits: 'Data', creator_sourcing: 'Sourcing', reliability: 'Reliability', founder_comms: 'Comms', incentive_fit: 'Incentive' };
+const CO_VERD = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
+const coDay = (d) => d ? new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+async function loadCoaches() {
+  if (CO) return CO;
+  const [i, r] = await Promise.all([sb.from('coach_interviews').select('*').order('interviewed_on', { ascending: false }), sb.from('coach_rubric').select('*').order('sort')]);
+  return (CO = { rows: (!i.error && i.data) || [], R: (!r.error && r.data) || [] });
+}
+const coT = (c, k) => { const x = (c.scores_transcript || {})[k]; return x && x.score != null ? +x.score : null; };
+const coY = (c, k) => { const x = (c.scores_you || {})[k]; return x != null ? +x : null; };
+const coHasY = (c) => Object.keys(c.scores_you || {}).length > 0;
+const coAvg = (c, f) => { const v = CO.R.map((a) => f(c, a.key)).filter((x) => x != null); return v.length ? (v.reduce((x, y) => x + y, 0) / v.length).toFixed(1) : '–'; };
+function coRule(c) {
+  if (!coHasY(c)) return ['wait', 'Waiting for your scores'];
+  const both = (k, n) => coT(c, k) >= n && coY(c, k) >= n, clean = !(c.red_flags || []).length;
+  if (clean && both('proven_volume', 4) && both('coaching_skill', 4)) return ['yes', 'Trial'];
+  if (clean && both('coaching_skill', 4) && both('format_instinct', 4) && both('proven_volume', 3)) return ['jr', 'Junior trial'];
+  return ['no', 'No trial'];
+}
+const coCell = (v, tip, gap, blank) => '<span class="cos' + (v == null ? (blank ? ' e' : '') : ' s' + Math.max(1, Math.min(5, Math.round(v)))) + (gap ? ' gap' : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (v == null ? (blank ? '' : '–') : v) + '</span>';
+const coChip = (cls, t) => '<span class="coc ' + cls + '">' + esc(t) + '</span>';
+function coBoard() {
+  if (!CO || !CO.rows.length || !CO.R.length) return '';
+  const R = CO.R, L = CO.rows;
+  const head = '<tr><th class="l" rowspan="2">Candidate</th>' + R.map((a) => '<th colspan="2" title="A 5: ' + esc(a.five) + '">' + esc(CO_SHORT[a.key] || a.area) + (a.must ? ' ★' : '') + '</th>').join('') + '<th rowspan="2" title="Average of the areas the transcript could score">Avg T</th><th rowspan="2" class="l">Verdict</th><th rowspan="2" class="l">Trial rule</th></tr><tr>' + R.map(() => '<th>You</th><th>T</th>').join('') + '</tr>';
+  const row = (c) => { const hy = coHasY(c), rule = coRule(c);
+    return '<tr data-co="' + c.id + '"><td class="l"><b>' + esc(c.name) + '</b><span class="sub" title="' + esc(c.headline || '') + '">' + esc(coDay(c.interviewed_on)) + (c.headline ? ' · ' + esc(c.headline) : '') + '</span></td>' +
+      R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = y != null && t != null && Math.abs(y - t) >= 2;
+        return '<td>' + coCell(y, hy ? '' : 'Not scored yet', gap, !hy) + '</td><td>' + coCell(t, (x.quote ? '“' + x.quote + '”' + (x.ts ? ' (' + x.ts + ') ' : ' ') : '') + (x.note || ''), gap) + '</td>'; }).join('') +
+      '<td><b>' + coAvg(c, coT) + '</b></td><td class="l">' + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'T: ' + CO_VERD[c.verdict_transcript]) : '') + '</td><td class="l">' + coChip('r-' + rule[0], rule[1]) + '</td></tr>'; };
+  return '<details class="cob" open><summary>Coach interviews<span>' + L.length + ' scorecard' + (L.length > 1 ? 's' : '') + ' · ★ must-have · You = your 1–5 after the call · T = scored from the transcript · – = not probed · ringed = layers 2+ apart</span></summary>' +
+    '<div class="cobx"><table class="cot">' + head + L.map(row).join('') + '</table></div><div class="crhint" style="margin-top:6px">Hover a T score for the quote behind it. Click a row for the full scorecard.</div></details>';
+}
+function openCoach(id) {
+  const c = CO.rows.find((x) => x.id === id); if (!c) return;
+  let m = $('coModal'); if (!m) { m = document.createElement('div'); m.id = 'coModal'; m.className = 'tm hidden'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m) closeCoach(); }); }
+  const rule = coRule(c), hy = coHasY(c), li = (a) => (a || []).map((x) => '<li>' + esc(x) + '</li>').join('');
+  const F = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '';
+  m.innerHTML = '<div class="tmp"><button class="close" data-coclose>×</button>' +
+    '<h2 style="margin:0 0 2px">' + esc(c.name) + '</h2><div class="crhint" style="margin:0 0 8px">' + esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') + (c.location ? ' · ' + esc(c.location) : '') + (safeUrl(c.linkedin_url) ? ' · <a href="' + esc(c.linkedin_url) + '" target="_blank" rel="noopener">LinkedIn ↗</a>' : '') + (safeUrl(c.memo_url) ? ' · <a href="' + esc(c.memo_url) + '" target="_blank" rel="noopener">Memo ↗</a>' : '') + '</div>' +
+    '<div class="coch">' + coChip('r-' + rule[0], rule[1]) + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'Transcript: ' + CO_VERD[c.verdict_transcript]) : '') + '</div>' +
+    (c.bottom_line ? '<p style="margin:10px 0 4px">' + esc(c.bottom_line) + '</p>' : '') +
+    '<table class="sk cod"><tr><th>Area</th><th>You</th><th>T</th><th>Evidence from the call</th><th>What a 5 looks like</th></tr>' +
+    CO.R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = y != null && t != null && Math.abs(y - t) >= 2;
+      return '<tr><td><b>' + esc(a.area) + '</b>' + (a.must ? ' ★' : '') + '</td><td>' + coCell(y, '', gap, !hy) + '</td><td>' + coCell(t, '', gap) + '</td><td>' + (x.quote ? '<q>' + esc(x.quote) + '</q>' + (x.ts ? ' <span class="ts">' + esc(x.ts) + '</span>' : '') + '<br>' : '') + esc(x.note || '') + '</td><td class="five">' + esc(a.five) + '</td></tr>'; }).join('') + '</table>' +
+    ((c.red_flags || []).length ? '<div class="field"><h4>Red flags</h4><ul class="tmposts">' + li(c.red_flags) + '</ul></div>' : '') +
+    ((c.gaps || []).length ? '<div class="field"><h4>To close before deciding</h4><ul class="tmposts">' + li(c.gaps) + '</ul></div>' : '') +
+    F('Your gut call', c.note_you) + F('Base', c.base_ask) + F('Hours', c.hours) + F('Asia overlap', c.asia_overlap) + F('Other work', c.other_work) + '</div>';
+  m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; m.scrollTop = 0;
+}
+function closeCoach() { const m = $('coModal'); if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); m.innerHTML = ''; document.body.style.overflow = ''; } }
+document.addEventListener('click', (e) => {
+  if (location.hash !== '#creators' || !CO) return;
+  if (e.target.closest('[data-coclose]')) { closeCoach(); return; }
+  const r = e.target.closest('tr[data-co]'); if (r && !e.target.closest('a')) openCoach(+r.dataset.co);
+});
+document.addEventListener('keydown', (e) => { const m = $('coModal'); if (e.key === 'Escape' && m && !m.classList.contains('hidden')) closeCoach(); });
 
 // Category timelines (tables market_categories, market_angles, market_apps): when each positioning angle appeared, who copied it, who made money.
 let tlCats = null, tlData = {};
@@ -2242,7 +2323,7 @@ window.addEventListener('resize', () => { if (!$('vTimelines').classList.contain
 function route() {
   const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', tl = h === '#timelines' || h.startsWith('#tl='), v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !tl;
   $('vTimelines').classList.toggle('hidden', !tl); $('tTimelines').classList.toggle('on', tl); if (!tl) { const tt = document.querySelector('.tltip'); if (tt) tt.hidden = true; }
-  $('vCreators').classList.toggle('hidden', !cr); $('tCreators').classList.toggle('on', cr); if (!cr) closeCreator();
+  $('vCreators').classList.toggle('hidden', !cr); $('tCreators').classList.toggle('on', cr); if (!cr) { closeCreator(); closeCoach(); }
   $('vClients').classList.toggle('hidden', !cl && !cp); $('tClients').classList.toggle('on', cl || cp); $('vInsights').classList.toggle('hidden', !ui && !up); $('tInsights').classList.toggle('on', ui || up);
   $('vVideos').classList.toggle('hidden', !v); $('filterBar').classList.toggle('hidden', !v);
   $('vAds').classList.toggle('hidden', !a); $('adFilterBar').classList.toggle('hidden', !a);
