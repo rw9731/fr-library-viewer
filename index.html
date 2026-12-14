@@ -26,6 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
+.pill.hideIdle.idle{display:none}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:16px;padding:12px max(3vw,14px)}
 .brand{font-size:20px;color:var(--ink);white-space:nowrap;line-height:1}.brand .fr{font-family:Geist,Inter,sans-serif;font-weight:700}.brand .cr{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400}.brand .lib{font-family:Inter,sans-serif;font-size:12px;font-weight:500;color:var(--mute);margin-left:8px;letter-spacing:.06em;text-transform:uppercase}
@@ -476,6 +477,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="filters" id="filterBar">
     <input id="q" type="search" placeholder="Search hooks, scripts, accounts">
     <input id="product" list="productList" placeholder="All products" autocomplete="off"><datalist id="productList"></datalist>
+    <select id="vType"><option value="">All product types</option></select>
     <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
     <select id="format"><option value="">All formats</option></select>
     <select id="hookTpl"><option value="">All hook templates</option></select>
@@ -606,7 +608,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vClass:'Creator', vCover:'Cover', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vReveal:'Reveal', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Type', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -615,11 +617,13 @@ function syncPill(sel) {
   w.querySelector('.pv').textContent = txt; w.title = (PILL[sel.id] || '') + ': ' + txt;
   w.classList.toggle('idle', idle); w.classList.toggle('set', !sort && !idle);
 }
+const V_HIDE = new Set(['vTrend', 'vStory', 'vEdit', 'vAction', 'vBusy', 'vCover']);
 function enhancePills(root) {
   root.querySelectorAll('select[id]').forEach((sel) => {
     if (!PILL[sel.id] || sel.parentElement.classList.contains('pill')) return;
     const w = document.createElement('label'); w.className = 'pill' + (/sort$/i.test(sel.id) ? ' sortp' : isSortSel(sel) ? ' modep' : '');
     w.innerHTML = '<span class="pl"></span><span class="pv"></span>'; w.querySelector('.pl').textContent = PILL[sel.id];
+    if (V_HIDE.has(sel.id)) w.classList.add('hideIdle'); // dropped from the UGC bar (Reina 2026-12-14); shows only when a Trends/Story link sets it
     sel.before(w); w.appendChild(sel);
     sel.addEventListener('change', () => { syncPill(sel); syncResets(); }); syncPill(sel);
   });
@@ -687,9 +691,32 @@ $('out').addEventListener('click', signOut);
 $('out2').addEventListener('click', signOut);
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !me) boot(); });
 
+// Product type filter (Reina 2026-12-14): "AI 3D / …" subcategories group as "AI 3D"; every category is an option too.
+let PROD_ROWS = [], TYPE_NAMES = {};
+const prodType = (r) => { const sc = r.subcategory || ''; const m = sc.match(/^(AI [^/]+?)\s*\//); return m ? m[1].trim() : ''; };
+function productsForType(v) {
+  if (!v) return null;
+  if (v === 'combo:3d-design') return PROD_ROWS.filter((r) => r.category === 'Design & Creativity' || ['AI 3D', 'AI Design'].includes(prodType(r))).map((r) => r.name);
+  const [k, val] = [v.slice(0, 2), v.slice(2)];
+  return PROD_ROWS.filter((r) => (k === 't:' ? prodType(r) === val : r.category === val)).map((r) => r.name);
+}
+function fillProductList() {
+  const names = productsForType($('vType').value);
+  const rows = names ? PROD_ROWS.filter((r) => names.includes(r.name)) : PROD_ROWS;
+  $('productList').innerHTML = rows.map((r) => '<option value="' + esc(r.name) + '">').join('');
+}
 async function loadProducts() {
-  const { data } = await sb.from('products').select('name').order('views_30d', { ascending: false, nullsFirst: false }).limit(2000);
-  $('productList').innerHTML = (data || []).map((r) => '<option value="' + esc(r.name) + '">').join('');
+  const { data } = await sb.from('products').select('name,category,subcategory').order('views_30d', { ascending: false, nullsFirst: false }).limit(3000);
+  PROD_ROWS = data || [];
+  const types = {}, cats = {};
+  PROD_ROWS.forEach((r) => { const t = prodType(r); if (t) types[t] = (types[t] || 0) + 1; if (r.category && r.category !== 'Unverified') cats[r.category] = (cats[r.category] || 0) + 1; });
+  const opt = (v, label) => '<option value="' + esc(v) + '">' + esc(label) + '</option>';
+  const byN = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const sel = $('vType'), cur = sel.value;
+  sel.innerHTML = '<option value="">All product types</option>' + opt('combo:3d-design', 'AI 3D + AI Design') +
+    '<optgroup label="AI type">' + byN(types).filter(([, n]) => n >= 2).map(([t, n]) => opt('t:' + t, t + ' (' + n + ')')).join('') + '</optgroup>' +
+    '<optgroup label="Category">' + byN(cats).map(([c, n]) => opt('c:' + c, c + ' (' + n + ')')).join('') + '</optgroup>';
+  sel.value = cur; fillProductList(); if (typeof syncPill === 'function') syncPill(sel);
 }
 
 function buildQuery(cols, withCount) {
@@ -698,6 +725,7 @@ function buildQuery(cols, withCount) {
   if (q) qy = qy.or(['caption','hook','script','account'].map((c) => c + '.ilike.*' + q + '*').join(','));
   const p = $('product').value.trim(); if (p) qy = qy.eq('product', p);
   if (!p) qy = qy.neq('product', 'Unconfirmed'); // unattributed rows stay out of the wall until confirmed
+  const tn = p ? null : productsForType($('vType').value); if (tn) qy = qy.in('product', tn.length ? tn : ['__none__']);
   qy = qy.eq('cover_ok', true).eq('gone', false); // no archived cover, or deleted on the platform: kept in the DB, not on the wall (Reina 2026-12-05)
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
   const f = $('format').value; if (f) qy = qy.eq('format', f);
@@ -759,6 +787,7 @@ async function loadVideos(reset) {
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
 ['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy','vCta','vReveal','vAcct','vClass','vCover'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+$('vType').addEventListener('change', () => { fillProductList(); loadVideos(true); });
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
 io.observe($('more'));
