@@ -2209,8 +2209,10 @@ const CO_SHORT = { proven_volume: 'Volume', coaching_skill: 'Coaching', format_i
 const CO_VERD = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
 const CO_DEC = { trial: 'Trial', junior_trial: 'Junior trial', follow_up: 'Follow up', pass: 'Pass' };
 const CO_DECIDED = ['trial', 'junior_trial', 'follow_up', 'pass'];
-const CO_STAGES = ['Trial', 'Junior trial', 'Follow up', 'Interviewed', 'Replied', 'DM sent', 'Not contacted', 'Pass', 'Not interested'];
-const CO_STCLS = { Trial: 'st-int', 'Junior trial': 'st-int', 'Follow up': 'st-rep', Interviewed: 'st-int', Replied: 'st-rep', 'Not interested': 'st-off', Pass: 'st-off' };
+// sheet statuses (Status dropdown in the tracker): Not contacted, DM sent, Replied, Call booked, Interviewed, Trial, Hired, Talent pool (later), Not interested, Pass
+const CO_STAGES = ['Hired', 'Trial', 'Junior trial', 'Follow up', 'Interviewed', 'Call booked', 'Replied', 'DM sent', 'Not contacted', 'Talent pool (later)', 'Pass', 'Not interested'];
+const CO_STCLS = { Hired: 'st-int', Trial: 'st-int', 'Junior trial': 'st-int', 'Follow up': 'st-rep', Interviewed: 'st-int', 'Call booked': 'st-rep', Replied: 'st-rep', 'Talent pool (later)': 'st-off', 'Not interested': 'st-off', Pass: 'st-off' };
+const CO_PLAY = ['Hired', 'Trial', 'Junior trial', 'Follow up', 'Interviewed', 'Call booked', 'Replied'], CO_CLOSED = ['Talent pool (later)', 'Pass', 'Not interested'];
 const CO_PHONE = /^[0-9+() .x/-]{5,40}$/;
 const coDay = (d) => d ? new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
 const coShort = (d) => coDay(d).replace(/, \d{4}$/, '');
@@ -2253,17 +2255,20 @@ function coList() {
   CO.rows.forEach((i) => { if (!have.has(i.slug)) L.push({ slug: i.slug, name: i.name, linkedin_url: i.linkedin_url, company_title: i.headline, location_fit: i.location, status: 'Interviewed', sheet_row: 9999 }); });
   return L;
 }
+// a decision made here wins over the sheet, except Hired; with no decision here, a later sheet status (Trial, Pass, Talent pool, Not interested) shows
 function coStage(k) {
-  const c = coIv(k.slug);
-  if (c) return CO_DEC[c.status] || 'Interviewed';
-  return CO.T[k.slug] ? 'Interviewed' : (k.status || 'Not contacted');
+  const c = coIv(k.slug), s = k.status || '';
+  if (s === 'Hired') return s;
+  if (c && CO_DEC[c.status]) return CO_DEC[c.status];
+  if (c || CO.T[k.slug]) return ['Trial', 'Talent pool (later)', 'Pass', 'Not interested'].includes(s) ? s : 'Interviewed';
+  return s || 'Not contacted';
 }
-const coLive = (k, st) => !!coIv(k.slug) || !!CO.T[k.slug] || st === 'Replied' || st === 'Interviewed';
+const coLive = (k, st) => !!coIv(k.slug) || !!CO.T[k.slug] || ['Replied', 'Call booked', 'Interviewed', 'Trial', 'Hired'].includes(st);
 function coFilter() {
   const q = COF.q.trim().toLowerCase(), P = (k) => ({ P0: 0, P1: 1, P2: 2, P3: 3 })[k.priority] ?? 9, S = (k) => { const i = CO_STAGES.indexOf(coStage(k)); return i < 0 ? 9 : i; };
   const L = coList().filter((k) => {
-    const st = coStage(k), dec = !!(coIv(k.slug) && CO_DEC[coIv(k.slug).status]);
-    if (COF.status === 'play' ? !['Trial', 'Junior trial', 'Follow up', 'Interviewed', 'Replied'].includes(st) : COF.status === 'decided' ? !dec : COF.status === 'closed' ? !['Not interested', 'Pass'].includes(st) : COF.status && st !== COF.status) return false;
+    const st = coStage(k), dec = !!(coIv(k.slug) && CO_DEC[coIv(k.slug).status]) || st === 'Hired';
+    if (COF.status === 'play' ? !CO_PLAY.includes(st) : COF.status === 'decided' ? !dec : COF.status === 'closed' ? !CO_CLOSED.includes(st) : COF.status && st !== COF.status) return false;
     if (COF.prio && k.priority !== COF.prio) return false;
     if (COF.owner && k.owner !== COF.owner) return false;
     return !q || [k.name, k.company_title, k.experience, k.location_fit, k.flags, k.pool_notes, k.team_comment].join(' ').toLowerCase().includes(q);
@@ -2318,14 +2323,14 @@ async function renderCoachTab() {
   if (!CO) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; try { await loadCoaches(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load the coach list: ' + esc(e.message) + '</p>'; return; } }
   if (location.hash !== '#coach') return;
   const L = coList(), st = (s) => L.filter((k) => coStage(k) === s).length, synced = CO.C.reduce((m, k) => (k.synced_at && k.synced_at > m ? k.synced_at : m), '');
-  const nDec = CO.rows.filter((c) => CO_DEC[c.status]).length, nIv = st('Trial') + st('Junior trial') + st('Follow up') + st('Interviewed');
+  const nDec = CO.rows.filter((c) => CO_DEC[c.status]).length, nIv = L.filter((k) => coIv(k.slug) || CO.T[k.slug]).length;
   const stat = (k, v, sub) => '<div class="stat"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
   const opt = (v, l, cur) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(l) + '</option>';
   const owners = [...new Set(L.map((k) => k.owner).filter(Boolean))].sort();
   w.innerHTML = '<h1>Coach</h1><div class="gintro">UGC coach candidates from the outreach tracker, one card each' + (synced ? ' (copied from the sheet on ' + esc(coLocal(synced)) + '; the sheet stays the master for outreach status)' : '') + '. After a call: upload the transcript and add your own scores. Claude writes the memo and the transcript scores within the hour; they stay hidden until you have scored, so they can’t anchor you. Decide on the card: Trial, Junior trial, Follow up or Pass.</div>' +
-    '<div class="stats">' + stat('In list', num(L.length)) + stat('Interviewed', num(nIv), nDec ? nDec + ' decided' : '') + stat('Replied', num(st('Replied')), 'calls to book or run') + stat('DM sent', num(st('DM sent'))) + stat('Not contacted', num(st('Not contacted'))) + stat('Closed', num(st('Not interested') + st('Pass')), 'not interested or pass') + '</div>' +
+    '<div class="stats">' + stat('In list', num(L.length)) + stat('Interviewed', num(nIv), nDec ? nDec + ' decided' : '') + stat('Replied', num(st('Replied') + st('Call booked')), st('Call booked') ? st('Call booked') + ' call' + (st('Call booked') > 1 ? 's' : '') + ' booked' : 'calls to book') + stat('DM sent', num(st('DM sent'))) + stat('Not contacted', num(st('Not contacted'))) + stat('Closed', num(CO_CLOSED.reduce((n, s) => n + st(s), 0)), 'not interested, pass or talent pool') + '</div>' +
     '<div class="crbar row"><input id="coq" type="search" placeholder="Search name, company, experience, notes" value="' + esc(COF.q) + '">' +
-    '<select id="coStatus">' + [['', 'Everyone'], ['play', 'In play (replied or interviewed)'], ['decided', 'Decided'], ['Interviewed', 'Interviewed, not decided'], ['Replied', 'Replied'], ['DM sent', 'DM sent'], ['Not contacted', 'Not contacted'], ['closed', 'Closed']].map(([v, l]) => opt(v, l, COF.status)).join('') + '</select>' +
+    '<select id="coStatus">' + [['', 'Everyone'], ['play', 'In play (replied or interviewed)'], ['decided', 'Decided'], ['Interviewed', 'Interviewed, not decided'], ['Call booked', 'Call booked'], ['Replied', 'Replied'], ['DM sent', 'DM sent'], ['Not contacted', 'Not contacted'], ['closed', 'Closed']].map(([v, l]) => opt(v, l, COF.status)).join('') + '</select>' +
     '<select id="coPrio">' + [['', 'Any'], ['P0', 'P0'], ['P1', 'P1'], ['P2', 'P2'], ['P3', 'P3']].map(([v, l]) => opt(v, l, COF.prio)).join('') + '</select>' +
     '<select id="coOwner">' + opt('', 'Anyone', COF.owner) + owners.map((o) => opt(o, o, COF.owner)).join('') + '</select>' +
     '<select id="coSort">' + [['stage', 'Decided first'], ['prio', 'Priority'], ['name', 'Name'], ['sheet', 'Tracker order']].map(([v, l]) => opt(v, l, COF.sort)).join('') + '</select></div>' +
