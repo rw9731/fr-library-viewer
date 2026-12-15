@@ -237,8 +237,11 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .toc button:hover{background:var(--chip);color:var(--ink)}
 .toc button.on{background:var(--chip);color:var(--ink);font-weight:600}
 .toc button.sub{padding-left:14px;font-size:12.5px}
-.toc .tg{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin:10px 0 2px 14px}
-.tgh{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin:22px 0 8px}
+.toc .tg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin:14px 0 4px 8px;padding:6px 0 0 6px;border-top:1px solid var(--line)}
+.toc .tg::before,.tgh::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--tgc,var(--mute));flex:none}
+.toc .tg-both,.tgh.tg-both{--tgc:#7c5cd6}.toc .tg-org,.tgh.tg-org{--tgc:#2f9e5b}.toc .tg-paid,.tgh.tg-paid{--tgc:#3b6fd8}
+.tgh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin:28px 0 10px;padding-top:12px;border-top:2px solid var(--tgc)}
+.tgh::before{width:10px;height:10px}
 .toc .x{color:var(--hot);font-weight:600;margin-left:4px;white-space:nowrap}
 .pcard .ph{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.pcard .rk{font-size:12px;font-weight:700;color:#fff;background:var(--hot);border-radius:6px;padding:1px 7px}.pcard .rk.t2{background:var(--ink);color:var(--bg)}.pcard .rk.t3{background:var(--chip);color:var(--mute)}
 .pdiv{grid-column:1/-1;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}.pdiv b{color:var(--ink);font-size:15px;margin-right:6px}
@@ -1125,7 +1128,7 @@ async function renderProfile(name) {
   const roleBadge = (t) => (RB[t.role_badge] ? '<span class="rb ' + t.role_badge + '">' + RB[t.role_badge] + (t.role_period ? '<span class="rbp">' + esc(t.role_period) + '</span>' : '') + '</span>' : '');
   const tplCards = TS.map(({ t, ouAll, paAll, o, pd, kind }, ti) => {
     const ou = ouAll.slice(0, 6), pa = paAll.slice(0, 6);
-    const gh = (ti === 0 || TS[ti - 1].kind !== kind) ? '<h3 class="tgh">' + TG[kind] + ' · ' + TS.filter((x) => x.kind === kind).length + '</h3>' : '';
+    const gh = (ti === 0 || TS[ti - 1].kind !== kind) ? '<h3 class="tgh tg-' + kind + '">' + TG[kind] + ' · ' + TS.filter((x) => x.kind === kind).length + '</h3>' : '';
     const both = (t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0;
     return gh + '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt">' + roleBadge(t) + '<b>' + esc(t.template) + '</b>' + recencyTag(t) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
       (t.skeleton && skName[t.skeleton] ? '<span class="tag">' + esc(skName[t.skeleton]) + '</span>' : '') + '</div>' +
@@ -1199,7 +1202,7 @@ async function renderProfile(name) {
   const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(PL.map((pl) => ['s-play-' + pl.play, pl.title || 'Play'])).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.flatMap((x, i) => (i === 0 || TS[i - 1].kind !== x.kind ? [['tg-' + x.kind, TG[x.kind] + ' (' + TS.filter((y) => y.kind === x.kind).length + ')']] : []).concat([['s-tpl-' + i, x.t.template, multi(x), x.t.role_badge, x.t.role_period]])))
     .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]).concat(GPx ? GPx.toc : []);
-  const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m, rb, rp]) => id.startsWith('tg-') ? '<div class="tg">' + esc(label) + '</div>' : '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') || (id.startsWith('g-') && id !== 'g-head') ? ' class="sub"' : '') + (RB[rb] ? ' title="' + esc(RB[rb] + (rp ? ' · ' + rp : '')) + '"' : '') + '>' + (RB[rb] ? '<span class="rbd ' + rb + '"></span>' : '') + esc(label) +
+  const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m, rb, rp]) => id.startsWith('tg-') ? '<div class="tg ' + id + '">' + esc(label) + '</div>' : '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') || (id.startsWith('g-') && id !== 'g-head') ? ' class="sub"' : '') + (RB[rb] ? ' title="' + esc(RB[rb] + (rp ? ' · ' + rp : '')) + '"' : '') + '>' + (RB[rb] ? '<span class="rbd ' + rb + '"></span>' : '') + esc(label) +
     (m ? '<span class="x"' + (m < 1.5 ? ' style="color:var(--mute);font-weight:400"' : '') + '>' + m.toFixed(1) + '×</span>' : '') + '</button>').join('');
   $('prof').innerHTML = '<div class="pwrap"><nav class="toc" id="toc" aria-label="On this page">' + toc + '</nav><div class="pmain"><a href="#playbooks" class="link">← All playbooks</a>' +
     '<h1>' + esc(name) + '</h1><div class="pos">' + esc(p.positioning || '') + '</div>' +
