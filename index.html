@@ -245,6 +245,10 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .toc button.sub{padding-left:14px;font-size:12.5px}
 .toc .tg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin:14px 0 4px 8px;padding:6px 0 0 6px;border-top:1px solid var(--line)}
 .toc .tg::before,.tgh::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--tgc,var(--mute));flex:none}
+.toc button.sep{margin-top:10px;padding-top:11px;border-top:1px solid var(--line);border-radius:0 0 6px 6px}
+.toc button.gsec{display:flex;align-items:center;gap:6px;width:calc(100% - 8px);margin:22px 0 4px 8px;padding:12px 8px 6px 14px;border-top:2px solid var(--ink);border-radius:0;font-size:11px;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.toc button.gsec::before{content:"";width:8px;height:8px;border-radius:2px;background:#e0703a;flex:none}
+.toc button.gsec:hover,.toc button.gsec.on{background:none;color:var(--ink)}
 .toc .tg-both,.tgh.tg-both{--tgc:#7c5cd6}.toc .tg-org,.tgh.tg-org{--tgc:#2f9e5b}.toc .tg-paid,.tgh.tg-paid{--tgc:#3b6fd8}
 .tgh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin:28px 0 10px;padding-top:12px;border-top:2px solid var(--tgc)}
 .tgh::before{width:10px;height:10px}
@@ -1252,7 +1256,7 @@ async function renderProfile(name) {
   const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(PL.map((pl) => ['s-play-' + pl.play, pl.title || 'Play'])).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.flatMap((x, i) => (i === 0 || TS[i - 1].kind !== x.kind ? [['tg-' + x.kind, TG[x.kind] + ' (' + TS.filter((y) => y.kind === x.kind).length + ')']] : []).concat([['s-tpl-' + i, x.t.template, multi(x), x.t.role_badge, x.t.role_period]])))
     .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]).concat(GPx ? GPx.toc : []);
-  const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m, rb, rp]) => id.startsWith('tg-') ? '<div class="tg ' + id + '">' + esc(label) + '</div>' : '<button data-go="' + id + '"' + (id.startsWith('s-tpl-') || (id.startsWith('g-') && id !== 'g-head') ? ' class="sub"' : '') + (RB[rb] ? ' title="' + esc(RB[rb] + (rp ? ' · ' + rp : '')) + '"' : '') + '>' + (RB[rb] ? '<span class="rbd ' + rb + '"></span>' : '') + esc(label) +
+  const toc = '<div class="tl">' + esc(name) + '</div>' + tocItems.map(([id, label, m, rb, rp]) => id.startsWith('tg-') ? '<div class="tg ' + id + '">' + esc(label) + '</div>' : '<button data-go="' + id + '"' + (id === 'g-head' ? ' class="gsec"' : id === 's-ads' ? ' class="sep"' : id.startsWith('s-tpl-') || id.startsWith('g-') ? ' class="sub"' : '') + (RB[rb] ? ' title="' + esc(RB[rb] + (rp ? ' · ' + rp : '')) + '"' : '') + '>' + (RB[rb] ? '<span class="rbd ' + rb + '"></span>' : '') + esc(label) +
     (m ? '<span class="x"' + (m < 1.5 ? ' style="color:var(--mute);font-weight:400"' : '') + '>' + m.toFixed(1) + '×</span>' : '') + '</button>').join('');
   $('prof').innerHTML = '<div class="pwrap"><nav class="toc" id="toc" aria-label="On this page">' + toc + '</nav><div class="pmain"><a href="#playbooks" class="link">← All playbooks</a>' +
     '<h1>' + esc(name) + '</h1><div class="pos">' + esc(p.positioning || '') + '</div>' +
@@ -1820,7 +1824,7 @@ function growthParts(g) {
   const infHtml = has('inflections') ? '<div class="sechead" id="g-inf"><h2>Inflection points</h2><span>when growth jumped and what lined up with it</span></div><ul class="gtl">' + g.inflections.map((x) => '<li><b>' + esc(x.d) + '</b><span><b>' + esc(x.what) + '.</b> ' + esc(x.why || '') + gsrc(x.src) + '</span></li>').join('') + '</ul>' : '';
   const swCol = (dir, title) => { const L = (g.switching || []).filter((x) => x.dir === dir); return L.length ? '<div class="box"><b>' + title + '</b><ul>' + L.map((x) => '<li><span class="tag">' + esc(x.other) + '</span> ' + (x.q ? '“' + esc(x.q) + '” ' : '') + esc(x.t || '') + gsrc(x.src) + '</li>').join('') + '</ul></div>' : ''; };
   const swHtml = has('switching') ? '<div class="sechead" id="g-sw"><h2>Switching</h2><span>who comes in from where, who leaves for what</span></div><div class="gsw">' + swCol('in', 'Coming in from') + swCol('out', 'Leaving for') + '</div>' : '';
-  const tocG = [['g-head', 'Growth profile']].concat(toc.map(([id, l]) => [id, l, 1]));
+  const tocG = [['g-head', 'Growth profile']].concat(toc.map(([id, l]) => [id, l]));
   const html = '<div class="sechead" id="g-head" style="margin-top:40px"><h2>Growth profile</h2><span>' + esc(g.company) + (g.updated ? ' · as of ' + esc(g.updated) : '') + '</span></div><div class="pos">' + esc(g.one_liner || '') + '</div>' +
     '<div class="sechead" id="g-snap"><h2>Key numbers</h2><span>' + (g.updated ? 'as of ' + esc(g.updated) + ' · ' : '') + 'mostly company-reported</span></div>' +
     '<div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">' + (g.snapshot || []).map((x) => '<div class="stat"><span>' + esc(x.k) + '</span><b>' + esc(x.v) + '</b>' + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + (x.src ? gsrc(x.src) : '') + '</div>').join('') + '</div>' +
