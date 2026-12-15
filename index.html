@@ -860,6 +860,14 @@ io.observe($('more'));
 
 // ── Ads (BigSpy) ──
 const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url,skeleton,production';
+// Playbooks list every member ad (Meshy ~800 keys); one .in() that long overflows the GET URL and returns nothing,
+// so the template cards showed no ads. Fetch in chunks and merge (Claude 12-15).
+async function adsByKeys(keys, onlyVisible) {
+  const CH = 120, parts = [];
+  for (let i = 0; i < keys.length; i += CH) parts.push(keys.slice(i, i + CH));
+  const res = await Promise.all(parts.map((p) => { let q = sb.from('ads').select(AD_COLS).in('ad_key', p); return onlyVisible ? q.eq('viewer_hidden', false) : q; }));
+  return { data: res.flatMap((r) => r.data || []) };
+}
 let aOffset = 0, aTotal = 0, aLoading = false;
 async function loadAdProducts() {
   const { data, error } = await sb.from('ads_product_counts').select('product,n').order('n', { ascending: false }).limit(1000);
@@ -1067,7 +1075,7 @@ async function renderProfile(name) {
   const pKeys = [...new Set(T.flatMap((t) => ids(t.paid_examples)).map((x) => x[1]))];
   const [tu, ta] = await Promise.all([
     oPairs.length ? sb.from('ugc').select(CARD_COLS).or(oPairs.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] },
-    pKeys.length ? sb.from('ads').select(AD_COLS).eq('viewer_hidden', false).in('ad_key', pKeys) : { data: [] },
+    pKeys.length ? adsByKeys(pKeys, true) : { data: [] },
   ]);
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const uBy = new Map((tu.data || []).map((r) => [r.platform + '|' + r.video_id, r])), aBy = new Map((ta.data || []).map((r) => [r.ad_key, r]));
@@ -1580,7 +1588,7 @@ async function loadAdTpl() {
   if (sRes.error) { box.textContent = 'Could not load: ' + sRes.error.message; box.dataset.loaded = ''; return; }
   ADTPL = sRes.data || []; ADTPL_BOTH = xRes.data || [];
   const keys = [...new Set(ADTPL.flatMap((t) => t.top_keys || []))];
-  const aRes = keys.length ? await sb.from('ads').select(AD_COLS).in('ad_key', keys) : { data: [] };
+  const aRes = keys.length ? await adsByKeys(keys, false) : { data: [] };
   ADTPL_ADS = new Map((aRes.data || []).map((r) => [r.ad_key, r]));
   renderAdTpl();
 }
@@ -1672,7 +1680,7 @@ async function loadAiTpl() {
   if (error) { box.textContent = 'Could not load: ' + error.message; box.dataset.loaded = ''; return; }
   const PR = new Map(); (pRes.data || []).forEach((p) => { if (!PR.has(p.template_key)) PR.set(p.template_key, []); PR.get(p.template_key).push(p); });
   const ids = [...new Set((data || []).flatMap((t) => (t.examples || []).filter((e) => e.kind === 'ad').map((e) => e.id)))];
-  const aRes = ids.length ? await sb.from('ads').select(AD_COLS).in('ad_key', ids) : { data: [] };
+  const aRes = ids.length ? await adsByKeys(ids, false) : { data: [] };
   const ads = new Map((aRes.data || []).map((r) => [r.ad_key, r]));
   const row = (l, v) => v ? '<dt>' + esc(l) + '</dt><dd>' + esc(v) + '</dd>' : '';
   const card = (t) => {
@@ -1841,7 +1849,7 @@ async function loadClient(slug) {
   const ug = keys.filter((k) => !k.startsWith('bigspy|') && !k.startsWith('inspo|')).map((k) => k.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
   const ad = keys.filter((k) => k.startsWith('bigspy|')).map((k) => k.slice(7)).filter((x) => /^[a-f0-9]+$/i.test(x));
   const ins = keys.filter((k) => /^inspo\|\d+$/.test(k)).map((k) => +k.slice(6));
-  const [uR, aR, iR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? sb.from('ads').select(AD_COLS).eq('viewer_hidden', false).in('ad_key', ad) : { data: [] }, ins.length ? sb.from('organic_refs_view').select('*').in('id', ins) : { data: [] }]);
+  const [uR, aR, iR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? adsByKeys(ad, true) : { data: [] }, ins.length ? sb.from('organic_refs_view').select('*').in('id', ins) : { data: [] }]);
   const EX = new Map(); (iR.data || []).forEach((r) => EX.set('inspo|' + r.id, Object.assign(r, { _k: 'inspo' }))); (uR.data || []).forEach((r) => EX.set(r.platform + '|' + r.video_id, Object.assign(r, { _k: 'ugc' }))); (aR.data || []).forEach((r) => EX.set('bigspy|' + r.ad_key, Object.assign(r, { _k: 'ad' })));
   const CM = new Map(); (cm.data || []).forEach((r) => { if (!CM.has(r.template_id)) CM.set(r.template_id, []); CM.get(r.template_id).push(r); });
   CL = { slug, C: c.data, T, X: x.data || [], S: new Map((s.data || []).map((r) => [r.template_id, r])), CM, EX };
