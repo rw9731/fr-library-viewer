@@ -2768,7 +2768,7 @@ function inFlags(r, card) {
   else if (inBusy(r)) f.push(['Fetching stats…', 0]);
   if (r.platform === 'tiktok' && r.likes != null && r.likes < IN_BAR.likes) f.push(['Under 100K likes', 1]);
   if (r.outlier_x != null && +r.outlier_x < IN_BAR.x) f.push(['Only ' + (+r.outlier_x).toFixed(1).replace(/\.0$/, '') + '× its usual', 1]);
-  if (r.median_status === 'done' && r.low_confidence) f.push(['Small account, multiple is rough', 0]);
+  if (r.median_status === 'done' && r.low_confidence && !card) f.push(['Small account, multiple is rough', 0]); // drawer only (Reina 12-15)
   if (r.app_account && !card) f.push(['This account also posts app UGC', 1]); // drawer only (Reina 12-15: too noisy on cards)
   return f;
 }
