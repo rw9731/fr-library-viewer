@@ -1002,14 +1002,14 @@ async function loadPlaybooks() {
   let cached = null; try { cached = JSON.parse(localStorage.getItem(PB_CACHE) || 'null'); } catch { cached = null; }
   if (cached && !playbooks.length) { playbooks = cached.playbooks; pstats = cached.pstats; pcounts = cached.pcounts; prank = cached.prank || {}; applyThumbs(cached.thumbs); renderPlaybooks(); }
   else if (!playbooks.length) { $('pcount').innerHTML = LOADING; $('pgrid').innerHTML = skelPb(9); }
-  const th = (from) => sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999);
+  // Read every page: the API returns at most 1,000 rows per request, and a fixed page count silently dropped late-alphabet products (12-15).
+  const allThumbs = async () => { const out = []; for (let from = 0; ; from += 1000) { const r = await sb.from('playbook_thumbs').select('product,kind,rn,url').order('product').order('kind').order('rn').range(from, from + 999); if (r.error) break; out.push(...(r.data || [])); if ((r.data || []).length < 1000) break; } return out; };
   pstats = {}; pcounts = {}; prank = {};
-  const [pb, , t0, t1, t2, ovl] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), th(0), th(1000), th(2000), sb.from('playbook_overview').select('product,value_prop')]);
+  const [pb, , thumbs, ovl] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), allThumbs(), sb.from('playbook_overview').select('product,value_prop')]);
   if (pb.error) { if (!playbooks.length) $('pcount').textContent = 'Could not load: ' + pb.error.message; return; }
   playbooks = pb.data || []; pbFresh = true;
   const vpm = Object.fromEntries((ovl?.data || []).map((r) => [r.product, r.value_prop]));
   playbooks.forEach((p) => { p.vp = vpm[p.product] || ''; });
-  const thumbs = [...(t0.data || []), ...(t1.data || []), ...(t2.data || [])];
   applyThumbs(thumbs);
   try { localStorage.setItem(PB_CACHE, JSON.stringify({ playbooks, pstats, pcounts, prank, thumbs })); } catch { /* storage full or blocked: fine, just no cache */ }
   if (location.hash === '#playbooks') renderPlaybooks();
