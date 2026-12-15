@@ -1058,7 +1058,7 @@ async function renderProfile(name) {
   $('prof').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
   if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
   const p = playbooks.find((x) => x.product === name) || { product: name };
-  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc, plays, ovr, mcand] = await Promise.all([
+  const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc, plays, ovr, mcand, tacc] = await Promise.all([
     sb.from('templates').select('*').eq('product', name),
     sb.from('ads').select(AD_COLS + ',beats,format_major,tagged').eq('product', name).eq('viewer_hidden', false).not('tagged', 'is', null).order('est_impressions', { ascending: false, nullsFirst: false }).limit(300),
     sb.from('ads').select('ad_key', { count: 'exact', head: true }).eq('product', name),
@@ -1071,7 +1071,10 @@ async function renderProfile(name) {
     sb.from('product_plays').select('*').eq('product', name),
     sb.from('playbook_overview').select('*').eq('product', name).maybeSingle(),
     sb.from('matrix_candidates').select('seed,status').eq('product', name).limit(5000),
+    // how many distinct creators each template's members come from (view template_accounts, Reina 12-15)
+    sb.from('template_accounts').select('key,n_accounts,n_hit_accounts,top_account').like('key', name.replace(/[%_\\]/g, '\\$&') + '|%'),
   ]);
+  const TA = new Map(((tacc && tacc.data) || []).map((r) => [r.key, r]));
   const PA = pacc && pacc.data;
   const PL = (plays && plays.data) || [], MC = (mcand && mcand.data) || [], OV = ovr && ovr.data;
   if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
@@ -1096,18 +1099,27 @@ async function renderProfile(name) {
   const K = 2;
   const sideStat = (vals, base) => { const v = vals.filter((x) => x > 0); if (!v.length || !base) return null; const sum = v.reduce((a, b) => a + b, 0);
     return { n: v.length, avg: sum / v.length, idx: ((sum + K * base) / (v.length + K)) / base }; };
+  // How many creators use / hit with it (Reina 12-15: one creator posting the same setup 6 times, e.g. Higgsfield's deadpan webcam, is not a strong template).
+  const creators = (t, ouAll) => { const a = TA.get(t.key); if (a) return a; const acc = new Set(ouAll.map((r) => r.account).filter(Boolean)); return { n_accounts: acc.size, n_hit_accounts: null }; };
   const TS = T.map((t) => {
     const ouAll = ids(t.organic_examples).map((x) => uBy.get(x.join('|'))).filter(Boolean);
     const paAll = ids(t.paid_examples).map((x) => aBy.get(x[1])).filter(Boolean);
-    const o = sideStat(ouAll.map((r) => r.views || 0), orgBase), pd = sideStat(paAll.map((r) => r.est_impressions || 0), paidBase);
+    const cr = creators(t, ouAll);
+    const o = sideStat(ouAll.map((r) => r.views || 0), orgBase);
+    const pd = sideStat(paAll.map((r) => r.est_impressions || 0), paidBase);
     const sides = [o, pd].filter(Boolean);
     const score = sides.length ? sides.reduce((a, b) => a + b.idx, 0) / sides.length : 0;
-    return { t, ouAll, paAll, o, pd, score, vol: (t.organic_videos || 0) + (t.paid_ads || 0) };
+    return { t, ouAll, paAll, o, pd, cr, score, vol: (t.organic_videos || 0) + (t.paid_ads || 0) };
   });
   const tplSort = window.__tplSort || 'perf';
   // templates.pin_rank (Reina 12-14): a hand-picked order (e.g. the template that drove a revenue jump) beats the perf / volume sort
   const pinOf = (x) => (x.t.pin_rank == null ? Infinity : x.t.pin_rank);
-  TS.sort((a, b) => (pinOf(a) - pinOf(b)) || (tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol));
+  // Still-working templates first, worn-out ones last (Reina 12-15, standard section 5: hitting first, fading / dropped at the back).
+  const RT = { hitting: 0, moved_to_paid: 0, ads_running: 0, pending_sort: 1, data_stale: 1, fading: 2, dropped: 2, ads_stopped: 2, app_quiet: 2 };
+  const tierOf = (x) => RT[x.t.recency_status] ?? 1;
+  // Organic-only templates whose videos (or all outliers) come from one creator go after the ones proven across creators.
+  const soloOf = (x) => ((x.t.organic_videos || 0) >= 2 && !(x.t.paid_ads || 0) && x.cr && (x.cr.n_accounts === 1 || x.cr.n_hit_accounts === 1) ? 1 : 0);
+  TS.sort((a, b) => (pinOf(a) - pinOf(b)) || (tierOf(a) - tierOf(b)) || (soloOf(a) - soloOf(b)) || (tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol));
   // Group by side (Reina 12-15): Organic + Paid, then Organic only, then Paid only; order inside each group unchanged.
   const TG = { both: 'Organic + Paid', org: 'Organic', paid: 'Paid' }, TGR = { both: 0, org: 1, paid: 2 };
   const tKind = (t) => ((t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0 ? 'both' : (t.paid_ads || 0) > 0 ? 'paid' : 'org');
@@ -1128,17 +1140,23 @@ async function renderProfile(name) {
   // templates.role_badge (Reina 12-14): driver / failed-test markers as a badge, kept out of the hook text
   const RB = { main_driver: '★ Main driver', second_driver: '#2 driver', past_driver: 'Past driver', decayed: 'Decayed', failed_test: 'Failed test' };
   const roleBadge = (t) => (RB[t.role_badge] ? '<span class="rb ' + t.role_badge + '">' + RB[t.role_badge] + (t.role_period ? '<span class="rbp">' + esc(t.role_period) + '</span>' : '') + '</span>' : '');
-  const tplCards = TS.map(({ t, ouAll, paAll, o, pd, kind }, ti) => {
+  // Single-creator marker: all members from one account, or every outlier from one account.
+  const oneCreator = (t, cr) => { if ((t.organic_videos || 0) < 2 || !cr) return '';
+    const who = cr.top_account ? ' (@' + cr.top_account + ')' : '';
+    if (cr.n_accounts === 1) return '<span class="tag rc-warn" title="Every video is from one account: not proven across creators">1 creator only' + esc(who) + '</span>';
+    if (cr.n_hit_accounts === 1) return '<span class="tag rc-warn" title="' + esc(cr.n_accounts + ' accounts posted it, but every outlier came from one') + '">Hits from 1 creator' + esc(who) + '</span>';
+    return ''; };
+  const tplCards = TS.map(({ t, ouAll, paAll, o, pd, cr, kind }, ti) => {
     const ou = ouAll.slice(0, 6), pa = paAll.slice(0, 6);
     const gh = (ti === 0 || TS[ti - 1].kind !== kind) ? '<h3 class="tgh tg-' + kind + '">' + TG[kind] + ' · ' + TS.filter((x) => x.kind === kind).length + '</h3>' : '';
     const both = (t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0;
-    return gh + '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt">' + roleBadge(t) + '<b>' + esc(t.template) + '</b>' + recencyTag(t) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
+    return gh + '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt">' + roleBadge(t) + '<b>' + esc(t.template) + '</b>' + recencyTag(t) + oneCreator(t, cr) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
       (t.skeleton && skName[t.skeleton] ? '<span class="tag">' + esc(skName[t.skeleton]) + '</span>' : '') + '</div>' +
       '<div class="fm">' + esc(t.formula || '') + '</div><div class="wy">' + esc(t.why || '') + '</div>' +
       (ou.length ? '<div class="lane"><h5>Organic · ' + esc(t.organic_videos) + ' videos ' + perf(o, 'views', orgBase) + '</h5><div class="strip">' + ou.map((r) => cardHtml(r)).join('') + '</div></div>' : '') +
       (pa.length ? '<div class="lane"><h5>Paid · ' + esc(t.paid_ads) + ' ads ' + perf(pd, 'est. impressions', paidBase) + '</h5><div class="strip">' + pa.map((r) => adCardHtml(r)).join('') + '</div></div>' : '') + '</div>';
   }).join('');
-  const tplHead = '<div class="sechead" id="s-templates"><h2>Templates</h2><span>sorted by ' + (tplSort === 'vol' ? 'how often they use it' : 'performance vs. this product\'s median (organic views and paid est. impressions indexed separately)') +
+  const tplHead = '<div class="sechead" id="s-templates"><h2>Templates</h2><span>still-working first, then by ' + (tplSort === 'vol' ? 'how often they use it' : 'performance vs. this product\'s median (organic views and paid est. impressions indexed separately); one-creator templates after the ones proven across creators') +
     ' · <a href="#" class="link" id="tplSortBtn">sort by ' + (tplSort === 'vol' ? 'performance' : 'volume') + '</a> · click any card to watch</span></div>';
   const groups = {};
   A.forEach((r) => { const k = r.skeleton || (r.format_major === 'Static' ? 'Statics' : 'Other'); (groups[k] = groups[k] || []).push(r); });
