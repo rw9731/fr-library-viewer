@@ -154,6 +154,12 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}
 .ovl{margin:0;padding-left:17px;font-size:14px;line-height:1.45}.ovl li{margin:3px 0}.box p{margin:0 0 4px;font-size:14px}
 .cols.ov4{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.ov4 .box{display:flex;flex-direction:column}
+.cols.ov4:has(.box.open){align-items:start}
+.ov4 .ovb{max-height:280px;overflow:hidden;white-space:normal}
+.ov4 .box.clip .ovb{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 56px),transparent)}
+.ov4 .box.open .ovb{max-height:none;-webkit-mask-image:none;mask-image:none}
+.ovmore{align-self:flex-start;margin-top:8px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.ovmore[hidden]{display:none}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .box h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .box div{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1058,6 +1064,15 @@ function mediaHtml(u, autoplay) {
 }
 function openPlaybook(name) { location.hash = '#pb=' + encodeURIComponent(name); }
 const truthy = (v) => v === true || /^(true|yes|y|1)$/i.test(String(v ?? '').trim());
+// Overview boxes share one max height; longer ones fold behind "Show more".
+function fitOv() {
+  document.querySelectorAll('.ov4 .box').forEach((b) => {
+    const c = b.querySelector('.ovb'), m = b.querySelector('.ovmore'); if (!c || !m || b.classList.contains('open')) return;
+    const over = c.scrollHeight > c.clientHeight + 4;
+    b.classList.toggle('clip', over); m.hidden = !over;
+  });
+}
+window.addEventListener('resize', () => { clearTimeout(window.__ovT); window.__ovT = setTimeout(fitOv, 150); });
 async function renderProfile(name) {
   window.scrollTo(0, 0);
   $('prof').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
@@ -1192,7 +1207,7 @@ async function renderProfile(name) {
   // Overview fields are written as "- " bullet lines: render them as real lists.
   const bl = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => /^[-•]\s/.test(x) ? '<li>' + esc(x.replace(/^[-•]\s+/, '')) + '</li>' : '<p>' + esc(x) + '</p>').join('').replace(/(<li>.*?<\/li>)+/g, (m) => '<ul class="ovl">' + m + '</ul>')
     .replace(/\(details in Playbook notes\)/g, '<a href="#" class="link" data-go-notes>details in Playbook notes ↓</a>');
-  const BO = (label, v) => v ? '<div class="box"><h4>' + label + '</h4>' + bl(v) + '</div>' : '';
+  const BO = (label, v) => v ? '<div class="box"><h4>' + label + '</h4><div class="ovb">' + bl(v) + '</div><button type="button" class="ovmore" hidden>Show more</button></div>' : '';
   const B = (label, v, hot) => v ? '<div class="box' + (hot ? ' hot' : '') + '"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
   const topSk = order.find((k) => tail(k) === 0), topFmt = uorder[0];
   const bridgeAuto = (U.length && A.length) ? 'Organic: ' + uTotal.toLocaleString() + ' creator videos, led by "' + topFmt + '" (' + ug[topFmt].length + ').\nPaid: ' + (adCount.count ?? A.length).toLocaleString() + ' ads, led by "' + (topSk || order[0]) + '" (' + groups[topSk || order[0]].length + '/' + A.length + ' of top ads).' + (boosted ? '\n' + boosted + ' of the organic videos are flagged as running as ads.' : '') : '';
@@ -1255,6 +1270,13 @@ async function renderProfile(name) {
     '<div class="sechead" id="s-notes"><h2>Playbook notes</h2><span>' + esc(p.updated || '') + '</span></div>' +
     '<div class="cols">' + B('Go-to formats', p.go_to_formats) + B('Hooks they reuse', p.hooks) + B('Talent & look', p.talent_look) + B('Offer & CTA', p.offer_cta) + B('Markets & channels', p.markets_channels) + B("What's new", p.whats_new) + '</div>' + (GPx ? GPx.html : '') + '</div></div>';
   bindCards($('prof'));
+  fitOv(); document.fonts?.ready.then(fitOv);
+  if (!$('prof').dataset.ovm) $('prof').dataset.ovm = '1', $('prof').addEventListener('click', (e) => {
+    const m = e.target.closest('.ovmore'); if (!m) return;
+    const b = m.closest('.box'), open = b.classList.toggle('open');
+    m.textContent = open ? 'Show less' : 'Show more';
+    if (!open && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });
+  });
   const tocBtns = [...$('toc').querySelectorAll('button[data-go]')];
   if (!$('prof').dataset.gn) $('prof').dataset.gn = '1', $('prof').addEventListener('click', (e) => { const n = e.target.closest('[data-go-notes]'); if (!n) return; e.preventDefault(); const el = $('s-notes'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('toc').addEventListener('click', (e) => {
