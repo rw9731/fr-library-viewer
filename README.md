@@ -13,13 +13,16 @@ FR Creations' internal viewer for the UGC library.
 - Interviewed candidates carry a scorecard square on the card: per area, the interviewer's 1-5 ("You") next to the score read from the call transcript ("T"). "Full card" opens everything: evidence per area with the quote behind each transcript score, red flags, gaps, and the tracker facts and notes.
 - "Score interview" opens the after-call form: 1-5 per area, Yes / Maybe / No, the candidate's phone number and a note. It saves through `set_coach_scores` (security definer; allowlisted logins only; inputs checked; every save stamped with who and when). The transcript layer is written by Claude after each interview.
 - A collapsed "Compare scorecards" table above the cards lines up all interviews.
+- The full card shows the call transcript from `coach_transcripts` (one per interview, loaded when the card opens). The header's Transcript link and each evidence timestamp jump to that moment in it. Table columns are ready for the coming upload workflow (`source`, `uploaded_by`, `processed_at`).
+- Scorecard areas (2026-12-14): "Founder-ready comms" became "Comms with us" (coaches never talk to clients), and "Incentive fit" became "Culture fit" (key `culture_fit`). Scores saved earlier under `incentive_fit` stay in the JSON but are no longer shown.
 - Trial rule, computed in the page: Trial = proven volume 4+ and coaching skill 4+ on both layers; Junior trial = coaching skill 4+ and format instinct 4+ on both layers with proven volume 3+. Both need zero red flags.
-- Database: migrations `coach_interviews_v1`, `coach_interviews_note_you`, `coach_tab_v1`.
+- Database: migrations `coach_interviews_v1`, `coach_interviews_note_you`, `coach_tab_v1`, `coach_transcripts_v1`.
 
 ### Restore points and rollback
 
 These went live without a staging review, so each previous state is kept on its own branch.
 
+- Transcript in the full card (2026-12-14): restore point `restore/pre-coach-transcript-20261214` (commit `410182c`). Roll back with `git revert 5bedbeb` and push `main` (touches `index.html` only). The table `coach_transcripts` can stay; to remove it: `drop table public.coach_transcripts;`.
 - Coach tab (2026-12-14): restore point `restore/pre-coach-tab-20261214` (commit `1dd3dfd`). Roll back with `git revert ccd367d` and push `main`. That commit touches `index.html` only, so the revert is clean; it brings back the block on the Creators tab. Scores saved in the meantime stay in the database.
 - Coach interviews block (2026-12-13): restore point `restore/pre-coach-interviews-20261213` (commit `af4fb65`). To remove the block as well, after the tab rollback: `git revert -n 908a0d8`, then `git checkout HEAD -- README.md` (a plain revert stops on a README conflict), commit and push.
 - Never reset `main` to a restore branch: other sessions push to `main` too, and a reset would wipe their work.
