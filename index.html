@@ -2786,7 +2786,7 @@ function inBrandHtml(ls) {
   if (!rows.length) return '<div class="inbrand"><div><span class="inbr pool">Pool</span></div><div class="intt"></div></div>';
   return '<div class="inbrand">' + rows.map((l) => {
     const t = l.template_id ? IN.tp.get(l.template_id) : null;
-    return '<div><a class="inbr" href="#cl=' + encodeURIComponent(l.client) + '">' + esc(inClientName(l.client)) + (t ? ' · #' + t.n : '') + '</a></div>' +
+    return '<div><a class="inbr" href="#cl=' + encodeURIComponent(l.client) + '">' + esc(inClientName(l.client)) + '</a></div>' +
       '<div class="intt"' + (t ? ' title="' + esc(t.title) + '"' : '') + '>' + (t ? esc(t.title) : '') + '</div>';
   }).join('') + '</div>';
 }
