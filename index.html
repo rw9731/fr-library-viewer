@@ -1619,18 +1619,18 @@ const isVid = (u) => /\.mp4(\?|#|$)/i.test(u || ''), isImg = (u) => /\.(png|jpe?
 function aiTile(m) { // m: {kind:'test'|'x'|'ad', src, href, label, ad}
   const badge = '<span class="aib ' + m.kind + '">' + esc(m.label) + '</span>';
   if (m.kind === 'ad') return '<div class="ait" data-ad="' + esc(m.ad) + '">' + (m.src ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(m.src) + '">' : '<i>No preview</i>') + badge + '</div>';
-  const inner = isVid(m.src) ? '<video muted playsinline preload="metadata" src="' + esc(m.src) + '#t=1"></video><span class="aip">▶</span>' : '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(m.src) + '">';
+  const inner = m.poster ? '<img loading="lazy" alt="" src="' + esc(m.poster) + '"><span class="aip">▶</span>' : isVid(m.src) ? '<video muted playsinline preload="metadata" src="' + esc(m.src) + '#t=1"></video><span class="aip">▶</span>' : '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(m.src) + '">';
   return '<a class="ait" target="_blank" rel="noopener" href="' + esc(m.href || m.src) + '">' + inner + badge + '</a>';
 }
 function aiMedia(t, prompts, ads) {
   const out = [];
   const runs = [];
-  prompts.filter((p) => p.status !== 'superseded').sort((a, b) => (a.status === 'best' ? -1 : 0) - (b.status === 'best' ? -1 : 0)).forEach((p) => (p.tests || []).forEach((r) => { if ((isVid(r.result_url) || isImg(r.result_url)) && !runs.some((x) => x.src === r.result_url)) runs.push(isCreatorRun(r) ? { kind: 'x', src: r.result_url, href: p.source_url || r.result_url, label: 'Creator' } : { kind: 'test', src: r.result_url, label: 'Our test' }); }));
+  prompts.filter((p) => p.status !== 'superseded').sort((a, b) => (a.status === 'best' ? -1 : 0) - (b.status === 'best' ? -1 : 0)).forEach((p) => (p.tests || []).forEach((r) => { if ((isVid(r.result_url) || isImg(r.result_url)) && !runs.some((x) => x.src === r.result_url)) runs.push(isCreatorRun(r) ? { kind: 'x', src: r.result_url, poster: r.poster, href: p.source_url || r.result_url, label: 'Creator' } : { kind: 'test', src: r.result_url, poster: r.poster, label: 'Our test' }); }));
   // Reina 12-15: only runs we did ourselves say "Our test"; the scout's creator results come after them
   runs.sort((a, b) => (a.kind === 'test' ? 0 : 1) - (b.kind === 'test' ? 0 : 1)).slice(0, 2).forEach((m) => out.push(m));
   (t.examples || []).forEach((e) => {
     if (out.length >= 4) return;
-    if (e.kind === 'link' && e.thumb) out.push({ kind: 'x', src: e.thumb, href: e.url, label: 'X' });
+    if (e.kind === 'link' && e.thumb) out.push({ kind: 'x', src: e.thumb, poster: e.poster, href: e.url, label: 'X' });
     if (e.kind === 'ad' && ads.has(e.id)) { const a = ads.get(e.id); out.push({ kind: 'ad', src: safeUrl(a.preview_url), ad: a.source + '|' + a.ad_key, label: a.est_impressions ? num(a.est_impressions) : 'Ad' }); }
   });
   return out.slice(0, 4);
@@ -1638,7 +1638,7 @@ function aiMedia(t, prompts, ads) {
 function aiPromptThumb(p) {
   const r = (p.tests || []).find((x) => isVid(x.result_url) || isImg(x.result_url));
   if (!r) return '<div class="apt ph">' + esc(p.kind === 'block' ? 'Aa' : p.kind === 'image' ? 'IMG' : 'VID') + '</div>';
-  return '<a class="apt" target="_blank" rel="noopener" href="' + esc(r.result_url) + '">' + (isVid(r.result_url) ? '<video muted playsinline preload="metadata" src="' + esc(r.result_url) + '#t=1"></video>' : '<img loading="lazy" alt="" src="' + esc(r.result_url) + '">') + '</a>';
+  return '<a class="apt" target="_blank" rel="noopener" href="' + esc(r.result_url) + '">' + (r.poster ? '<img loading="lazy" alt="" src="' + esc(r.poster) + '">' : isVid(r.result_url) ? '<video muted playsinline preload="metadata" src="' + esc(r.result_url) + '#t=1"></video>' : '<img loading="lazy" alt="" src="' + esc(r.result_url) + '">') + '</a>';
 }
 function aiInTile(i) { // one input of a run: character sheet image or motion reference video, labeled with its prompt slot
   const u = i.url && /^https:\/\//.test(i.url) ? i.url : '';
@@ -1648,7 +1648,7 @@ function aiInTile(i) { // one input of a run: character sheet image or motion re
 function aiOutTile(r) {
   const u = r.result_url;
   if (!(isVid(u) || isImg(u))) return u && /^https:\/\//.test(u) ? '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '"><i>Open ↗</i></a><figcaption><b>Result</b>external</figcaption></figure>' : '';
-  return '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (isVid(u) ? '<video muted playsinline preload="metadata" src="' + esc(u) + '#t=1"></video><span class="aip">▶</span>' : '<img loading="lazy" alt="" src="' + esc(u) + '">') + '</a><figcaption><b>' + (isCreatorRun(r) ? "Creator's result" : 'Our result') + '</b>' + (isVid(u) ? 'video' : 'image') + '</figcaption></figure>';
+  return '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (r.poster ? '<img loading="lazy" alt="" src="' + esc(r.poster) + '"><span class="aip">▶</span>' : isVid(u) ? '<video muted playsinline preload="metadata" src="' + esc(u) + '#t=1"></video><span class="aip">▶</span>' : '<img loading="lazy" alt="" src="' + esc(u) + '">') + '</a><figcaption><b>' + (isCreatorRun(r) ? "Creator's result" : 'Our result') + '</b>' + (isVid(u) ? 'video' : 'image') + '</figcaption></figure>';
 }
 function aiPromptHtml(p) {
   const chips = Object.entries(p.params || {}).filter(([k]) => ['resolution', 'duration', 'aspect_ratio'].includes(k)).map(([k, v]) => '<span class="c">' + esc(k === 'duration' ? v + 's' : v) + '</span>').join('');
