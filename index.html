@@ -459,6 +459,10 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .cosc .f2{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px}.cosc .f2 .crhint{margin-right:auto}
 @media(max-width:640px){.cosc .r{grid-template-columns:1fr;gap:6px}.cosc .ph{margin-left:0}}
 .tabs{gap:2px}.tabs a{white-space:nowrap;padding:7px 10px}
+.cotx{margin:18px 0 4px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.cotx>summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:15px}.cotx>summary span{font-weight:400;color:var(--mute);font-size:12.5px;margin-left:10px}.cotx>div{padding:2px 12px 12px;max-height:62vh;overflow:auto}.cotxpre{margin:4px 2px 8px}
+.cotxr{display:grid;grid-template-columns:46px 70px 1fr;gap:10px;padding:7px 6px;border-top:1px solid var(--line);border-radius:6px;font-size:13.5px;line-height:1.5;transition:background .4s}.cotxr:first-child{border-top:0}.cotxr .ts{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}.cotxr b{font-size:12.5px;padding-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cotxr.me b{color:var(--mute);font-weight:600}.cotxr p{margin:0 0 6px}.cotxr p:last-child{margin:0}.cotxr.hl{background:light-dark(#fff1b8,#3d3514)}.cotxraw{white-space:pre-wrap;font:inherit;font-size:13px;margin:0}
+.cod a.ts{color:var(--mute);text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}.cod a.ts:hover{color:var(--ink)}
+@media(max-width:640px){.cotxr{grid-template-columns:40px 1fr}.cotxr>div{grid-column:1/-1}}
 .crvids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:8px 0}.crv{display:flex;flex-direction:column;gap:4px}.crv iframe{width:100%;aspect-ratio:9/16;max-height:560px;border:0;border-radius:10px;background:#000}.crv span{font-size:12px;color:var(--mute)}
 .crv .ph{width:100%;aspect-ratio:9/16;max-height:560px;border-radius:10px;background:#16171a;color:#fff;display:grid;place-items:center;font-weight:600;border:0;font-size:14px}
 .crmh{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.crmh .cra{width:48px;height:48px;font-size:18px}.crmh h2{margin:0;font-size:24px}.crmh a{color:var(--mute);font-size:14px}
@@ -2178,18 +2182,19 @@ document.addEventListener('keydown', (e) => {
 });
 
 
-// ---- Coach tab (tables coach_candidates / coach_interviews / coach_rubric), block 2026-12-13, own tab since 2026-12-14 ----
+// ---- Coach tab (tables coach_candidates / coach_interviews / coach_rubric / coach_transcripts), block 2026-12-13, own tab since 2026-12-14 ----
 // One card per UGC coach candidate. coach_candidates is a copy of the outreach tracker (Google Sheet "FR UGC coach outreach list",
 // tab "UGC coaches"), re-synced by Claude; the sheet stays the master for outreach status. coach_interviews holds one scorecard per
 // call with two layers per area: You = the interviewer's 1–5 right after the call (saved here through set_coach_scores, together
 // with the overall call, a note and the candidate's phone number), T = scored from the call transcript by Claude with the quote
-// behind it (null = the call never probed it).
+// behind it (null = the call never probed it). The full card shows the call transcript (coach_transcripts, loaded when the card
+// opens); each evidence timestamp jumps to that moment in it.
 // Trial rule (interview template, Decision): Trial = proven volume 4+ and coaching skill 4+ on both layers; Junior trial =
 // coaching skill 4+ and format instinct 4+ on both layers with proven volume 3+; both need zero red flags. A pair of scores
 // 2+ apart is ringed: re-listen to that part before deciding.
 let CO = null;
 const COF = { q: '', status: '', prio: '', owner: '', sort: 'stage' };
-const CO_SHORT = { proven_volume: 'Volume', coaching_skill: 'Coaching', format_instinct: 'Formats', data_habits: 'Data', creator_sourcing: 'Sourcing', reliability: 'Reliability', founder_comms: 'Comms', incentive_fit: 'Incentive' };
+const CO_SHORT = { proven_volume: 'Volume', coaching_skill: 'Coaching', format_instinct: 'Formats', data_habits: 'Data', creator_sourcing: 'Sourcing', reliability: 'Reliability', founder_comms: 'Comms', culture_fit: 'Culture' };
 const CO_VERD = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
 const CO_STAGES = ['Interviewed', 'Replied', 'DM sent', 'Not contacted', 'Not interested', 'Pass'];
 const CO_STCLS = { Interviewed: 'st-int', Replied: 'st-rep', 'Not interested': 'st-off', Pass: 'st-off' };
@@ -2307,13 +2312,52 @@ function coForm(slug, c) {
     '<textarea id="coNote" rows="3" placeholder="Your note: one line on why, or your gut call (optional)">' + esc((c && c.note_you) || '') + '</textarea>' +
     '<div class="f2"><span id="coMsg" class="crhint"></span><button type="button" class="kbtn" data-cocancel>Cancel</button><button type="button" class="kbtn ok" id="coSave">Save scores</button></div></div>';
 }
+const CO_TXP = {};
+const coSec = (t) => String(t || '').split(':').reduce((a, b) => a * 60 + (+b || 0), 0);
+const coTxLoad = (slug) => CO_TXP[slug] || (CO_TXP[slug] = sb.from('coach_transcripts').select('body,file_name,uploaded_by,uploaded_at').eq('slug', slug).maybeSingle()
+  .then(({ data, error }) => (error ? { error: error.message } : data || null), (e) => ({ error: String((e && e.message) || e) })));
+function coTxParse(body) {
+  const out = { pre: [], turns: [] }; let cur = null;
+  String(body || '').replace(/\r\n?/g, '\n').split('\n').forEach((ln) => {
+    const m = ln.match(/^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s+(\S.{0,40})$/);
+    if (m) { cur = { t: m[1], s: m[2].trim(), p: [''] }; out.turns.push(cur); return; }
+    const x = ln.trim();
+    if (!cur) { if (x) out.pre.push(x); return; }
+    if (!x) { if (cur.p[cur.p.length - 1]) cur.p.push(''); return; }
+    cur.p[cur.p.length - 1] += (cur.p[cur.p.length - 1] ? ' ' : '') + x;
+  });
+  out.turns.forEach((t) => { t.p = t.p.filter(Boolean); });
+  return out;
+}
+async function coTxFill(c) {
+  const tx = await coTxLoad(c.slug), m = $('coModal'), d = $('coTx');
+  if (!m || !d || m.dataset.slug !== c.slug || d.dataset.done) return;
+  d.dataset.done = '1';
+  const sum = $('coTxSum'), body = $('coTxBody'), drive = safeUrl(c.transcript_url) ? ' · <a href="' + esc(c.transcript_url) + '" target="_blank" rel="noopener">Drive file ↗</a>' : '';
+  if (!tx || tx.error) { sum.textContent = tx ? 'could not load' : 'not stored yet'; body.innerHTML = '<div class="crhint">' + (tx ? 'Could not load the transcript: ' + esc(tx.error) : 'No transcript stored for this call yet.') + drive + '</div>'; return; }
+  const P = coTxParse(tx.body), first = String(c.name || '').split(' ')[0] || 'Candidate';
+  const who = (s) => /^(coach|candidate|interviewee)$/i.test(s) ? first : /^interviewer$/i.test(s) ? (c.interviewer || 'Interviewer') : s;
+  sum.textContent = (P.turns.length ? P.turns.length + ' turns' : 'raw text') + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min' : '');
+  body.innerHTML = '<div class="crhint cotxpre">' + (tx.file_name ? esc(tx.file_name) : 'Transcript') + (tx.uploaded_by ? ' · added by ' + esc(tx.uploaded_by) : '') + drive + (P.pre.length > 1 ? '<br>' + esc(P.pre.slice(1).join(' ')) : '') + '</div>' +
+    (P.turns.length ? '<div class="cotxl">' + P.turns.map((t) => '<div class="cotxr' + (/^interviewer$/i.test(t.s) ? ' me' : '') + '" data-txs="' + coSec(t.t) + '"><span class="ts">' + esc(t.t) + '</span><b>' + esc(who(t.s)) + '</b><div>' + t.p.map((p) => '<p>' + esc(p) + '</p>').join('') + '</div></div>').join('') + '</div>'
+      : '<pre class="cotxraw">' + esc(tx.body) + '</pre>');
+}
+async function coJump(ts) {
+  const m = $('coModal'), d = $('coTx'); if (!m || !d) return;
+  const c = coIv(m.dataset.slug); if (!c) return;
+  d.open = true; await coTxFill(c);
+  let row = null; const s = ts ? coSec(ts) : -1;
+  if (ts) d.querySelectorAll('.cotxr').forEach((r) => { if (+r.dataset.txs <= s) row = r; });
+  (row || d).scrollIntoView({ behavior: 'smooth', block: row ? 'center' : 'start' });
+  if (row) { d.querySelectorAll('.cotxr.hl').forEach((r) => r.classList.remove('hl')); row.classList.add('hl'); setTimeout(() => row.classList.remove('hl'), 2600); }
+}
 function coOpen(slug, scoring, saved) {
   const k = coList().find((x) => x.slug === slug); if (!k) return;
   const c = coIv(slug), hy = c && coHasY(c);
   let m = $('coModal'); if (!m) { m = document.createElement('div'); m.id = 'coModal'; m.className = 'tm hidden'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m && !$('coForm')) closeCoach(); }); }
   const F = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '', li = (a) => (a || []).map((x) => '<li>' + esc(x) + '</li>').join('');
   const A = (u, t) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + ' ↗</a>' : '';
-  const meta = [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), esc(k.location_fit || (c && c.location) || ''), A(k.linkedin_url || (c && c.linkedin_url), 'LinkedIn'), c ? A(c.memo_url, 'Memo') : '', c ? A(c.transcript_url, 'Transcript') : ''].filter(Boolean).join(' · ');
+  const meta = [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), esc(k.location_fit || (c && c.location) || ''), A(k.linkedin_url || (c && c.linkedin_url), 'LinkedIn'), c ? A(c.memo_url, 'Memo') : '', c ? '<a href="#" data-cotx>Transcript</a>' : ''].filter(Boolean).join(' · ');
   let h = '<div class="tmp"><button class="close" data-coclose>×</button><h2 style="margin:0 0 2px">' + esc(k.name) + '</h2><div class="crhint" style="margin:0 0 8px">' + meta + '</div>';
   if (c) { const rule = coRule(c); h += '<div class="coch">' + coChip('r-' + rule[0], rule[1]) + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'Transcript: ' + CO_VERD[c.verdict_transcript]) : '') + '</div>' + (c.bottom_line ? '<p style="margin:10px 0 4px">' + esc(c.bottom_line) + '</p>' : ''); }
   h += scoring ? coForm(slug, c) : '<div class="coact"><button class="kbtn ok" data-coscore="' + esc(slug) + '">' + (hy ? 'Edit your scores' : 'Score interview') + '</button>' + (saved ? '<span class="crhint">Saved.</span>' : '') + '</div>';
@@ -2321,14 +2365,16 @@ function coOpen(slug, scoring, saved) {
     const ht = coHasT(c);
     h += '<table class="sk cod"><tr><th>Area</th><th>You</th><th>T</th><th>Evidence from the call</th><th>What a 5 looks like</th></tr>' +
       CO.R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = y != null && t != null && Math.abs(y - t) >= 2;
-        return '<tr><td><b>' + esc(a.area) + '</b>' + (a.must ? ' ★' : '') + '</td><td>' + coCell(y, '', gap, !hy) + '</td><td>' + coCell(t, '', gap, !ht) + '</td><td>' + (x.quote ? '<q>' + esc(x.quote) + '</q>' + (x.ts ? ' <span class="ts">' + esc(x.ts) + '</span>' : '') + '<br>' : '') + esc(x.note || (ht ? '' : 'Transcript not scored yet.')) + '</td><td class="five">' + esc(a.five) + '</td></tr>'; }).join('') + '</table>' +
+        return '<tr><td><b>' + esc(a.area) + '</b>' + (a.must ? ' ★' : '') + '</td><td>' + coCell(y, '', gap, !hy) + '</td><td>' + coCell(t, '', gap, !ht) + '</td><td>' + (x.quote ? '<q>' + esc(x.quote) + '</q>' + (x.ts ? ' <a href="#" class="ts" data-cots="' + esc(x.ts) + '" title="Show this moment in the transcript">' + esc(x.ts) + '</a>' : '') + '<br>' : '') + esc(x.note || (ht ? '' : 'Transcript not scored yet.')) + '</td><td class="five">' + esc(a.five) + '</td></tr>'; }).join('') + '</table>' +
       ((c.red_flags || []).length ? '<div class="field"><h4>Red flags</h4><ul class="tmposts">' + li(c.red_flags) + '</ul></div>' : '') +
       ((c.gaps || []).length ? '<div class="field"><h4>To close before deciding</h4><ul class="tmposts">' + li(c.gaps) + '</ul></div>' : '') +
       (scoring ? '' : F('Your note', c.note_you) + F('Phone', c.phone)) + F('Base', c.base_ask) + F('Hours', c.hours) + F('Asia overlap', c.asia_overlap) + F('Other work', c.other_work);
   }
+  if (c) h += '<details class="cotx" id="coTx"><summary>Transcript<span id="coTxSum">loading…</span></summary><div id="coTxBody"></div></details>';
   if (k.sheet_row !== 9999) h += '<h3 class="cosub">From the outreach tracker</h3>' + F('Now', k.company_title) + F('Coach experience', k.experience) + F('Location', k.location_fit) + F('Flags', k.flags) +
     F('Owner · priority · status', [k.owner, k.priority, k.status].filter(Boolean).join(' · ')) + F('Notes (talent pool)', k.pool_notes) + F('Reina / Felix comment', k.team_comment) + (safeUrl(k.notes_url) ? '<div class="field"><h4>Meeting notes</h4><div>' + A(k.notes_url, 'Open') + '</div></div>' : '');
-  m.innerHTML = h + '</div>';
+  m.innerHTML = h + '</div>'; m.dataset.slug = slug;
+  if (c) coTxFill(c);
   m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; if (!saved) m.scrollTop = 0;
 }
 async function coSave() {
@@ -2358,6 +2404,7 @@ document.addEventListener('click', (e) => {
     if (t.closest('[data-cocancel]')) coOpen(f.dataset.slug, false);
     return;
   }
+  const j = t.closest('[data-cots],[data-cotx]'); if (j) { e.preventDefault(); coJump(j.dataset.cots || ''); return; }
   const sc = t.closest('[data-coscore]'); if (sc) { coOpen(sc.dataset.coscore, true); return; }
   const op = t.closest('[data-coopen]'); if (op) { coOpen(op.dataset.coopen, false); return; }
   if (t.closest('a, button, input, select, textarea, summary, label, .tm')) return;
