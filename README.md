@@ -25,6 +25,7 @@ FR Creations' internal viewer for the UGC library.
 
 These went live without a staging review, so each previous state is kept on its own branch.
 
+- Sheet statuses Call booked, Hired, Talent pool (2026-12-14): restore point `restore/pre-coach-v3-1-20261214` (commit `85886b6`). Roll back with `git revert 7378da9` and push `main` (touches `index.html` only; tested clean).
 - Decisions, blind scoring and upload (2026-12-14): restore point `restore/pre-coach-v3-20261214` (commit `fc8d78e`). Roll back with `git revert df817a0` and push `main` (touches `index.html` only; tested clean). Decisions and uploads saved in the meantime stay in the database; the old page simply doesn't show them.
 - Transcript in the full card (2026-12-14): restore point `restore/pre-coach-transcript-20261214` (commit `410182c`). Roll back with `git revert 5bedbeb` and push `main` (touches `index.html` only). The table `coach_transcripts` can stay; to remove it: `drop table public.coach_transcripts;`.
 - Coach tab (2026-12-14): restore point `restore/pre-coach-tab-20261214` (commit `1dd3dfd`). Roll back with `git revert ccd367d` and push `main`. That commit touches `index.html` only, so the revert is clean; it brings back the block on the Creators tab. Scores saved in the meantime stay in the database.
