@@ -420,6 +420,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .crc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 13px;cursor:pointer;display:flex;flex-direction:column;gap:9px}.crc:hover{border-color:var(--line2)}
 .crc.d-pick{border-color:light-dark(#2f8a52,#5fbf85);box-shadow:inset 3px 0 0 light-dark(#2f8a52,#5fbf85)}.crc.d-maybe{box-shadow:inset 3px 0 0 #d4a72c}.crc.d-pass{opacity:.6}
 .crh{display:flex;align-items:center;gap:10px}.cra{width:38px;height:38px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-weight:700;color:var(--mute);flex:none}
+.coav{object-fit:cover;display:block}.cra.big{width:64px;height:64px;font-size:22px}.cra.sm{width:28px;height:28px;font-size:12px}.cohd{display:flex;align-items:center;gap:14px;margin:0 0 10px;padding-right:28px}.cotn{display:flex;align-items:center;gap:8px}.cotn>div{min-width:0}
 .crh .nm{display:flex;flex-direction:column;line-height:1.25;min-width:0}.crh .nm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crh .nm a{font-size:12.5px;color:var(--mute);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crh .nm a:hover{text-decoration:underline}
 .crsc{margin-left:auto;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--mute)}
 .crtags{display:flex;flex-wrap:wrap;gap:4px}.crtags .k{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--mute)}.crtags .k.warn{background:rgba(212,167,44,.16);color:light-dark(#8a6a10,#e2c063)}.crtags .k.dec{background:var(--ink);color:var(--bg)}
@@ -2230,12 +2231,13 @@ const coShort = (d) => coDay(d).replace(/, \d{4}$/, '');
 const coLocal = (ts) => ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
 async function loadCoaches() {
   if (CO) return CO;
-  const [c, i, r, t, me] = await Promise.all([sb.from('coach_candidates').select('*').order('sheet_row'), sb.from('coach_interviews').select('*').order('interviewed_on', { ascending: false }),
+  const [c, i, r, t, me, ph] = await Promise.all([sb.from('coach_candidates').select('*').order('sheet_row'), sb.from('coach_interviews').select('*').order('interviewed_on', { ascending: false }),
     sb.from('coach_rubric').select('*').order('sort'), sb.from('coach_transcripts').select('slug,file_name,source,uploaded_by,uploaded_at,interviewer,interviewed_on,processed_at,error,attempts'),
-    sb.rpc('viewer_name').then((x) => x, () => ({ data: null }))]);
+    sb.rpc('viewer_name').then((x) => x, () => ({ data: null })), sb.from('coach_photos').select('slug,photo').then((x) => x, () => ({ data: null }))]);
   if (c.error && i.error) throw new Error(c.error.message);
   const T = {}; ((!t.error && t.data) || []).forEach((x) => { T[x.slug] = x; });
-  return (CO = { C: (!c.error && c.data) || [], rows: (!i.error && i.data) || [], R: (!r.error && r.data) || [], T, me: (me && typeof me.data === 'string' && me.data) || '' });
+  const P = {}; ((ph && !ph.error && ph.data) || []).forEach((x) => { if (/^data:image\/(jpeg|png|webp);base64,/.test(x.photo || '')) P[x.slug] = x.photo; });
+  return (CO = { C: (!c.error && c.data) || [], rows: (!i.error && i.data) || [], R: (!r.error && r.data) || [], T, P, me: (me && typeof me.data === 'string' && me.data) || '' });
 }
 const coT = (c, k) => { const x = (c.scores_transcript || {})[k]; return x && x.score != null ? +x.score : null; };
 const coY = (c, k) => { const x = (c.scores_you || {})[k]; return x != null ? +x : null; };
@@ -2300,12 +2302,14 @@ function coTxTag(slug) {
   const x = CO.T[slug]; if (!x || x.processed_at) return '';
   return x.attempts >= 3 ? '<span class="k warn" title="' + esc(x.error || '') + '">Transcript could not be processed</span>' : '<span class="k st-rep">Transcript in · waiting for Claude</span>';
 }
+// LinkedIn headshot (coach_photos: 128px JPEG thumbnails taken from each candidate's LinkedIn profile, 2026-12-15); initials when none
+const coAv = (slug, name, cls) => { const ph = CO && CO.P && CO.P[slug]; return ph ? '<img class="cra coav' + (cls ? ' ' + cls : '') + '" alt="" src="' + esc(ph) + '">' : '<div class="cra' + (cls ? ' ' + cls : '') + '">' + esc(String(name || '').replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || '·') + '</div>'; };
 function coCard(k) {
   const c = coIv(k.slug), st = coStage(k), live = coLive(k, st), tx = CO.T[k.slug];
   const fact = (h, v, cls) => v ? '<div class="cofact' + (cls ? ' ' + cls : '') + '"><b>' + esc(h) + '</b>' + esc(v) + '</div>' : '';
   const when = c ? (CO_DEC[c.status] && c.decision_at ? coLocal(c.decision_at) : coShort(c.interviewed_on)) : tx ? coShort(tx.interviewed_on) : '';
   const who = c && CO_DEC[c.status] && c.decision_by ? ' title="Decided by ' + esc(c.decision_by) + '"' : '';
-  return '<div class="crc" data-coc="' + esc(k.slug) + '"><div class="crh"><div class="cra">' + esc(String(k.name || '').replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || '·') + '</div><div class="nm"><b>' + esc(k.name) + '</b>' +
+  return '<div class="crc" data-coc="' + esc(k.slug) + '"><div class="crh">' + coAv(k.slug, k.name) + '<div class="nm"><b>' + esc(k.name) + '</b>' +
     (safeUrl(k.linkedin_url) ? '<a href="' + esc(k.linkedin_url) + '" target="_blank" rel="noopener">LinkedIn ↗</a>' : '') + '</div>' + (k.priority ? '<span class="crsc" title="Priority in the tracker">' + esc(k.priority) + '</span>' : '') + '</div>' +
     '<div class="crtags"><span class="k ' + (CO_STCLS[st] || '') + '"' + who + '>' + esc(when ? st + ' · ' + when : st) + '</span>' + coTxTag(k.slug) + (k.owner ? '<span class="k">Owner: ' + esc(k.owner) + '</span>' : '') + (k.flags ? '<span class="k warn">' + esc(k.flags) + '</span>' : '') + '</div>' +
     fact('Now', k.company_title) + fact('Coach experience', k.experience, 'clamp') + fact('Location', k.location_fit) +
@@ -2320,7 +2324,7 @@ function coBoard() {
   const R = CO.R, L = CO.rows;
   const head = '<tr><th class="l" rowspan="2">Candidate</th>' + R.map((a) => '<th colspan="2" title="A 5: ' + esc(a.five) + '">' + esc(CO_SHORT[a.key] || a.area) + (a.must ? ' ★' : '') + '</th>').join('') + '<th rowspan="2" title="Average of the areas the transcript could score">Avg T</th><th rowspan="2" class="l">Verdict</th><th rowspan="2" class="l">Trial rule</th><th rowspan="2" class="l">Decision</th></tr><tr>' + R.map(() => '<th>You</th><th>T</th>').join('') + '</tr>';
   const row = (c) => { const hy = coHasY(c), ht = coHasT(c), bl = coBlind(c), rule = coRule(c);
-    return '<tr data-co="' + esc(c.slug) + '"><td class="l"><b>' + esc(c.name) + '</b><span class="sub" title="' + esc(c.headline || '') + '">' + esc(coDay(c.interviewed_on)) + (c.headline ? ' · ' + esc(c.headline) : '') + '</span></td>' +
+    return '<tr data-co="' + esc(c.slug) + '"><td class="l"><div class="cotn">' + coAv(c.slug, c.name, 'sm') + '<div><b>' + esc(c.name) + '</b><span class="sub" title="' + esc(c.headline || '') + '">' + esc(coDay(c.interviewed_on)) + (c.headline ? ' · ' + esc(c.headline) : '') + '</span></div></div></td>' +
       R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = !bl && y != null && t != null && Math.abs(y - t) >= 2;
         return '<td>' + coCell(y, hy ? '' : 'Not scored yet', gap, !hy) + '</td><td>' + (bl ? CO_HID : coCell(t, (x.quote ? '“' + x.quote + '”' + (x.ts ? ' (' + x.ts + ') ' : ' ') : '') + (x.note || ''), gap, !ht)) + '</td>'; }).join('') +
       '<td><b>' + (bl ? '–' : coAvg(c, coT)) + '</b></td><td class="l">' + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (!bl && c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'T: ' + CO_VERD[c.verdict_transcript]) : '') + '</td><td class="l">' + coChip('r-' + rule[0], rule[1]) + '</td>' +
@@ -2469,7 +2473,7 @@ function coOpen(slug, mode, msg) {
   const F = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '', li = (a) => (a || []).map((x) => '<li>' + esc(x) + '</li>').join('');
   const A = (u, t) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + ' ↗</a>' : '';
   const meta = [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), esc(k.location_fit || (c && c.location) || ''), A(k.linkedin_url || (c && c.linkedin_url), 'LinkedIn'), c && !bl ? A(c.memo_url, 'Memo') : '', c || tx ? '<a href="#" data-cotx>Transcript</a>' : ''].filter(Boolean).join(' · ');
-  let h = '<div class="tmp"><button class="close" data-coclose>×</button><h2 style="margin:0 0 2px">' + esc(k.name) + '</h2><div class="crhint" style="margin:0 0 8px">' + meta + '</div>';
+  let h = '<div class="tmp"><button class="close" data-coclose>×</button><div class="cohd">' + coAv(k.slug, k.name, 'big') + '<div><h2 style="margin:0 0 2px">' + esc(k.name) + '</h2><div class="crhint" style="margin:0">' + meta + '</div></div></div>';
   if (c) {
     const rule = coRule(c);
     h += '<div class="coch">' + (showT ? coChip('r-' + rule[0], rule[1]) : '') + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (showT && c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'Transcript: ' + CO_VERD[c.verdict_transcript]) : '') + '</div>' +
