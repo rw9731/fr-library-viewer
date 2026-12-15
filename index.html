@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer"><!-- video.twimg.com refuses videos with a foreign Referer (AI tab creator results) -->
 <title>FR Creations · Library</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -1613,6 +1614,7 @@ function renderAdTpl() {
 // ---- AI tab (tables ai_templates + ai_prompts). Reina 2026-12-08: visual first, little text on the card; details and the prompt library open on demand ----
 const AI_MAT = { ready: ['Ready', 'Good enough to ship now'], tells: ['Works, with tells', 'Usable; check the weak spots before scaling'], not_yet: ['Not yet', 'Still breaks too often'] };
 const PST = { best: 'Best so far', works: 'Works', tested: 'Tested', untested: 'Not tested', superseded: 'Replaced' };
+const isCreatorRun = (r) => r.by === 'creator' || /^Creator's own result/i.test(r.verdict || '');
 const isVid = (u) => /\.mp4(\?|#|$)/i.test(u || ''), isImg = (u) => /\.(png|jpe?g|webp)(\?|#|$)/i.test(u || '') || /pbs\.twimg\.com/.test(u || '');
 function aiTile(m) { // m: {kind:'test'|'x'|'ad', src, href, label, ad}
   const badge = '<span class="aib ' + m.kind + '">' + esc(m.label) + '</span>';
@@ -1622,7 +1624,10 @@ function aiTile(m) { // m: {kind:'test'|'x'|'ad', src, href, label, ad}
 }
 function aiMedia(t, prompts, ads) {
   const out = [];
-  prompts.filter((p) => p.status !== 'superseded').sort((a, b) => (a.status === 'best' ? -1 : 0) - (b.status === 'best' ? -1 : 0)).forEach((p) => (p.tests || []).forEach((r) => { if (out.length < 2 && (isVid(r.result_url) || isImg(r.result_url))) out.push({ kind: 'test', src: r.result_url, label: 'Our test' }); }));
+  const runs = [];
+  prompts.filter((p) => p.status !== 'superseded').sort((a, b) => (a.status === 'best' ? -1 : 0) - (b.status === 'best' ? -1 : 0)).forEach((p) => (p.tests || []).forEach((r) => { if ((isVid(r.result_url) || isImg(r.result_url)) && !runs.some((x) => x.src === r.result_url)) runs.push(isCreatorRun(r) ? { kind: 'x', src: r.result_url, href: p.source_url || r.result_url, label: 'Creator' } : { kind: 'test', src: r.result_url, label: 'Our test' }); }));
+  // Reina 12-15: only runs we did ourselves say "Our test"; the scout's creator results come after them
+  runs.sort((a, b) => (a.kind === 'test' ? 0 : 1) - (b.kind === 'test' ? 0 : 1)).slice(0, 2).forEach((m) => out.push(m));
   (t.examples || []).forEach((e) => {
     if (out.length >= 4) return;
     if (e.kind === 'link' && e.thumb) out.push({ kind: 'x', src: e.thumb, href: e.url, label: 'X' });
@@ -1643,7 +1648,7 @@ function aiInTile(i) { // one input of a run: character sheet image or motion re
 function aiOutTile(r) {
   const u = r.result_url;
   if (!(isVid(u) || isImg(u))) return u && /^https:\/\//.test(u) ? '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '"><i>Open ↗</i></a><figcaption><b>Result</b>external</figcaption></figure>' : '';
-  return '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (isVid(u) ? '<video muted playsinline preload="metadata" src="' + esc(u) + '#t=1"></video><span class="aip">▶</span>' : '<img loading="lazy" alt="" src="' + esc(u) + '">') + '</a><figcaption><b>Result</b>' + (isVid(u) ? 'video' : 'image') + '</figcaption></figure>';
+  return '<figure class="ain out"><a target="_blank" rel="noopener" href="' + esc(u) + '">' + (isVid(u) ? '<video muted playsinline preload="metadata" src="' + esc(u) + '#t=1"></video><span class="aip">▶</span>' : '<img loading="lazy" alt="" src="' + esc(u) + '">') + '</a><figcaption><b>' + (isCreatorRun(r) ? "Creator's result" : 'Our result') + '</b>' + (isVid(u) ? 'video' : 'image') + '</figcaption></figure>';
 }
 function aiPromptHtml(p) {
   const chips = Object.entries(p.params || {}).filter(([k]) => ['resolution', 'duration', 'aspect_ratio'].includes(k)).map(([k, v]) => '<span class="c">' + esc(k === 'duration' ? v + 's' : v) + '</span>').join('');
