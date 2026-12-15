@@ -463,6 +463,15 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .cotxr{display:grid;grid-template-columns:46px 70px 1fr;gap:10px;padding:7px 6px;border-top:1px solid var(--line);border-radius:6px;font-size:13.5px;line-height:1.5;transition:background .4s}.cotxr:first-child{border-top:0}.cotxr .ts{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}.cotxr b{font-size:12.5px;padding-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cotxr.me b{color:var(--mute);font-weight:600}.cotxr p{margin:0 0 6px}.cotxr p:last-child{margin:0}.cotxr.hl{background:light-dark(#fff1b8,#3d3514)}.cotxraw{white-space:pre-wrap;font:inherit;font-size:13px;margin:0}
 .cod a.ts{color:var(--mute);text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}.cod a.ts:hover{color:var(--ink)}
 @media(max-width:640px){.cotxr{grid-template-columns:40px 1fr}.cotxr>div{grid-column:1/-1}}
+.cos.h{opacity:.55;line-height:20px;font-weight:700}
+.codr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.codr>span:first-child{font-size:11.5px;font-weight:600;color:var(--mute)}
+.seg.d{display:flex;gap:4px;flex-wrap:wrap}.seg.d button{height:27px;padding:0 9px;border-radius:7px;border:1px solid var(--line2);background:var(--card);font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}
+.seg.d button:hover{border-color:var(--ink)}.seg.d button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.codec{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.codecr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.codecr input{flex:1 1 240px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font:inherit;font-size:13px;color:var(--ink)}
+.codecr .kbtn{height:32px}#coDecHist b{display:block;color:var(--ink);font-size:12px;margin-bottom:2px}#coDecHist div{margin-top:2px}
+.coblind{border:1px dashed var(--line2);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:13.5px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.upf{display:inline-flex;align-items:center;cursor:pointer;height:32px}.cosc textarea#coUpText{min-height:150px;font-size:13px}.cosc input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font:inherit;font-size:13.5px;color:var(--ink)}
 .crvids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:8px 0}.crv{display:flex;flex-direction:column;gap:4px}.crv iframe{width:100%;aspect-ratio:9/16;max-height:560px;border:0;border-radius:10px;background:#000}.crv span{font-size:12px;color:var(--mute)}
 .crv .ph{width:100%;aspect-ratio:9/16;max-height:560px;border-radius:10px;background:#16171a;color:#fff;display:grid;place-items:center;font-weight:600;border:0;font-size:14px}
 .crmh{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.crmh .cra{width:48px;height:48px;font-size:18px}.crmh h2{margin:0;font-size:24px}.crmh a{color:var(--mute);font-size:14px}
@@ -2182,13 +2191,15 @@ document.addEventListener('keydown', (e) => {
 });
 
 
-// ---- Coach tab (tables coach_candidates / coach_interviews / coach_rubric / coach_transcripts), block 2026-12-13, own tab since 2026-12-14 ----
+// ---- Coach tab (coach_candidates / coach_interviews / coach_rubric / coach_transcripts / coach_decisions), block 2026-12-13, own tab since 2026-12-14 ----
 // One card per UGC coach candidate. coach_candidates is a copy of the outreach tracker (Google Sheet "FR UGC coach outreach list",
-// tab "UGC coaches"), re-synced by Claude; the sheet stays the master for outreach status. coach_interviews holds one scorecard per
-// call with two layers per area: You = the interviewer's 1–5 right after the call (saved here through set_coach_scores, together
-// with the overall call, a note and the candidate's phone number), T = scored from the call transcript by Claude with the quote
-// behind it (null = the call never probed it). The full card shows the call transcript (coach_transcripts, loaded when the card
-// opens); each evidence timestamp jumps to that moment in it.
+// tab "UGC coaches"); a daily sync keeps it in step, and the sheet stays the master for outreach status. coach_interviews holds one
+// scorecard per call with two layers per area: You = the interviewer's 1–5 right after the call (saved here through set_coach_scores,
+// with the overall call, a note and the candidate's phone), T = scored from the call transcript by Claude, with the quote behind it
+// (null = the call never probed it). T stays hidden until the interviewer has scored (blind scoring); "Show anyway" reveals it for
+// that browser. Transcripts arrive by upload here (upload_coach_transcript), or from an agent with a key; Claude's hourly intake
+// writes the memo and the T layer. Decisions (Trial / Junior trial / Follow up / Pass) go through set_coach_decision, which asks for
+// a reason when the decision goes against the trial rule, and every change is logged in coach_decisions.
 // Trial rule (interview template, Decision): Trial = proven volume 4+ and coaching skill 4+ on both layers; Junior trial =
 // coaching skill 4+ and format instinct 4+ on both layers with proven volume 3+; both need zero red flags. A pair of scores
 // 2+ apart is ringed: re-listen to that part before deciding.
@@ -2196,32 +2207,45 @@ let CO = null;
 const COF = { q: '', status: '', prio: '', owner: '', sort: 'stage' };
 const CO_SHORT = { proven_volume: 'Volume', coaching_skill: 'Coaching', format_instinct: 'Formats', data_habits: 'Data', creator_sourcing: 'Sourcing', reliability: 'Reliability', founder_comms: 'Comms', culture_fit: 'Culture' };
 const CO_VERD = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
-const CO_STAGES = ['Interviewed', 'Replied', 'DM sent', 'Not contacted', 'Not interested', 'Pass'];
-const CO_STCLS = { Interviewed: 'st-int', Replied: 'st-rep', 'Not interested': 'st-off', Pass: 'st-off' };
+const CO_DEC = { trial: 'Trial', junior_trial: 'Junior trial', follow_up: 'Follow up', pass: 'Pass' };
+const CO_DECIDED = ['trial', 'junior_trial', 'follow_up', 'pass'];
+const CO_STAGES = ['Trial', 'Junior trial', 'Follow up', 'Interviewed', 'Replied', 'DM sent', 'Not contacted', 'Pass', 'Not interested'];
+const CO_STCLS = { Trial: 'st-int', 'Junior trial': 'st-int', 'Follow up': 'st-rep', Interviewed: 'st-int', Replied: 'st-rep', 'Not interested': 'st-off', Pass: 'st-off' };
 const CO_PHONE = /^[0-9+() .x/-]{5,40}$/;
 const coDay = (d) => d ? new Date(String(d).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
 const coShort = (d) => coDay(d).replace(/, \d{4}$/, '');
 const coLocal = (ts) => ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
 async function loadCoaches() {
   if (CO) return CO;
-  const [c, i, r] = await Promise.all([sb.from('coach_candidates').select('*').order('sheet_row'), sb.from('coach_interviews').select('*').order('interviewed_on', { ascending: false }), sb.from('coach_rubric').select('*').order('sort')]);
+  const [c, i, r, t, me] = await Promise.all([sb.from('coach_candidates').select('*').order('sheet_row'), sb.from('coach_interviews').select('*').order('interviewed_on', { ascending: false }),
+    sb.from('coach_rubric').select('*').order('sort'), sb.from('coach_transcripts').select('slug,file_name,source,uploaded_by,uploaded_at,interviewer,interviewed_on,processed_at,error,attempts'),
+    sb.rpc('viewer_name').then((x) => x, () => ({ data: null }))]);
   if (c.error && i.error) throw new Error(c.error.message);
-  return (CO = { C: (!c.error && c.data) || [], rows: (!i.error && i.data) || [], R: (!r.error && r.data) || [] });
+  const T = {}; ((!t.error && t.data) || []).forEach((x) => { T[x.slug] = x; });
+  return (CO = { C: (!c.error && c.data) || [], rows: (!i.error && i.data) || [], R: (!r.error && r.data) || [], T, me: (me && typeof me.data === 'string' && me.data) || '' });
 }
 const coT = (c, k) => { const x = (c.scores_transcript || {})[k]; return x && x.score != null ? +x.score : null; };
 const coY = (c, k) => { const x = (c.scores_you || {})[k]; return x != null ? +x : null; };
 const coHasY = (c) => Object.keys(c.scores_you || {}).length > 0;
 const coHasT = (c) => Object.values(c.scores_transcript || {}).some((x) => x && x.score != null);
 const coAvg = (c, f) => { const v = CO.R.map((a) => f(c, a.key)).filter((x) => x != null); return v.length ? (v.reduce((x, y) => x + y, 0) / v.length).toFixed(1) : '–'; };
+const coWaiting = (slug) => { const x = CO.T[slug]; return !!(x && !x.processed_at); };
 function coRule(c) {
   if (!coHasY(c)) return ['wait', 'Waiting for your scores'];
-  if (!coHasT(c)) return ['wait', 'Waiting for the transcript'];
+  if (!coHasT(c)) return ['wait', coWaiting(c.slug) ? 'Transcript in, waiting for Claude' : 'Waiting for the transcript'];
   const both = (k, n) => coT(c, k) >= n && coY(c, k) >= n, clean = !(c.red_flags || []).length;
   if (clean && both('proven_volume', 4) && both('coaching_skill', 4)) return ['yes', 'Trial'];
   if (clean && both('coaching_skill', 4) && both('format_instinct', 4) && both('proven_volume', 3)) return ['jr', 'Junior trial'];
   return ['no', 'No trial'];
 }
+const coWant = (c) => ({ yes: 'trial', jr: 'junior_trial', no: 'pass' })[coRule(c)[0]] || null;
+const coAgainst = (c, d) => ['trial', 'junior_trial', 'pass'].includes(d) && !!coWant(c) && d !== coWant(c);
+const CO_REV = {};
+const coRevealed = (slug) => { try { return !!CO_REV[slug] || localStorage.getItem('coReveal:' + slug) === '1'; } catch (e) { return !!CO_REV[slug]; } };
+const coReveal = (slug) => { CO_REV[slug] = 1; try { localStorage.setItem('coReveal:' + slug, '1'); } catch (e) { /* in-memory only */ } };
+const coBlind = (c) => coHasT(c) && !coHasY(c) && !coRevealed(c.slug);
 const coCell = (v, tip, gap, blank) => '<span class="cos' + (v == null ? (blank ? ' e' : '') : ' s' + Math.max(1, Math.min(5, Math.round(v)))) + (gap ? ' gap' : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (v == null ? (blank ? '' : '–') : v) + '</span>';
+const CO_HID = '<span class="cos e h" title="Transcript score hidden until you score">·</span>';
 const coChip = (cls, t) => '<span class="coc ' + cls + '">' + esc(t) + '</span>';
 const coIv = (slug) => CO.rows.find((x) => x.slug === slug);
 function coList() {
@@ -2229,12 +2253,17 @@ function coList() {
   CO.rows.forEach((i) => { if (!have.has(i.slug)) L.push({ slug: i.slug, name: i.name, linkedin_url: i.linkedin_url, company_title: i.headline, location_fit: i.location, status: 'Interviewed', sheet_row: 9999 }); });
   return L;
 }
-const coStage = (k) => coIv(k.slug) ? 'Interviewed' : (k.status || 'Not contacted');
+function coStage(k) {
+  const c = coIv(k.slug);
+  if (c) return CO_DEC[c.status] || 'Interviewed';
+  return CO.T[k.slug] ? 'Interviewed' : (k.status || 'Not contacted');
+}
+const coLive = (k, st) => !!coIv(k.slug) || !!CO.T[k.slug] || st === 'Replied' || st === 'Interviewed';
 function coFilter() {
   const q = COF.q.trim().toLowerCase(), P = (k) => ({ P0: 0, P1: 1, P2: 2, P3: 3 })[k.priority] ?? 9, S = (k) => { const i = CO_STAGES.indexOf(coStage(k)); return i < 0 ? 9 : i; };
   const L = coList().filter((k) => {
-    const st = coStage(k);
-    if (COF.status === 'play' ? !['Interviewed', 'Replied'].includes(st) : COF.status === 'closed' ? !['Not interested', 'Pass'].includes(st) : COF.status && st !== COF.status) return false;
+    const st = coStage(k), dec = !!(coIv(k.slug) && CO_DEC[coIv(k.slug).status]);
+    if (COF.status === 'play' ? !['Trial', 'Junior trial', 'Follow up', 'Interviewed', 'Replied'].includes(st) : COF.status === 'decided' ? !dec : COF.status === 'closed' ? !['Not interested', 'Pass'].includes(st) : COF.status && st !== COF.status) return false;
     if (COF.prio && k.priority !== COF.prio) return false;
     if (COF.owner && k.owner !== COF.owner) return false;
     return !q || [k.name, k.company_title, k.experience, k.location_fit, k.flags, k.pool_notes, k.team_comment].join(' ').toLowerCase().includes(q);
@@ -2243,33 +2272,44 @@ function coFilter() {
   return L.sort(by[COF.sort] || by.stage);
 }
 function coSquare(c) {
-  const hy = coHasY(c), ht = coHasT(c), rule = coRule(c);
-  const cells = CO.R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = y != null && t != null && Math.abs(y - t) >= 2;
-    return '<div class="c"><span>' + esc(CO_SHORT[a.key] || a.area) + (a.must ? ' ★' : '') + '</span><div>' + coCell(y, hy ? 'You' : 'Not scored yet', gap, !hy) + coCell(t, x.quote ? '“' + x.quote + '”' + (x.ts ? ' (' + x.ts + ')' : '') : ht ? 'Not probed in the call' : 'Transcript not scored yet', gap, !ht) + '</div></div>'; }).join('');
-  return '<div class="coq"><div class="coqh"><b>Scorecard · ' + esc(coShort(c.interviewed_on)) + '</b><span>You · T' + (ht ? ' · avg T ' + coAvg(c, coT) : '') + '</span></div><div class="coqg">' + cells + '</div><div class="coqf">' +
-    (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'T: ' + CO_VERD[c.verdict_transcript]) : '') + coChip('r-' + rule[0], rule[1]) + '</div></div>';
+  const hy = coHasY(c), ht = coHasT(c), bl = coBlind(c), rule = coRule(c);
+  const cells = CO.R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = !bl && y != null && t != null && Math.abs(y - t) >= 2;
+    return '<div class="c"><span>' + esc(CO_SHORT[a.key] || a.area) + (a.must ? ' ★' : '') + '</span><div>' + coCell(y, hy ? 'You' : 'Not scored yet', gap, !hy) +
+      (bl ? CO_HID : coCell(t, x.quote ? '“' + x.quote + '”' + (x.ts ? ' (' + x.ts + ')' : '') : ht ? 'Not probed in the call' : 'Transcript not scored yet', gap, !ht)) + '</div></div>'; }).join('');
+  return '<div class="coq"><div class="coqh"><b>Scorecard · ' + esc(coShort(c.interviewed_on)) + '</b><span>' + (bl ? 'T hidden · <a href="#" data-coreveal="' + esc(c.slug) + '" title="Transcript scores stay hidden until you score; this shows them in this browser">Show</a>' : 'You · T' + (ht ? ' · avg T ' + coAvg(c, coT) : '')) + '</span></div><div class="coqg">' + cells + '</div><div class="coqf">' +
+    (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (!bl && c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'T: ' + CO_VERD[c.verdict_transcript]) : '') + coChip('r-' + rule[0], rule[1]) + '</div></div>';
+}
+const coDecBtns = (c) => '<div class="seg d">' + CO_DECIDED.map((d) => '<button type="button" data-codec="' + d + '" data-slug="' + esc(c.slug) + '"' + (c.status === d ? ' class="on"' : '') + ' title="' + (c.status === d ? 'Click again to clear' : 'Decide: ' + CO_DEC[d]) + '">' + CO_DEC[d] + '</button>').join('') + '</div>';
+function coTxTag(slug) {
+  const x = CO.T[slug]; if (!x || x.processed_at) return '';
+  return x.attempts >= 3 ? '<span class="k warn" title="' + esc(x.error || '') + '">Transcript could not be processed</span>' : '<span class="k st-rep">Transcript in · waiting for Claude</span>';
 }
 function coCard(k) {
-  const c = coIv(k.slug), st = coStage(k), live = st === 'Interviewed' || st === 'Replied';
+  const c = coIv(k.slug), st = coStage(k), live = coLive(k, st), tx = CO.T[k.slug];
   const fact = (h, v, cls) => v ? '<div class="cofact' + (cls ? ' ' + cls : '') + '"><b>' + esc(h) + '</b>' + esc(v) + '</div>' : '';
+  const when = c ? (CO_DEC[c.status] && c.decision_at ? coLocal(c.decision_at) : coShort(c.interviewed_on)) : tx ? coShort(tx.interviewed_on) : '';
+  const who = c && CO_DEC[c.status] && c.decision_by ? ' title="Decided by ' + esc(c.decision_by) + '"' : '';
   return '<div class="crc" data-coc="' + esc(k.slug) + '"><div class="crh"><div class="cra">' + esc(String(k.name || '').replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || '·') + '</div><div class="nm"><b>' + esc(k.name) + '</b>' +
     (safeUrl(k.linkedin_url) ? '<a href="' + esc(k.linkedin_url) + '" target="_blank" rel="noopener">LinkedIn ↗</a>' : '') + '</div>' + (k.priority ? '<span class="crsc" title="Priority in the tracker">' + esc(k.priority) + '</span>' : '') + '</div>' +
-    '<div class="crtags"><span class="k ' + (CO_STCLS[st] || '') + '">' + esc(st === 'Interviewed' && c ? 'Interviewed · ' + coShort(c.interviewed_on) : st) + '</span>' + (k.owner ? '<span class="k">Owner: ' + esc(k.owner) + '</span>' : '') + (k.flags ? '<span class="k warn">' + esc(k.flags) + '</span>' : '') + '</div>' +
+    '<div class="crtags"><span class="k ' + (CO_STCLS[st] || '') + '"' + who + '>' + esc(when ? st + ' · ' + when : st) + '</span>' + coTxTag(k.slug) + (k.owner ? '<span class="k">Owner: ' + esc(k.owner) + '</span>' : '') + (k.flags ? '<span class="k warn">' + esc(k.flags) + '</span>' : '') + '</div>' +
     fact('Now', k.company_title) + fact('Coach experience', k.experience, 'clamp') + fact('Location', k.location_fit) +
-    (c ? coSquare(c) : live ? '<div class="conone">No interview scored yet. Score it right after the call; the transcript scores join when Claude processes the transcript.</div>' : '') +
-    '<div class="kba" style="margin-top:auto">' + (live ? '<button class="kbtn ok" data-coscore="' + esc(k.slug) + '">' + (c && coHasY(c) ? 'Edit your scores' : 'Score interview') + '</button>' : '') +
-    '<button class="kbtn" data-coopen="' + esc(k.slug) + '">Full card</button>' + (c && safeUrl(c.memo_url) ? '<a class="kbtn colink" href="' + esc(c.memo_url) + '" target="_blank" rel="noopener">Memo ↗</a>' : '') + '</div></div>';
+    (c ? coSquare(c) + '<div class="codr">' + coDecBtns(c) + '</div>'
+      : tx ? '<div class="conone">Transcript in. Claude writes the memo and the transcript scores within the hour; your own scores stay blank for you.</div>'
+      : live ? '<div class="conone">No interview yet. After the call, upload the transcript and add your own scores.</div>' : '') +
+    '<div class="kba" style="margin-top:auto">' + (live ? '<button class="kbtn ok" data-coscore="' + esc(k.slug) + '">' + (c && coHasY(c) ? 'Edit your scores' : 'Score interview') + '</button><button class="kbtn" data-coup="' + esc(k.slug) + '">' + (tx ? 'Replace transcript' : 'Upload transcript') + '</button>' : '') +
+    '<button class="kbtn" data-coopen="' + esc(k.slug) + '">Full card</button>' + (c && !coBlind(c) && safeUrl(c.memo_url) ? '<a class="kbtn colink" href="' + esc(c.memo_url) + '" target="_blank" rel="noopener">Memo ↗</a>' : '') + '</div></div>';
 }
 function coBoard() {
   if (!CO || !CO.rows.length || !CO.R.length) return '';
   const R = CO.R, L = CO.rows;
-  const head = '<tr><th class="l" rowspan="2">Candidate</th>' + R.map((a) => '<th colspan="2" title="A 5: ' + esc(a.five) + '">' + esc(CO_SHORT[a.key] || a.area) + (a.must ? ' ★' : '') + '</th>').join('') + '<th rowspan="2" title="Average of the areas the transcript could score">Avg T</th><th rowspan="2" class="l">Verdict</th><th rowspan="2" class="l">Trial rule</th></tr><tr>' + R.map(() => '<th>You</th><th>T</th>').join('') + '</tr>';
-  const row = (c) => { const hy = coHasY(c), ht = coHasT(c), rule = coRule(c);
+  const head = '<tr><th class="l" rowspan="2">Candidate</th>' + R.map((a) => '<th colspan="2" title="A 5: ' + esc(a.five) + '">' + esc(CO_SHORT[a.key] || a.area) + (a.must ? ' ★' : '') + '</th>').join('') + '<th rowspan="2" title="Average of the areas the transcript could score">Avg T</th><th rowspan="2" class="l">Verdict</th><th rowspan="2" class="l">Trial rule</th><th rowspan="2" class="l">Decision</th></tr><tr>' + R.map(() => '<th>You</th><th>T</th>').join('') + '</tr>';
+  const row = (c) => { const hy = coHasY(c), ht = coHasT(c), bl = coBlind(c), rule = coRule(c);
     return '<tr data-co="' + esc(c.slug) + '"><td class="l"><b>' + esc(c.name) + '</b><span class="sub" title="' + esc(c.headline || '') + '">' + esc(coDay(c.interviewed_on)) + (c.headline ? ' · ' + esc(c.headline) : '') + '</span></td>' +
-      R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = y != null && t != null && Math.abs(y - t) >= 2;
-        return '<td>' + coCell(y, hy ? '' : 'Not scored yet', gap, !hy) + '</td><td>' + coCell(t, (x.quote ? '“' + x.quote + '”' + (x.ts ? ' (' + x.ts + ') ' : ' ') : '') + (x.note || ''), gap, !ht) + '</td>'; }).join('') +
-      '<td><b>' + coAvg(c, coT) + '</b></td><td class="l">' + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'T: ' + CO_VERD[c.verdict_transcript]) : '') + '</td><td class="l">' + coChip('r-' + rule[0], rule[1]) + '</td></tr>'; };
-  return '<details class="cob"><summary>Compare scorecards<span>' + L.length + ' interview' + (L.length > 1 ? 's' : '') + ' side by side · ★ must-have · You = your 1–5 after the call · T = scored from the transcript · – = not probed · ringed = layers 2+ apart</span></summary>' +
+      R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = !bl && y != null && t != null && Math.abs(y - t) >= 2;
+        return '<td>' + coCell(y, hy ? '' : 'Not scored yet', gap, !hy) + '</td><td>' + (bl ? CO_HID : coCell(t, (x.quote ? '“' + x.quote + '”' + (x.ts ? ' (' + x.ts + ') ' : ' ') : '') + (x.note || ''), gap, !ht)) + '</td>'; }).join('') +
+      '<td><b>' + (bl ? '–' : coAvg(c, coT)) + '</b></td><td class="l">' + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (!bl && c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'T: ' + CO_VERD[c.verdict_transcript]) : '') + '</td><td class="l">' + coChip('r-' + rule[0], rule[1]) + '</td>' +
+      '<td class="l">' + (CO_DEC[c.status] ? '<b>' + esc(CO_DEC[c.status]) + '</b>' + (c.decision_by ? '<span class="sub">' + esc(c.decision_by) + (c.decision_at ? ' · ' + esc(coLocal(c.decision_at)) : '') + '</span>' : '') : '<span class="crhint">–</span>') + '</td></tr>'; };
+  return '<details class="cob"><summary>Compare scorecards<span>' + L.length + ' interview' + (L.length > 1 ? 's' : '') + ' side by side · ★ must-have · You = your 1–5 after the call · T = scored from the transcript, hidden until you score · – = not probed · ringed = layers 2+ apart</span></summary>' +
     '<div class="cobx"><table class="cot">' + head + L.map(row).join('') + '</table></div><div class="crhint" style="margin-top:6px">Hover a T score for the quote behind it. Click a row for the full card.</div></details>';
 }
 Object.assign(PILL, { coStatus: 'Status', coPrio: 'Priority', coOwner: 'Owner', coSort: 'Sort' });
@@ -2278,16 +2318,17 @@ async function renderCoachTab() {
   if (!CO) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; try { await loadCoaches(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load the coach list: ' + esc(e.message) + '</p>'; return; } }
   if (location.hash !== '#coach') return;
   const L = coList(), st = (s) => L.filter((k) => coStage(k) === s).length, synced = CO.C.reduce((m, k) => (k.synced_at && k.synced_at > m ? k.synced_at : m), '');
+  const nDec = CO.rows.filter((c) => CO_DEC[c.status]).length, nIv = st('Trial') + st('Junior trial') + st('Follow up') + st('Interviewed');
   const stat = (k, v, sub) => '<div class="stat"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
   const opt = (v, l, cur) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(l) + '</option>';
   const owners = [...new Set(L.map((k) => k.owner).filter(Boolean))].sort();
-  w.innerHTML = '<h1>Coach</h1><div class="gintro">UGC coach candidates from the outreach tracker, one card each' + (synced ? ' (copied from the sheet on ' + esc(coLocal(synced)) + '; the sheet stays the master for outreach status)' : '') + '. Interviewed candidates carry their scorecard on the card: your score on the left, the transcript’s on the right. Score right after a call with “Score interview”; the transcript scores join when Claude processes the transcript.</div>' +
-    '<div class="stats">' + stat('In list', num(L.length)) + stat('Interviewed', num(st('Interviewed'))) + stat('Replied', num(st('Replied')), 'calls to book or run') + stat('DM sent', num(st('DM sent'))) + stat('Not contacted', num(st('Not contacted'))) + stat('Closed', num(st('Not interested') + st('Pass')), 'not interested or pass') + '</div>' +
+  w.innerHTML = '<h1>Coach</h1><div class="gintro">UGC coach candidates from the outreach tracker, one card each' + (synced ? ' (copied from the sheet on ' + esc(coLocal(synced)) + '; the sheet stays the master for outreach status)' : '') + '. After a call: upload the transcript and add your own scores. Claude writes the memo and the transcript scores within the hour; they stay hidden until you have scored, so they can’t anchor you. Decide on the card: Trial, Junior trial, Follow up or Pass.</div>' +
+    '<div class="stats">' + stat('In list', num(L.length)) + stat('Interviewed', num(nIv), nDec ? nDec + ' decided' : '') + stat('Replied', num(st('Replied')), 'calls to book or run') + stat('DM sent', num(st('DM sent'))) + stat('Not contacted', num(st('Not contacted'))) + stat('Closed', num(st('Not interested') + st('Pass')), 'not interested or pass') + '</div>' +
     '<div class="crbar row"><input id="coq" type="search" placeholder="Search name, company, experience, notes" value="' + esc(COF.q) + '">' +
-    '<select id="coStatus">' + [['', 'Everyone'], ['play', 'In play (replied or interviewed)'], ['Interviewed', 'Interviewed'], ['Replied', 'Replied'], ['DM sent', 'DM sent'], ['Not contacted', 'Not contacted'], ['closed', 'Closed']].map(([v, l]) => opt(v, l, COF.status)).join('') + '</select>' +
+    '<select id="coStatus">' + [['', 'Everyone'], ['play', 'In play (replied or interviewed)'], ['decided', 'Decided'], ['Interviewed', 'Interviewed, not decided'], ['Replied', 'Replied'], ['DM sent', 'DM sent'], ['Not contacted', 'Not contacted'], ['closed', 'Closed']].map(([v, l]) => opt(v, l, COF.status)).join('') + '</select>' +
     '<select id="coPrio">' + [['', 'Any'], ['P0', 'P0'], ['P1', 'P1'], ['P2', 'P2'], ['P3', 'P3']].map(([v, l]) => opt(v, l, COF.prio)).join('') + '</select>' +
     '<select id="coOwner">' + opt('', 'Anyone', COF.owner) + owners.map((o) => opt(o, o, COF.owner)).join('') + '</select>' +
-    '<select id="coSort">' + [['stage', 'Interviewed first'], ['prio', 'Priority'], ['name', 'Name'], ['sheet', 'Tracker order']].map(([v, l]) => opt(v, l, COF.sort)).join('') + '</select></div>' +
+    '<select id="coSort">' + [['stage', 'Decided first'], ['prio', 'Priority'], ['name', 'Name'], ['sheet', 'Tracker order']].map(([v, l]) => opt(v, l, COF.sort)).join('') + '</select></div>' +
     '<div id="coboardwrap" style="margin-top:14px">' + coBoard() + '</div><div class="count" style="padding:0" id="cocount"></div><div class="crgrid" id="cogrid"></div>';
   enhancePills(w);
   Object.entries({ coStatus: 'status', coPrio: 'prio', coOwner: 'owner', coSort: 'sort' }).forEach(([id, k]) => $(id).addEventListener('change', (e) => { COF[k] = e.target.value; coGrid(); }));
@@ -2305,16 +2346,48 @@ function coForm(slug, c) {
   const sy = (c && c.scores_you) || {}, v = (c && c.verdict_you) || '';
   const tip = (a, n) => n === 5 ? '5: ' + a.five : n === 3 ? '3: ' + a.three : n === 1 ? '1: ' + a.one : n === 4 ? 'Between 3 and 5' : 'Between 1 and 3';
   return '<div class="cosc" id="coForm" data-slug="' + esc(slug) + '"><h3>Your scores' + (c && c.scored_at ? '<span class="crhint cosaved">last saved ' + esc(coLocal(c.scored_at)) + (c.scored_by ? ' by ' + esc(c.scored_by) : '') + '</span>' : '') + '</h3>' +
-    '<p>Tap 1 to 5 for each area right after the call, before you read the transcript scores. Tap a chosen number again to clear it; leave an area empty if the call never got to it.</p>' +
+    '<p>Tap 1 to 5 for each area right after the call. The transcript scores stay out of sight until you save. Tap a chosen number again to clear it; leave an area empty if the call never got to it.</p>' +
     CO.R.map((a) => '<div class="r"><b>' + esc(a.area) + (a.must ? ' ★' : '') + '</b><div class="seg" data-area="' + esc(a.key) + '">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" data-v="' + n + '"' + (+sy[a.key] === n ? ' class="on"' : '') + ' title="' + esc(tip(a, n)) + '">' + n + '</button>').join('') + '</div><div class="hint">5 = ' + esc(a.five) + '</div></div>').join('') +
     '<div class="f"><b>Overall</b><div class="seg v" data-verdict>' + [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']].map(([x, l]) => '<button type="button" data-v="' + x + '" class="vb-' + x + (v === x ? ' on' : '') + '">' + l + '</button>').join('') + '</div>' +
     '<label class="ph">Phone <input id="coPhone" type="tel" autocomplete="off" placeholder="+1 555 010 0000" value="' + esc((c && c.phone) || '') + '"></label></div>' +
     '<textarea id="coNote" rows="3" placeholder="Your note: one line on why, or your gut call (optional)">' + esc((c && c.note_you) || '') + '</textarea>' +
     '<div class="f2"><span id="coMsg" class="crhint"></span><button type="button" class="kbtn" data-cocancel>Cancel</button><button type="button" class="kbtn ok" id="coSave">Save scores</button></div></div>';
 }
+function coUpForm(slug) {
+  const tx = CO.T[slug], me = CO.me || 'Felix', opts = [...new Set(['Felix', 'Reina', me])], today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  return '<div class="cosc" id="coUp" data-slug="' + esc(slug) + '"><h3>' + (tx ? 'Replace the transcript' : 'Upload the transcript') + '</h3>' +
+    '<p>Any text works: a .txt, .vtt, .srt or .docx file from Google Meet, a recorder app or another agent, or paste it below. Claude writes the memo and the transcript scores within the hour; your own scores stay blank for you.</p>' +
+    '<div class="f"><label class="kbtn upf">Choose file<input type="file" id="coFile" accept=".txt,.vtt,.srt,.md,.json,.docx,text/plain" hidden></label><span id="coFileName" class="crhint" style="margin:0">No file chosen</span></div>' +
+    '<textarea id="coUpText" rows="8" placeholder="…or paste the transcript here"></textarea>' +
+    '<div class="f"><b>Interviewer</b><div class="seg v" data-int>' + opts.map((o) => '<button type="button" data-v="' + esc(o) + '"' + (o === me ? ' class="on"' : '') + '>' + esc(o) + '</button>').join('') + '</div>' +
+    '<label class="ph">Call date <input type="date" id="coUpDate" value="' + esc(today) + '"></label></div>' +
+    '<div class="f2"><span id="coUpMsg" class="crhint"></span><button type="button" class="kbtn" data-cocancel>Cancel</button><button type="button" class="kbtn ok" id="coUpSave">' + (tx ? 'Replace' : 'Upload') + '</button></div></div>';
+}
+// .docx: read word/document.xml straight from the zip (no library; DecompressionStream does the inflate)
+async function coDocx(buf) {
+  if (typeof DecompressionStream !== 'function') throw new Error('this browser cannot read .docx; open it and paste the text instead');
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let e = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('this is not a .docx file');
+  let p = dv.getUint32(e + 16, true);
+  for (let n = dv.getUint16(e + 10, true); n > 0; n--) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    if (td.decode(u8.subarray(p + 46, p + 46 + nl)) === 'word/document.xml') {
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = u8.subarray(start, start + size);
+      const raw = method === 0 ? data : new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      const doc = new DOMParser().parseFromString(td.decode(raw), 'application/xml');
+      const walk = (el, acc) => { for (const ch of el.childNodes) { if (ch.nodeType !== 1) continue; const ln = ch.localName; if (ln === 't') acc.push(ch.textContent); else if (ln === 'tab') acc.push('\t'); else if (ln === 'br' || ln === 'cr') acc.push('\n'); else if (ln !== 'p') walk(ch, acc); } return acc; };
+      return [...doc.getElementsByTagNameNS('*', 'p')].map((para) => walk(para, []).join('')).join('\n');
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw new Error('no text found in this .docx');
+}
+const coReadFile = async (f) => { if (f.size > 5e6) throw new Error('file over 5 MB'); return /\.docx$/i.test(f.name) ? coDocx(await f.arrayBuffer()) : f.text(); };
 const CO_TXP = {};
 const coSec = (t) => String(t || '').split(':').reduce((a, b) => a * 60 + (+b || 0), 0);
-const coTxLoad = (slug) => CO_TXP[slug] || (CO_TXP[slug] = sb.from('coach_transcripts').select('body,file_name,uploaded_by,uploaded_at').eq('slug', slug).maybeSingle()
+const coTxLoad = (slug) => CO_TXP[slug] || (CO_TXP[slug] = sb.from('coach_transcripts').select('body,clean,file_name,uploaded_by,uploaded_at,source,processed_at').eq('slug', slug).maybeSingle()
   .then(({ data, error }) => (error ? { error: error.message } : data || null), (e) => ({ error: String((e && e.message) || e) })));
 function coTxParse(body) {
   const out = { pre: [], turns: [] }; let cur = null;
@@ -2329,54 +2402,89 @@ function coTxParse(body) {
   out.turns.forEach((t) => { t.p = t.p.filter(Boolean); });
   return out;
 }
-async function coTxFill(c) {
-  const tx = await coTxLoad(c.slug), m = $('coModal'), d = $('coTx');
-  if (!m || !d || m.dataset.slug !== c.slug || d.dataset.done) return;
+async function coTxFill(ctx) {
+  const tx = await coTxLoad(ctx.slug), m = $('coModal'), d = $('coTx');
+  if (!m || !d || m.dataset.slug !== ctx.slug || d.dataset.done) return;
   d.dataset.done = '1';
-  const sum = $('coTxSum'), body = $('coTxBody'), drive = safeUrl(c.transcript_url) ? ' · <a href="' + esc(c.transcript_url) + '" target="_blank" rel="noopener">Drive file ↗</a>' : '';
+  const sum = $('coTxSum'), body = $('coTxBody'), drive = safeUrl(ctx.transcript_url) ? ' · <a href="' + esc(ctx.transcript_url) + '" target="_blank" rel="noopener">Drive file ↗</a>' : '';
   if (!tx || tx.error) { sum.textContent = tx ? 'could not load' : 'not stored yet'; body.innerHTML = '<div class="crhint">' + (tx ? 'Could not load the transcript: ' + esc(tx.error) : 'No transcript stored for this call yet.') + drive + '</div>'; return; }
-  const P = coTxParse(tx.body), first = String(c.name || '').split(' ')[0] || 'Candidate';
-  const who = (s) => /^(coach|candidate|interviewee)$/i.test(s) ? first : /^interviewer$/i.test(s) ? (c.interviewer || 'Interviewer') : s;
-  sum.textContent = (P.turns.length ? P.turns.length + ' turns' : 'raw text') + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min' : '');
+  const P = coTxParse(tx.clean || tx.body), first = String(ctx.name || '').split(' ')[0] || 'Candidate';
+  const who = (s) => /^(coach|candidate|interviewee)$/i.test(s) ? first : /^interviewer$/i.test(s) ? (ctx.interviewer || 'Interviewer') : s;
+  sum.textContent = (tx.processed_at ? '' : 'waiting for Claude · ') + (P.turns.length ? P.turns.length + ' turns' : 'as uploaded') + (ctx.recording_min ? ' · ' + Math.round(ctx.recording_min) + ' min' : '');
   body.innerHTML = '<div class="crhint cotxpre">' + (tx.file_name ? esc(tx.file_name) : 'Transcript') + (tx.uploaded_by ? ' · added by ' + esc(tx.uploaded_by) : '') + drive + (P.pre.length > 1 ? '<br>' + esc(P.pre.slice(1).join(' ')) : '') + '</div>' +
     (P.turns.length ? '<div class="cotxl">' + P.turns.map((t) => '<div class="cotxr' + (/^interviewer$/i.test(t.s) ? ' me' : '') + '" data-txs="' + coSec(t.t) + '"><span class="ts">' + esc(t.t) + '</span><b>' + esc(who(t.s)) + '</b><div>' + t.p.map((p) => '<p>' + esc(p) + '</p>').join('') + '</div></div>').join('') + '</div>'
-      : '<pre class="cotxraw">' + esc(tx.body) + '</pre>');
+      : '<pre class="cotxraw">' + esc(tx.clean || tx.body) + '</pre>');
+}
+function coTxCtx(slug) {
+  const c = coIv(slug), k = coList().find((x) => x.slug === slug) || {}, tx = CO.T[slug] || {};
+  return c ? Object.assign({}, c, { interviewer: c.interviewer || tx.interviewer }) : { slug, name: k.name, interviewer: tx.interviewer };
 }
 async function coJump(ts) {
   const m = $('coModal'), d = $('coTx'); if (!m || !d) return;
-  const c = coIv(m.dataset.slug); if (!c) return;
-  d.open = true; await coTxFill(c);
+  d.open = true; await coTxFill(coTxCtx(m.dataset.slug));
   let row = null; const s = ts ? coSec(ts) : -1;
   if (ts) d.querySelectorAll('.cotxr').forEach((r) => { if (+r.dataset.txs <= s) row = r; });
   (row || d).scrollIntoView({ behavior: 'smooth', block: row ? 'center' : 'start' });
   if (row) { d.querySelectorAll('.cotxr.hl').forEach((r) => r.classList.remove('hl')); row.classList.add('hl'); setTimeout(() => row.classList.remove('hl'), 2600); }
 }
-function coOpen(slug, scoring, saved) {
+const CO_DH = {};
+async function coDecHist(slug) {
+  if (!CO_DH[slug]) CO_DH[slug] = sb.from('coach_decisions').select('decision,note,by_name,at').eq('slug', slug).order('at', { ascending: false }).limit(12).then((x) => x.data || [], () => []);
+  const L = await CO_DH[slug], el = $('coDecHist'), m = $('coModal');
+  if (!el || !m || m.dataset.slug !== slug || !L.length) return;
+  el.innerHTML = '<b>History</b>' + L.map((x) => '<div>' + esc(coLocal(x.at)) + ' · ' + esc(x.by_name || '') + ' · ' + esc(CO_DEC[x.decision] || 'Cleared') + (x.note ? ' · “' + esc(x.note) + '”' : '') + '</div>').join('');
+}
+function coDecPanel(c, ask) {
+  const cur = CO_DEC[c.status] ? CO_DEC[c.status] + (c.decision_by ? ' · ' + c.decision_by : '') + (c.decision_at ? ' · ' + coLocal(c.decision_at) : '') + (c.decision_note ? ' · “' + c.decision_note + '”' : '') : 'Not decided yet';
+  let h = '<div class="codec"><div class="codr"><span>Decision</span>' + coDecBtns(c) + '<span class="crhint" style="margin:0">' + esc(cur) + '</span></div>';
+  if (ask) {
+    const want = { trial: 'Trial', junior_trial: 'Junior trial', pass: 'No trial' }[coWant(c)] || '';
+    h += '<div class="codecr" id="coDecR" data-slug="' + esc(c.slug) + '" data-d="' + esc(ask) + '"><b>' + esc(CO_DEC[ask]) + ' goes against the trial rule (' + esc(want) + ').</b><span>One line on why:</span>' +
+      '<input id="coDecNote" type="text" maxlength="500" autocomplete="off"><button type="button" class="kbtn ok" data-codecok>Save decision</button><button type="button" class="kbtn" data-codecx>Cancel</button><span id="coDecMsg" class="crhint" style="margin:0"></span></div>';
+  }
+  return h + '<div id="coDecHist" class="crhint" style="margin:0"></div></div>';
+}
+// mode: false = view, true = your scores, 'upload' = transcript upload, 'decide:<decision>' = reason for a decision against the rule
+function coOpen(slug, mode, msg) {
   const k = coList().find((x) => x.slug === slug); if (!k) return;
-  const c = coIv(slug), hy = c && coHasY(c);
-  let m = $('coModal'); if (!m) { m = document.createElement('div'); m.id = 'coModal'; m.className = 'tm hidden'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m && !$('coForm')) closeCoach(); }); }
+  const c = coIv(slug), hy = c && coHasY(c), scoring = mode === true, upload = mode === 'upload', ask = typeof mode === 'string' && mode.startsWith('decide:') ? mode.slice(7) : '';
+  const bl = c && coBlind(c), showT = c && !bl && !scoring, tx = CO.T[slug];
+  let m = $('coModal'); if (!m) { m = document.createElement('div'); m.id = 'coModal'; m.className = 'tm hidden'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m && !$('coForm') && !$('coUp') && !$('coDecR')) closeCoach(); }); }
   const F = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '', li = (a) => (a || []).map((x) => '<li>' + esc(x) + '</li>').join('');
   const A = (u, t) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + ' ↗</a>' : '';
-  const meta = [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), esc(k.location_fit || (c && c.location) || ''), A(k.linkedin_url || (c && c.linkedin_url), 'LinkedIn'), c ? A(c.memo_url, 'Memo') : '', c ? '<a href="#" data-cotx>Transcript</a>' : ''].filter(Boolean).join(' · ');
+  const meta = [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), esc(k.location_fit || (c && c.location) || ''), A(k.linkedin_url || (c && c.linkedin_url), 'LinkedIn'), c && !bl ? A(c.memo_url, 'Memo') : '', c || tx ? '<a href="#" data-cotx>Transcript</a>' : ''].filter(Boolean).join(' · ');
   let h = '<div class="tmp"><button class="close" data-coclose>×</button><h2 style="margin:0 0 2px">' + esc(k.name) + '</h2><div class="crhint" style="margin:0 0 8px">' + meta + '</div>';
-  if (c) { const rule = coRule(c); h += '<div class="coch">' + coChip('r-' + rule[0], rule[1]) + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'Transcript: ' + CO_VERD[c.verdict_transcript]) : '') + '</div>' + (c.bottom_line ? '<p style="margin:10px 0 4px">' + esc(c.bottom_line) + '</p>' : ''); }
-  h += scoring ? coForm(slug, c) : '<div class="coact"><button class="kbtn ok" data-coscore="' + esc(slug) + '">' + (hy ? 'Edit your scores' : 'Score interview') + '</button>' + (saved ? '<span class="crhint">Saved.</span>' : '') + '</div>';
   if (c) {
+    const rule = coRule(c);
+    h += '<div class="coch">' + (showT ? coChip('r-' + rule[0], rule[1]) : '') + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (showT && c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'Transcript: ' + CO_VERD[c.verdict_transcript]) : '') + '</div>' +
+      (showT && c.bottom_line ? '<p style="margin:10px 0 4px">' + esc(c.bottom_line) + '</p>' : '');
+  }
+  if (tx && !tx.processed_at) h += '<div class="coblind">' + (tx.attempts >= 3 ? 'Claude could not process this transcript' + (tx.error ? ': ' + esc(tx.error) : '') + '. Upload it again, or ask Claude.' : 'Transcript in, uploaded by ' + esc(tx.uploaded_by || '') + ' ' + esc(coLocal(tx.uploaded_at)) + '. Claude writes the memo and the transcript scores within the hour.') + '</div>';
+  if (scoring) h += coForm(slug, c);
+  else if (upload) h += coUpForm(slug);
+  else h += '<div class="coact"><button class="kbtn ok" data-coscore="' + esc(slug) + '">' + (hy ? 'Edit your scores' : 'Score interview') + '</button><button class="kbtn" data-coup="' + esc(slug) + '">' + (tx ? 'Replace transcript' : 'Upload transcript') + '</button>' + (msg ? '<span class="crhint" style="margin:0">' + esc(msg) + '</span>' : '') + '</div>';
+  if (c && !scoring && !upload) h += coDecPanel(c, ask);
+  if (c && bl && !scoring) h += '<div class="coblind">The transcript scores and the memo stay hidden until you score, so they can’t anchor you. <button class="kbtn ok" data-coscore="' + esc(slug) + '">Score interview</button><a href="#" data-coreveal="' + esc(slug) + '">Show anyway</a></div>';
+  if (showT) {
     const ht = coHasT(c);
     h += '<table class="sk cod"><tr><th>Area</th><th>You</th><th>T</th><th>Evidence from the call</th><th>What a 5 looks like</th></tr>' +
       CO.R.map((a) => { const y = coY(c, a.key), t = coT(c, a.key), x = (c.scores_transcript || {})[a.key] || {}, gap = y != null && t != null && Math.abs(y - t) >= 2;
         return '<tr><td><b>' + esc(a.area) + '</b>' + (a.must ? ' ★' : '') + '</td><td>' + coCell(y, '', gap, !hy) + '</td><td>' + coCell(t, '', gap, !ht) + '</td><td>' + (x.quote ? '<q>' + esc(x.quote) + '</q>' + (x.ts ? ' <a href="#" class="ts" data-cots="' + esc(x.ts) + '" title="Show this moment in the transcript">' + esc(x.ts) + '</a>' : '') + '<br>' : '') + esc(x.note || (ht ? '' : 'Transcript not scored yet.')) + '</td><td class="five">' + esc(a.five) + '</td></tr>'; }).join('') + '</table>' +
       ((c.red_flags || []).length ? '<div class="field"><h4>Red flags</h4><ul class="tmposts">' + li(c.red_flags) + '</ul></div>' : '') +
       ((c.gaps || []).length ? '<div class="field"><h4>To close before deciding</h4><ul class="tmposts">' + li(c.gaps) + '</ul></div>' : '') +
-      (scoring ? '' : F('Your note', c.note_you) + F('Phone', c.phone)) + F('Base', c.base_ask) + F('Hours', c.hours) + F('Asia overlap', c.asia_overlap) + F('Other work', c.other_work);
+      F('Base', c.base_ask) + F('Hours', c.hours) + F('Asia overlap', c.asia_overlap) + F('Other work', c.other_work);
   }
-  if (c) h += '<details class="cotx" id="coTx"><summary>Transcript<span id="coTxSum">loading…</span></summary><div id="coTxBody"></div></details>';
+  if (c && !scoring) h += F('Your note', c.note_you) + F('Phone', c.phone);
+  if (c || tx) h += '<details class="cotx" id="coTx"><summary>Transcript<span id="coTxSum">loading…</span></summary><div id="coTxBody"></div></details>';
   if (k.sheet_row !== 9999) h += '<h3 class="cosub">From the outreach tracker</h3>' + F('Now', k.company_title) + F('Coach experience', k.experience) + F('Location', k.location_fit) + F('Flags', k.flags) +
     F('Owner · priority · status', [k.owner, k.priority, k.status].filter(Boolean).join(' · ')) + F('Notes (talent pool)', k.pool_notes) + F('Reina / Felix comment', k.team_comment) + (safeUrl(k.notes_url) ? '<div class="field"><h4>Meeting notes</h4><div>' + A(k.notes_url, 'Open') + '</div></div>' : '');
   m.innerHTML = h + '</div>'; m.dataset.slug = slug;
-  if (c) coTxFill(c);
-  m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; if (!saved) m.scrollTop = 0;
+  if (c || tx) coTxFill(coTxCtx(slug));
+  if (c && !scoring && !upload) coDecHist(slug);
+  m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; if (!msg) m.scrollTop = 0;
+  const fo = ask ? $('coDecNote') : null; if (fo) fo.focus();
 }
+const coAfter = (slug, msg) => { const y = window.scrollY; coOpen(slug, false, msg); renderCoachTab().then(() => { coGrid(true); window.scrollTo(0, y); }); };
 async function coSave() {
   const f = $('coForm'); if (!f) return;
   const scores = {}; f.querySelectorAll('.seg[data-area]').forEach((s) => { const b = s.querySelector('button.on'); if (b) scores[s.dataset.area] = +b.dataset.v; });
@@ -2388,7 +2496,31 @@ async function coSave() {
   btn.disabled = false;
   if (error || !data) { msg.textContent = ''; alertBar('Could not save: ' + ((error && error.message) || 'no reply')); return; }
   const i = CO.rows.findIndex((x) => x.slug === data.slug); if (i >= 0) CO.rows[i] = data; else CO.rows.unshift(data);
-  const y = window.scrollY; coOpen(data.slug, false, true);
+  coAfter(data.slug, 'Saved.');
+}
+async function coUpSave() {
+  const f = $('coUp'); if (!f) return;
+  const slug = f.dataset.slug, text = $('coUpText').value, msg = $('coUpMsg'), btn = $('coUpSave'), who = f.querySelector('[data-int] button.on');
+  if (text.trim().length < 200) { msg.textContent = 'That looks too short for a call transcript (under 200 characters).'; return; }
+  if (CO.T[slug] && !f.dataset.sure) { f.dataset.sure = '1'; msg.textContent = 'This replaces the stored transcript, and Claude scores it again. Click Replace once more to confirm.'; return; }
+  btn.disabled = true; msg.textContent = 'Uploading…';
+  const { data, error } = await sb.rpc('upload_coach_transcript', { p_slug: slug, p_body: text, p_file_name: f.dataset.file || null, p_interviewer: who ? who.dataset.v : null, p_interviewed_on: $('coUpDate').value || null });
+  btn.disabled = false;
+  if (error || !data) { msg.textContent = ''; alertBar('Could not upload: ' + ((error && error.message) || 'no reply')); return; }
+  CO.T[slug] = data; delete CO_TXP[slug];
+  coAfter(slug, 'Uploaded. Claude processes it within the hour.');
+}
+async function coDecide(slug, d, note) {
+  const c = coIv(slug); if (!c) return;
+  const target = note == null && c.status === d ? 'interviewed' : d;
+  if (note == null && coAgainst(c, target)) { coOpen(slug, 'decide:' + target); return; }
+  const { data, error } = await sb.rpc('set_coach_decision', { p_slug: slug, p_decision: target, p_note: note || null });
+  if (error || !data) { alertBar('Could not save the decision: ' + ((error && error.message) || 'no reply')); return; }
+  const row = Object.assign({}, data); delete row.rule;
+  const i = CO.rows.findIndex((x) => x.slug === slug); if (i >= 0) CO.rows[i] = row;
+  delete CO_DH[slug];
+  const m = $('coModal'), open = m && !m.classList.contains('hidden') && m.dataset.slug === slug, y = window.scrollY;
+  if (open) coOpen(slug, false, target === 'interviewed' ? 'Decision cleared.' : 'Decision saved: ' + CO_DEC[target] + '.');
   renderCoachTab().then(() => { coGrid(true); window.scrollTo(0, y); });
 }
 function closeCoach() { const m = $('coModal'); if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); m.innerHTML = ''; document.body.style.overflow = ''; } }
@@ -2404,15 +2536,43 @@ document.addEventListener('click', (e) => {
     if (t.closest('[data-cocancel]')) coOpen(f.dataset.slug, false);
     return;
   }
+  const u = t.closest('#coUp');
+  if (u) {
+    const b = t.closest('[data-int] button');
+    if (b) { u.querySelectorAll('[data-int] button').forEach((x) => x.classList.toggle('on', x === b)); return; }
+    if (t.closest('#coUpSave')) { coUpSave(); return; }
+    if (t.closest('[data-cocancel]')) coOpen(u.dataset.slug, false);
+    return;
+  }
+  const r0 = t.closest('#coDecR');
+  if (r0) {
+    if (t.closest('[data-codecok]')) { const n = $('coDecNote').value.trim(); if (!n) { $('coDecMsg').textContent = 'Write one line on why.'; return; } coDecide(r0.dataset.slug, r0.dataset.d, n); return; }
+    if (t.closest('[data-codecx]')) { coOpen(r0.dataset.slug, false); return; }
+  }
+  const dc = t.closest('[data-codec]'); if (dc) { coDecide(dc.dataset.slug, dc.dataset.codec); return; }
+  const rv = t.closest('[data-coreveal]');
+  if (rv) { e.preventDefault(); const s = rv.dataset.coreveal, m = $('coModal'), open = m && !m.classList.contains('hidden') && m.dataset.slug === s, y = window.scrollY; coReveal(s); if (open) coOpen(s, false); renderCoachTab().then(() => { coGrid(true); window.scrollTo(0, y); }); return; }
   const j = t.closest('[data-cots],[data-cotx]'); if (j) { e.preventDefault(); coJump(j.dataset.cots || ''); return; }
   const sc = t.closest('[data-coscore]'); if (sc) { coOpen(sc.dataset.coscore, true); return; }
+  const up = t.closest('[data-coup]'); if (up) { coOpen(up.dataset.coup, 'upload'); return; }
   const op = t.closest('[data-coopen]'); if (op) { coOpen(op.dataset.coopen, false); return; }
   if (t.closest('a, button, input, select, textarea, summary, label, .tm')) return;
   const r = t.closest('tr[data-co]'); if (r) { coOpen(r.dataset.co, false); return; }
   const cd = t.closest('.crc[data-coc]'); if (cd) coOpen(cd.dataset.coc, false);
 });
-document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('#coForm') && $('coMsg')) $('coMsg').textContent = ''; });
-document.addEventListener('keydown', (e) => { const m = $('coModal'); if (e.key === 'Escape' && m && !m.classList.contains('hidden') && !$('coForm')) closeCoach(); });
+document.addEventListener('change', async (e) => {
+  if (!e.target || e.target.id !== 'coFile' || !e.target.files || !e.target.files[0]) return;
+  const file = e.target.files[0], u = $('coUp'), name = $('coFileName');
+  name.textContent = 'Reading ' + file.name + '…';
+  try { const text = await coReadFile(file); $('coUpText').value = text; u.dataset.file = file.name; name.textContent = file.name + ' · ' + text.length.toLocaleString() + ' characters'; $('coUpMsg').textContent = ''; }
+  catch (err) { name.textContent = 'Could not read ' + file.name + ': ' + ((err && err.message) || err); }
+});
+document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('#coForm') && $('coMsg')) $('coMsg').textContent = ''; if (e.target.closest && e.target.closest('#coUp') && $('coUpMsg')) { $('coUpMsg').textContent = ''; delete $('coUp').dataset.sure; } });
+document.addEventListener('keydown', (e) => {
+  const m = $('coModal'); if (!m || m.classList.contains('hidden')) return;
+  if (e.key === 'Enter' && e.target && e.target.id === 'coDecNote') { e.preventDefault(); const r0 = $('coDecR'), n = e.target.value.trim(); if (!n) { $('coDecMsg').textContent = 'Write one line on why.'; return; } coDecide(r0.dataset.slug, r0.dataset.d, n); return; }
+  if (e.key === 'Escape' && !$('coForm') && !$('coUp') && !$('coDecR')) closeCoach();
+});
 
 // Category timelines (tables market_categories, market_angles, market_apps): when each positioning angle appeared, who copied it, who made money.
 let tlCats = null, tlData = {};
