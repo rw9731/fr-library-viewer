@@ -2762,17 +2762,17 @@ async function loadInspo() {
 }
 const inLinks = (id) => IN.links.filter((l) => l.ref_id === id);
 const inBusy = (r) => r.enrich_status === 'pending' || ['queued', 'sent'].includes(r.page_status) || ['queued', 'run_sent', 'file_sent', 'post_sent'].includes(r.median_status);
-function inFlags(r) {
+function inFlags(r, card) {
   const f = [];
   if (r.enrich_status === 'failed') f.push(['Could not read the page', 1]);
   else if (inBusy(r)) f.push(['Fetching stats…', 0]);
   if (r.platform === 'tiktok' && r.likes != null && r.likes < IN_BAR.likes) f.push(['Under 100K likes', 1]);
   if (r.outlier_x != null && +r.outlier_x < IN_BAR.x) f.push(['Only ' + (+r.outlier_x).toFixed(1).replace(/\.0$/, '') + '× its usual', 1]);
   if (r.median_status === 'done' && r.low_confidence) f.push(['Small account, multiple is rough', 0]);
-  if (r.app_account) f.push(['This account also posts app UGC', 1]);
+  if (r.app_account && !card) f.push(['This account also posts app UGC', 1]); // drawer only (Reina 12-15: too noisy on cards)
   return f;
 }
-const inFlagHtml = (r) => inFlags(r).map(([t, warn]) => '<span class="k' + (warn ? ' inwarn' : '') + '">' + esc(t) + '</span>').join('');
+const inFlagHtml = (r, card) => inFlags(r, card).map(([t, warn]) => '<span class="k' + (warn ? ' inwarn' : '') + '">' + esc(t) + '</span>').join('');
 const inClientName = (s) => (IN && IN.cl.get(s) || {}).name || s;
 function inLinkChip(l) {
   const t = l.template_id ? IN.tp.get(l.template_id) : null;
@@ -2802,7 +2802,7 @@ function inCardHtml(r) {
     '<div class="meta"><div class="p">@' + esc(r.account || '?') + '</div>' +
     '<div class="a">' + esc(day(r.posted_at) || '') + (r.views != null ? ' · ' + esc(num(r.views)) + ' views' : '') + '</div>' +
     inBrandHtml(ls) +
-    (inFlags(r).length ? '<div class="inks">' + inFlagHtml(r) + '</div>' : '') +
+    (inFlags(r, 1).length ? '<div class="inks">' + inFlagHtml(r, 1) + '</div>' : '') +
     (r.note ? '<div class="h">' + esc(r.note) + '</div>' : '') +
     (r.value_prop ? '<div class="invp">' + esc(r.value_prop) + '</div>' : '') +
     '<div class="note">Added by ' + esc(r.added_by || '?') + ' · ' + esc(day(r.added_at)) + '</div></div></div>';
