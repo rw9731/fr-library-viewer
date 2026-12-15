@@ -479,6 +479,11 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .codecr .kbtn{height:32px}#coDecHist b{display:block;color:var(--ink);font-size:12px;margin-bottom:2px}#coDecHist div{margin-top:2px}
 .coblind{border:1px dashed var(--line2);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:13.5px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .upf{display:inline-flex;align-items:center;cursor:pointer;height:32px}.cosc textarea#coUpText{min-height:150px;font-size:13px}.cosc input[type=date]{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font:inherit;font-size:13.5px;color:var(--ink)}
+.cogrp{margin-top:auto;border:1px solid var(--line);border-radius:10px;overflow:hidden}.corow{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;padding:7px 9px}.corow+.corow{border-top:1px solid var(--line)}.corow>.col{font-size:11.5px;font-weight:600;color:var(--mute)}.corb{display:flex;flex-wrap:wrap;gap:5px}.corow .seg.d{gap:4px}.corow.out .seg.d button{font-weight:500}
+.comemo{font-size:14.5px;line-height:1.55;max-width:780px}.comemo>h2{font-size:20px;margin:4px 0 12px}.comemo h3{font-size:15px;margin:22px 0 6px;padding-top:12px;border-top:1px solid var(--line)}.comemo h3.comx{font-size:14px;color:var(--mute)}
+.cominfo{display:grid;grid-template-columns:108px minmax(0,1fr);gap:4px 14px;margin:0 0 4px;font-size:13.5px}.cominfo dt{color:var(--mute);font-weight:600}.cominfo dd{margin:0}
+.cosec{font-weight:700;margin:16px 0 4px;padding:1px 0 1px 10px;border-left:3px solid var(--line2)}.cosec.first{border-left-color:var(--ink)}.comemo ul{margin:4px 0 8px;padding-left:20px}.comemo li{margin:3px 0}.comemo li>ul{margin:2px 0 2px}.comemo p{margin:6px 0}
+.comemo .comt td,.comemo .comt th{font-size:13px}.comemo .comt th{background:var(--chip)}.comemo a.ts{color:var(--mute);text-decoration:underline dotted;text-underline-offset:2px;cursor:pointer}.comemo a.ts:hover{color:var(--ink)}.comhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .codr.out{margin-top:2px}.codr.out .seg.d button{font-weight:500}.k.st-pend{opacity:.75;font-style:italic}
 #coOut .seg.d{row-gap:6px}#coStHist b{display:block;color:var(--ink);font-size:12px;margin-bottom:2px}#coStHist div{margin-top:2px}
 .crvids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:8px 0}.crv{display:flex;flex-direction:column;gap:4px}.crv iframe{width:100%;aspect-ratio:9/16;max-height:560px;border:0;border-radius:10px;background:#000}.crv span{font-size:12px;color:var(--mute)}
@@ -2278,8 +2283,11 @@ async function loadCoaches() {
   if (c.error && i.error) throw new Error(c.error.message);
   const T = {}; ((!t.error && t.data) || []).forEach((x) => { T[x.slug] = x; });
   const P = {}; ((ph && !ph.error && ph.data) || []).forEach((x) => { if (/^data:image\/(jpeg|png|webp);base64,/.test(x.photo || '')) P[x.slug] = x.photo; });
+  // is_test (migration coach_v5): the benchmark candidate that checks Grok Bot's intake; never shown here
+  const TEST = new Set(((!c.error && c.data) || []).filter((x) => x.is_test).map((x) => x.slug));
+  Object.keys(T).forEach((k) => { if (TEST.has(k)) delete T[k]; });
   // out: the outreach buttons need set_coach_status and the status_pending column (migration coach_tab_v4); hidden until both exist
-  return (CO = { out: ((!c.error && c.data) || []).some((x) => 'status_pending' in x), C: (!c.error && c.data) || [], rows: (!i.error && i.data) || [], R: (!r.error && r.data) || [], T, P, me: (me && typeof me.data === 'string' && me.data) || '' });
+  return (CO = { out: ((!c.error && c.data) || []).some((x) => 'status_pending' in x), C: ((!c.error && c.data) || []).filter((x) => !TEST.has(x.slug)), rows: ((!i.error && i.data) || []).filter((x) => !TEST.has(x.slug)), R: (!r.error && r.data) || [], T, P, me: (me && typeof me.data === 'string' && me.data) || '' });
 }
 const coT = (c, k) => { const x = (c.scores_transcript || {})[k]; return x && x.score != null ? +x.score : null; };
 const coY = (c, k) => { const x = (c.scores_you || {})[k]; return x != null ? +x : null; };
@@ -2349,12 +2357,54 @@ function coSquare(c) {
     (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (!bl && c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'T: ' + CO_VERD[c.verdict_transcript]) : '') + coChip('r-' + rule[0], rule[1]) + '</div></div>';
 }
 const coDecBtns = (c) => '<div class="seg d">' + CO_DECIDED.map((d) => '<button type="button" data-codec="' + d + '" data-slug="' + esc(c.slug) + '"' + (c.status === d ? ' class="on"' : '') + ' title="' + (c.status === d ? 'Click again to clear' : 'Decide: ' + CO_DEC[d]) + '">' + CO_DEC[d] + '</button>').join('') + '</div>';
+// Grok Bot starts the moment a transcript arrives and is usually done within minutes; past 2 hours something stopped it
+const coLate = (x) => !!(x && !x.processed_at && x.attempts < 3 && x.uploaded_at && Date.now() - new Date(x.uploaded_at).getTime() > 2 * 3600e3);
+const CO_LATE = 'Grok Bot normally finishes within minutes. Check its Coach intake routine: it may be paused, or its webhook key changed.';
 function coTxTag(slug) {
   const x = CO.T[slug]; if (!x || x.processed_at) return '';
-  return x.attempts >= 3 ? '<span class="k warn" title="' + esc(x.error || '') + '">Transcript could not be processed</span>' : '<span class="k st-rep">Transcript in · being processed</span>';
+  return x.attempts >= 3 ? '<span class="k warn" title="' + esc(x.error || '') + '">Transcript could not be processed</span>'
+    : coLate(x) ? '<span class="k warn" title="' + esc(CO_LATE) + '">Waiting over 2 hours</span>' : '<span class="k st-rep">Transcript in · being processed</span>';
 }
 // LinkedIn headshot (coach_photos: 128px JPEG thumbnails taken from each candidate's LinkedIn profile, 2026-12-15); initials when none
 const coAv = (slug, name, cls) => { const ph = CO && CO.P && CO.P[slug]; return ph ? '<img class="cra coav' + (cls ? ' ' + cls : '') + '" alt="" src="' + esc(ph) + '">' : '<div class="cra' + (cls ? ' ' + cls : '') + '">' + esc(String(name || '').replace(/[^A-Za-z0-9]/g, '').charAt(0).toUpperCase() || '·') + '</div>'; };
+// memo (migration coach_v5): Grok Bot writes it into coach_interviews.memo_src in Elaiah's layout, and it opens here at #memo=<slug>,
+// behind the same gate as the transcript scores; an older memo that only exists as a Google Doc keeps its link
+const coMemoBtn = (c) => !c ? '' : c.memo_src ? '<button class="kbtn" data-comemo="' + esc(c.slug) + '"' + (coBlind(c) ? ' title="Opens after you score this call"' : '') + '>Memo</button>'
+  : !coBlind(c) && safeUrl(c.memo_url) && /^https:\/\/docs\.google\.com\//.test(c.memo_url) ? '<a class="kbtn colink" href="' + esc(c.memo_url) + '" target="_blank" rel="noopener">Memo ↗</a>' : '';
+function coMemoHtml(src) {
+  const L = String(src || '').replace(/\r\n/g, '\n').split('\n'), B = [];
+  for (let i = 1; i < L.length; i++) {
+    const ln = L[i].replace(/\s+$/, ''); if (!ln.trim()) continue;
+    if (ln.trim() === '[table]') { const rows = []; while (++i < L.length && L[i].trim() !== '[/table]') if (L[i].trim()) rows.push(L[i].split('|').map((x) => x.trim())); B.push(['table', rows]); continue; }
+    B.push(ln.startsWith('### ') ? ['h3', ln.slice(4)] : ln.startsWith('## ') ? ['h2', ln.slice(3)] : ln.startsWith('| ') ? ['sec', ln.slice(2)] : ln.startsWith('  - ') ? ['li2', ln.slice(4)] : ln.startsWith('- ') ? ['li1', ln.slice(2)] : ['p', ln.trim()]);
+  }
+  const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\((\d\d:\d\d)(–\d\d:\d\d)?\)/g, (m, a, b) => '(<a href="#" class="ts" data-cots="' + a + '" title="Show this moment in the transcript">' + a + '</a>' + (b || '') + ')');
+  let h = '<article class="comemo"><h2>' + inl(L[0] || '') + '</h2>', i = 0, info = '', nsec = 0;
+  while (i < B.length && B[i][0] === 'p') {
+    const m = B[i][1].match(/^([A-Z][A-Za-z ]{1,20}):\s*(.*)$/); if (!m) break;
+    if (m[1] === 'Background' && !m[2] && B[i + 1] && B[i + 1][0] === 'p') { info += '<dt>Background</dt><dd>' + inl(B[i + 1][1]) + '</dd>'; i += 2; break; }
+    info += '<dt>' + esc(m[1]) + '</dt><dd>' + inl(m[2]) + '</dd>'; i++;
+  }
+  if (info) h += '<dl class="cominfo">' + info + '</dl>';
+  for (; i < B.length; i++) {
+    const [k, v] = B[i];
+    if (k === 'h3') h += '<h3' + (/^A · /.test(v) ? ' class="comx"' : '') + '>' + inl(v) + '</h3>';
+    else if (k === 'h2') h += '<h3 class="comx">' + inl(v) + '</h3>';
+    else if (k === 'sec') h += '<div class="cosec' + (nsec++ ? '' : ' first') + '">' + inl(v) + '</div>';
+    else if (k === 'p') h += '<p>' + inl(v) + '</p>';
+    else if (k === 'table') h += '<table class="sk comt">' + v.map((r, n) => '<tr>' + r.map((x, c) => n ? '<td>' + (c ? inl(x) : '<b>' + inl(x) + '</b>') + '</td>' : '<th>' + inl(x) + '</th>').join('') + '</tr>').join('') + '</table>';
+    else if (k === 'li1') {
+      h += '<ul>';
+      while (i < B.length && (B[i][0] === 'li1' || B[i][0] === 'li2')) {
+        let li = '<li>' + inl(B[i][1]); const sub = [];
+        while (i + 1 < B.length && B[i + 1][0] === 'li2') sub.push('<li>' + inl(B[++i][1]) + '</li>');
+        h += li + (sub.length ? '<ul>' + sub.join('') + '</ul>' : '') + '</li>'; i++;
+      }
+      h += '</ul>'; i--;
+    } else if (k === 'li2') h += '<ul><li>' + inl(v) + '</li></ul>';
+  }
+  return h + '</article>';
+}
 function coCard(k) {
   const c = coIv(k.slug), st = coStage(k), live = coLive(k, st), tx = CO.T[k.slug];
   const fact = (h, v, cls) => v ? '<div class="cofact' + (cls ? ' ' + cls : '') + '"><b>' + esc(h) + '</b>' + esc(v) + '</div>' : '';
@@ -2365,12 +2415,13 @@ function coCard(k) {
     (safeUrl(k.linkedin_url) ? '<a href="' + esc(k.linkedin_url) + '" target="_blank" rel="noopener">LinkedIn ↗</a>' : '') + '</div>' + (k.priority ? '<span class="crsc" title="Priority in the tracker">' + esc(k.priority) + '</span>' : '') + '</div>' +
     '<div class="crtags"><span class="k ' + (CO_STCLS[st] || '') + '"' + who + '>' + esc(when ? st + ' · ' + when : st) + '</span>' + coTxTag(k.slug) + (!c && !tx ? coPend(k) : '') + (k.owner ? '<span class="k">Owner: ' + esc(k.owner) + '</span>' : '') + (k.flags ? '<span class="k warn">' + esc(k.flags) + '</span>' : '') + '</div>' +
     fact('Now', k.company_title) + fact('Coach experience', k.experience, 'clamp') + fact('Location', k.location_fit) +
-    (c ? coSquare(c) + '<div class="codr">' + coDecBtns(c) + '</div>'
+    (c ? coSquare(c)
       : tx ? '<div class="conone">Transcript in. The memo and the transcript scores follow automatically; your own scores stay blank for you.</div>'
       : live ? '<div class="conone">No interview yet. After the call, upload the transcript and add your own scores.</div>' : '') +
-    (next ? '<div class="codr out"><span>Now</span>' + coOutBtns(k, next) + '</div>' : '') +
-    '<div class="kba" style="margin-top:auto">' + (live ? '<button class="kbtn ok" data-coscore="' + esc(k.slug) + '">' + (c && coHasY(c) ? 'Edit your scores' : 'Score interview') + '</button><button class="kbtn" data-coup="' + esc(k.slug) + '">' + (tx ? 'Replace transcript' : 'Upload transcript') + '</button>' : '') +
-    '<button class="kbtn" data-coopen="' + esc(k.slug) + '">Full card</button>' + (c && !coBlind(c) && safeUrl(c.memo_url) ? '<a class="kbtn colink" href="' + esc(c.memo_url) + '" target="_blank" rel="noopener">Memo ↗</a>' : '') + '</div></div>';
+    '<div class="cogrp">' + (c ? '<div class="corow"><span class="col">Decision</span>' + coDecBtns(c) + '</div>' : '') +
+    (next ? '<div class="corow out"><span class="col">Outreach</span>' + coOutBtns(k, next) + '</div>' : '') +
+    (live ? '<div class="corow"><span class="col">Interview</span><div class="corb"><button class="kbtn ok" data-coscore="' + esc(k.slug) + '">' + (c && coHasY(c) ? 'Edit your scores' : 'Score interview') + '</button><button class="kbtn" data-coup="' + esc(k.slug) + '">' + (tx ? 'Replace transcript' : 'Upload transcript') + '</button></div></div>' : '') +
+    '<div class="corow"><span class="col">Open</span><div class="corb"><button class="kbtn" data-coopen="' + esc(k.slug) + '">Full card</button>' + coMemoBtn(c) + '</div></div></div></div>';
 }
 function coBoard() {
   if (!CO || !CO.rows.length || !CO.R.length) return '';
@@ -2389,7 +2440,7 @@ Object.assign(PILL, { coStatus: 'Status', coPrio: 'Priority', coOwner: 'Owner', 
 async function renderCoachTab() {
   const w = $('cowrap'); if (!w) return;
   if (!CO) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; try { await loadCoaches(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load the coach list: ' + esc(e.message) + '</p>'; return; } }
-  if (location.hash !== '#coach') return;
+  if (!coHere()) return;
   const L = coList(), st = (s) => L.filter((k) => coStage(k) === s).length, synced = CO.C.reduce((m, k) => (k.synced_at && k.synced_at > m ? k.synced_at : m), '');
   const nDec = CO.rows.filter((c) => CO_DEC[c.status]).length, nIv = L.filter((k) => coIv(k.slug) || CO.T[k.slug]).length;
   const stat = (k, v, sub) => '<div class="stat"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
@@ -2407,6 +2458,8 @@ async function renderCoachTab() {
   Object.entries({ coStatus: 'status', coPrio: 'prio', coOwner: 'owner', coSort: 'sort' }).forEach(([id, k]) => $(id).addEventListener('change', (e) => { COF[k] = e.target.value; coGrid(); }));
   $('coq').addEventListener('input', (e) => { COF.q = e.target.value; coGrid(); });
   coGrid();
+  const mh = location.hash.startsWith('#memo=') ? decodeURIComponent(location.hash.slice(6)) : '', mm = $('coModal');
+  if (mh && !(mm && !mm.classList.contains('hidden') && mm.dataset.slug === mh && mm.dataset.mode === 'memo')) coOpenMemo(mh);
 }
 let coShown = 60;
 function coGrid(keep) {
@@ -2533,22 +2586,41 @@ function coDecPanel(c, ask) {
   }
   return h + '<div id="coDecHist" class="crhint" style="margin:0"></div></div>';
 }
-// mode: false = view, true = your scores, 'upload' = transcript upload, 'decide:<decision>' = reason for a decision against the rule
+// mode: false = view, true = your scores, 'upload' = transcript upload, 'decide:<decision>' = reason for a decision against the rule, 'memo' = the memo
+const coHere = () => location.hash === '#coach' || location.hash.startsWith('#memo=');
+const coSetHash = (h) => { if (location.hash !== h) history.replaceState(null, '', h); };
+function coOpenMemo(slug) {
+  const k = coList().find((x) => x.slug === slug); if (!k) return;
+  const c = coIv(slug), bl = c && coBlind(c), tx = CO.T[slug];
+  let m = $('coModal'); if (!m) { coOpen(slug, false); m = $('coModal'); }
+  let h = '<div class="tmp"><button class="close" data-coclose>×</button><div class="cohd">' + coAv(k.slug, k.name, 'big') + '<div><h2 style="margin:0 0 2px">' + esc(k.name) + '</h2><div class="crhint" style="margin:0">' +
+    [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), c && c.memo_saved_at ? 'memo written ' + esc(coLocal(c.memo_saved_at)) : ''].filter(Boolean).join(' · ') + '</div></div></div>' +
+    '<div class="comhd"><button class="kbtn" data-coopen="' + esc(slug) + '">Full card</button>' + (c ? '<button class="kbtn' + (coHasY(c) ? '' : ' ok') + '" data-coscore="' + esc(slug) + '">' + (coHasY(c) ? 'Edit your scores' : 'Score interview') + '</button>' : '') +
+    (c && c.memo_doc_url && safeUrl(c.memo_doc_url) && !bl ? '<a class="kbtn colink" href="' + esc(c.memo_doc_url) + '" target="_blank" rel="noopener" title="The earlier Google Doc version">Older Google Doc ↗</a>' : '') + '</div>';
+  if (!c || !c.memo_src) h += '<div class="coblind">' + (tx && !tx.processed_at ? 'The memo is being written; it appears here when Grok Bot has finished.' : 'No memo for this call yet.') + '</div>';
+  else if (bl) h += '<div class="coblind">The memo opens after you score this call, so it can’t anchor your scores. <button class="kbtn ok" data-coscore="' + esc(slug) + '">Score interview</button><a href="#" data-coreveal="' + esc(slug) + '">Show anyway</a></div>';
+  else h += coMemoHtml(c.memo_src) + '<details class="cotx" id="coTx"><summary>Transcript<span id="coTxSum">loading…</span></summary><div id="coTxBody"></div></details>';
+  m.innerHTML = h + '</div>'; m.dataset.slug = slug; m.dataset.mode = 'memo';
+  if (c && c.memo_src && !bl) coTxFill(coTxCtx(slug));
+  m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; m.scrollTop = 0;
+  coSetHash('#memo=' + encodeURIComponent(slug));
+}
 function coOpen(slug, mode, msg) {
+  if (mode === 'memo') { coOpenMemo(slug); return; }
   const k = coList().find((x) => x.slug === slug); if (!k) return;
   const c = coIv(slug), hy = c && coHasY(c), scoring = mode === true, upload = mode === 'upload', ask = typeof mode === 'string' && mode.startsWith('decide:') ? mode.slice(7) : '';
   const bl = c && coBlind(c), showT = c && !bl && !scoring, tx = CO.T[slug];
   let m = $('coModal'); if (!m) { m = document.createElement('div'); m.id = 'coModal'; m.className = 'tm hidden'; document.body.appendChild(m); m.addEventListener('click', (e) => { if (e.target === m && !$('coForm') && !$('coUp') && !$('coDecR')) closeCoach(); }); }
   const F = (h, v) => v ? '<div class="field"><h4>' + esc(h) + '</h4><div>' + esc(v) + '</div></div>' : '', li = (a) => (a || []).map((x) => '<li>' + esc(x) + '</li>').join('');
   const A = (u, t) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + ' ↗</a>' : '';
-  const meta = [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), esc(k.location_fit || (c && c.location) || ''), A(k.linkedin_url || (c && c.linkedin_url), 'LinkedIn'), c && !bl ? A(c.memo_url, 'Memo') : '', c || tx ? '<a href="#" data-cotx>Transcript</a>' : ''].filter(Boolean).join(' · ');
+  const meta = [c ? esc(coDay(c.interviewed_on)) + (c.recording_min ? ' · ' + Math.round(c.recording_min) + ' min recorded' : '') + (c.interviewer ? ' · interviewed by ' + esc(c.interviewer) : '') : esc(coStage(k)), esc(k.location_fit || (c && c.location) || ''), A(k.linkedin_url || (c && c.linkedin_url), 'LinkedIn'), c && !bl ? (c.memo_src ? '<a href="#" data-comemo="' + esc(slug) + '">Memo</a>' : A(c.memo_url, 'Memo')) : '', c || tx ? '<a href="#" data-cotx>Transcript</a>' : ''].filter(Boolean).join(' · ');
   let h = '<div class="tmp"><button class="close" data-coclose>×</button><div class="cohd">' + coAv(k.slug, k.name, 'big') + '<div><h2 style="margin:0 0 2px">' + esc(k.name) + '</h2><div class="crhint" style="margin:0">' + meta + '</div></div></div>';
   if (c) {
     const rule = coRule(c);
     h += '<div class="coch">' + (showT ? coChip('r-' + rule[0], rule[1]) : '') + (c.verdict_you ? coChip('v-' + c.verdict_you, 'You: ' + CO_VERD[c.verdict_you]) : '') + (showT && c.verdict_transcript ? coChip('v-' + c.verdict_transcript, 'Transcript: ' + CO_VERD[c.verdict_transcript]) : '') + '</div>' +
       (showT && c.bottom_line ? '<p style="margin:10px 0 4px">' + esc(c.bottom_line) + '</p>' : '');
   }
-  if (tx && !tx.processed_at) h += '<div class="coblind">' + (tx.attempts >= 3 ? 'The intake could not process this transcript' + (tx.error ? ': ' + esc(tx.error) : '') + '. Upload it again, or ask Felix to check the intake.' : 'Transcript in, uploaded by ' + esc(tx.uploaded_by || '') + ' ' + esc(coLocal(tx.uploaded_at)) + '. The memo and the transcript scores follow automatically.') + '</div>';
+  if (tx && !tx.processed_at) h += '<div class="coblind">' + (tx.attempts >= 3 ? 'The intake could not process this transcript' + (tx.error ? ': ' + esc(tx.error) : '') + '. Upload it again, or ask Felix to check the intake.' : 'Transcript in, uploaded by ' + esc(tx.uploaded_by || '') + ' ' + esc(coLocal(tx.uploaded_at)) + '. ' + (coLate(tx) ? 'Still waiting after 2 hours. ' + CO_LATE : 'The memo and the transcript scores follow automatically.')) + '</div>';
   if (scoring) h += coForm(slug, c);
   else if (upload) h += coUpForm(slug);
   else h += '<div class="coact"><button class="kbtn ok" data-coscore="' + esc(slug) + '">' + (hy ? 'Edit your scores' : 'Score interview') + '</button><button class="kbtn" data-coup="' + esc(slug) + '">' + (tx ? 'Replace transcript' : 'Upload transcript') + '</button>' + (msg ? '<span class="crhint" style="margin:0">' + esc(msg) + '</span>' : '') + '</div>';
@@ -2574,11 +2646,12 @@ function coOpen(slug, mode, msg) {
   if (c || tx) h += '<details class="cotx" id="coTx"><summary>Transcript<span id="coTxSum">loading…</span></summary><div id="coTxBody"></div></details>';
   if (k.sheet_row !== 9999) h += '<h3 class="cosub">From the outreach tracker</h3>' + F('Now', k.company_title) + F('Coach experience', k.experience) + F('Location', k.location_fit) + F('Flags', k.flags) +
     F('Owner · priority · status', [k.owner, k.priority, k.status].filter(Boolean).join(' · ')) + F('Notes (talent pool)', k.pool_notes) + F('Reina / Felix comment', k.team_comment) + (safeUrl(k.notes_url) ? '<div class="field"><h4>Meeting notes</h4><div>' + A(k.notes_url, 'Open') + '</div></div>' : '');
-  m.innerHTML = h + '</div>'; m.dataset.slug = slug;
+  m.innerHTML = h + '</div>'; m.dataset.slug = slug; m.dataset.mode = '';
   if (c || tx) coTxFill(coTxCtx(slug));
   if (c && !scoring && !upload) coDecHist(slug);
   if (CO.out && !c && !tx && !scoring && !upload) coStHist(slug);
   m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; if (!msg) m.scrollTop = 0;
+  coSetHash('#coach');
   const fo = ask ? $('coDecNote') : null; if (fo) fo.focus();
 }
 const coAfter = (slug, msg) => { const y = window.scrollY; coOpen(slug, false, msg); renderCoachTab().then(() => { coGrid(true); window.scrollTo(0, y); }); };
@@ -2620,9 +2693,9 @@ async function coDecide(slug, d, note) {
   if (open) coOpen(slug, false, target === 'interviewed' ? 'Decision cleared.' : 'Decision saved: ' + CO_DEC[target] + '.');
   renderCoachTab().then(() => { coGrid(true); window.scrollTo(0, y); });
 }
-function closeCoach() { const m = $('coModal'); if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); m.innerHTML = ''; document.body.style.overflow = ''; } }
+function closeCoach() { const m = $('coModal'); if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); m.innerHTML = ''; m.dataset.mode = ''; document.body.style.overflow = ''; } if (location.hash.startsWith('#memo=')) coSetHash('#coach'); }
 document.addEventListener('click', (e) => {
-  if (location.hash !== '#coach' || !CO) return;
+  if (!coHere() || !CO) return;
   const t = e.target;
   if (t.closest('[data-coclose]')) { closeCoach(); return; }
   const f = t.closest('#coForm');
@@ -2649,7 +2722,8 @@ document.addEventListener('click', (e) => {
   const dc = t.closest('[data-codec]'); if (dc) { coDecide(dc.dataset.slug, dc.dataset.codec); return; }
   const os = t.closest('[data-costat]'); if (os) { const n = t.closest('#coOut') && $('coStNote') ? $('coStNote').value.trim() : ''; coSetStatus(os.dataset.slug, os.dataset.costat, n); return; }
   const rv = t.closest('[data-coreveal]');
-  if (rv) { e.preventDefault(); const s = rv.dataset.coreveal, m = $('coModal'), open = m && !m.classList.contains('hidden') && m.dataset.slug === s, y = window.scrollY; coReveal(s); if (open) coOpen(s, false); renderCoachTab().then(() => { coGrid(true); window.scrollTo(0, y); }); return; }
+  if (rv) { e.preventDefault(); const s = rv.dataset.coreveal, m = $('coModal'), open = m && !m.classList.contains('hidden') && m.dataset.slug === s, memo = open && m.dataset.mode === 'memo', y = window.scrollY; coReveal(s); if (open) coOpen(s, memo ? 'memo' : false); renderCoachTab().then(() => { coGrid(true); window.scrollTo(0, y); }); return; }
+  const mo = t.closest('[data-comemo]'); if (mo) { e.preventDefault(); coOpen(mo.dataset.comemo, 'memo'); return; }
   const j = t.closest('[data-cots],[data-cotx]'); if (j) { e.preventDefault(); coJump(j.dataset.cots || ''); return; }
   const sc = t.closest('[data-coscore]'); if (sc) { coOpen(sc.dataset.coscore, true); return; }
   const up = t.closest('[data-coup]'); if (up) { coOpen(up.dataset.coup, 'upload'); return; }
@@ -3077,7 +3151,7 @@ async function openInspo(id) {
 }
 
 function route() {
-  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', cch = h === '#coach', tl = h === '#timelines' || h.startsWith('#tl='), ins = h === '#inspo', v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !cch && !tl && !ins;
+  const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', cch = h === '#coach' || h.startsWith('#memo='), tl = h === '#timelines' || h.startsWith('#tl='), ins = h === '#inspo', v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !cch && !tl && !ins;
   $('vInspo').classList.toggle('hidden', !ins); $('tInspo').classList.toggle('on', ins);
   $('vTimelines').classList.toggle('hidden', !tl); $('tTimelines').classList.toggle('on', tl); if (!tl) { const tt = document.querySelector('.tltip'); if (tt) tt.hidden = true; }
   $('vCreators').classList.toggle('hidden', !cr); $('tCreators').classList.toggle('on', cr); if (!cr) closeCreator();
