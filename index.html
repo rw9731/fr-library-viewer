@@ -330,6 +330,9 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin:0 0 14px}
 .tseg button{height:34px;padding:0 18px;border:0;background:none;color:var(--mute);font-weight:600;font-size:13px;cursor:pointer}
 .tseg button.on{background:var(--chip);color:var(--ink)}
+.tsegrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.tsegrow .tseg{margin:0}
+#tq{flex:1 1 240px;max-width:380px;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 12px 0 36px;font-size:14px;outline:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a8a90' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 12px 50%;color:inherit}
+.tqn{color:var(--mute);font-size:13px}
 .aitpl .aif{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:13.5px;line-height:1.5;margin:10px 0 8px}.aitpl .aif dt{color:var(--mute);font-size:12px;padding-top:2px}.aitpl .aif dd{margin:0;white-space:pre-line}
 .aitpl .k.ready{color:#1d6b37;border-color:#1d6b37}.aitpl .k.tells{color:#9a6a1c;border-color:#9a6a1c}
 @media (prefers-color-scheme: dark){.aitpl .k.ready{color:#7fdc9d;border-color:#7fdc9d}.aitpl .k.tells{color:#e8c27a;border-color:#e8c27a}}
@@ -629,7 +632,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   </div>
 </main>
 <main id="vHooks" class="trends hidden">
-  <div class="tseg" id="tSeg" role="tablist"><button data-t="ugc" class="on">UGC</button><button data-t="ads">Ads</button><button data-t="ai">AI</button></div>
+  <div class="tsegrow"><div class="tseg" id="tSeg" role="tablist"><button data-t="ugc" class="on">UGC</button><button data-t="ads">Ads</button><button data-t="ai">AI</button></div><input id="tq" type="search" placeholder="Search templates, apps, hooks" autocomplete="off"><span class="tqn" id="tqn"></span></div>
   <div class="row" id="hRow"><select id="hLayer"><option value="cross">Cross-app templates</option><option value="hook">Hook formulas</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
     <select id="hFam"><option value="">All families</option></select>
     <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select>
@@ -1530,6 +1533,7 @@ async function loadHooks() {
   const list = [...HT.values()].filter((t) => layerOf(t) === layer && (!fam || t.family === fam)).sort((a, b) => (b[key] || 0) - (a[key] || 0) || (b.ugc_views || 0) - (a.ugc_views || 0));
   renderTplList(list, layer, $('hookList'));
   $('hcount').textContent = list.length + ' ' + LAYERS[layer].what;
+  applyTq();
 }
 // Memes creators named (hook_templates layer 'trend') moved from Templates to the Trends tab (Reina 2026-12-04: templates are not trends)
 async function loadLibMemes() {
@@ -1631,6 +1635,7 @@ function renderCross() {
         (t.why ? '<div class="w">' + esc(t.why) + '</div>' : '') + '<div class="lib">' + (t.library_hits ? 'Library: ' + esc(t.library_hits) + ' videos' : 'Library: none yet') + ' · seen ' + esc(day(t.seen_date)) + '</div></div>').join('') + '</div>' : '');
   bindCards($('hookList'));
   $('hcount').textContent = tpl.length + ' templates, ' + watch.length + ' on watch' + (role || fit || talk ? ' match the filters' : '') + '. A template is a structure that travels between apps; a trend is a time-bound meme or sound (see Trends).';
+  applyTq();
 }
 async function crossMore(btn, kind) {
   const box = btn.closest('.cx').querySelector('.cxmore'), key = btn.dataset.cv || btn.dataset.ca;
@@ -1653,6 +1658,23 @@ async function crossMore(btn, kind) {
 $('hookList').addEventListener('click', (e) => { const b = e.target.closest('[data-cv],[data-ca]'); if (b) crossMore(b, b.dataset.ca ? 'ads' : 'ugc'); });
 ['hLayer', 'hFam', 'hSort', 'xSort', 'xRole', 'xFit', 'xTalk'].forEach((id) => $(id).addEventListener('change', loadHooks));
 // ---- Templates sub-tabs (Reina 2026-12-08): UGC = cross-app organic templates; Ads = ad skeletons from the ads library; AI = what AI video can make today ----
+// Search box across the Templates sub-tabs (Reina 2026-12-16). Matches every word against the card's text: name, formula, why, apps, hooks on the covers.
+function applyTq() {
+  const box = $(TSEG === 'ads' ? 'tplAds' : TSEG === 'ai' ? 'tplAi' : 'hookList');
+  const words = $('tq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const items = [...box.querySelectorAll('.tr, .aic, .xgrid > .xt, .bothl > div')];
+  let n = 0;
+  items.forEach((el) => { const t = el.textContent.toLowerCase(); const ok = words.every((w) => t.includes(w)); el.classList.toggle('hidden', !ok); if (ok) n++; });
+  // hide a section heading (and its grid) when nothing under it matches
+  [...box.children].forEach((el, i, all) => {
+    if (!el.classList.contains('sechd2')) return;
+    const sec = []; for (let j = i + 1; j < all.length && !all[j].classList.contains('sechd2'); j++) sec.push(all[j]);
+    const vis = !words.length || sec.some((x) => x.matches('.tr, .aic') ? !x.classList.contains('hidden') : [...x.querySelectorAll('.tr, .aic, .xt, .bothl > div')].some((y) => !y.classList.contains('hidden')));
+    [el].concat(sec.filter((x) => !x.matches('.tr, .aic'))).forEach((x) => x.classList.toggle('hidden', !vis));
+  });
+  $('tqn').textContent = words.length ? (n ? n + ' match' + (n > 1 ? 'es' : '') : 'No matches') : '';
+}
+$('tq').addEventListener('input', applyTq);
 let TSEG = 'ugc';
 function setTSeg(t) {
   if (!['ugc', 'ads', 'ai'].includes(t)) t = 'ugc';
@@ -1660,6 +1682,7 @@ function setTSeg(t) {
   document.querySelectorAll('#tSeg button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   ['hRow', 'hcount', 'hookList'].forEach((id) => $(id).classList.toggle('hidden', t !== 'ugc'));
   $('tplAds').classList.toggle('hidden', t !== 'ads'); $('tplAi').classList.toggle('hidden', t !== 'ai');
+  applyTq();
   if (t === 'ads' && !$('tplAds').dataset.loaded) loadAdTpl();
   if (t === 'ai' && !$('tplAi').dataset.loaded) loadAiTpl();
 }
@@ -1705,6 +1728,7 @@ function renderAdTpl() {
     setTimeout(() => document.getElementById('cx-' + a.dataset.cx)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }));
   bindCards(box);
+  applyTq();
 }
 
 // ---- AI tab (tables ai_templates + ai_prompts). Reina 2026-12-08: visual first, little text on the card; details and the prompt library open on demand ----
@@ -1789,6 +1813,7 @@ async function loadAiTpl() {
   box.innerHTML = '<div class="sechd2"><h2>UGC-style</h2><span>Passes as a real creator\'s post.</span></div><div class="aig">' + ugc.map(card).join('') + '</div>' +
     '<div class="sechd2" style="margin-top:28px"><h2>Ad-style</h2><span>Cinematic, animated or hard-sell, openly an ad.</span></div><div class="aig">' + ad.map(card).join('') + '</div>';
   box.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.replaceWith(Object.assign(document.createElement('i'), { textContent: 'No preview' })); }, { once: true }));
+  applyTq();
 }
 $('tplAi').addEventListener('click', (e) => {
   const ad = e.target.closest('[data-ad]'); if (ad) { openAd(ad.dataset.ad); return; }
