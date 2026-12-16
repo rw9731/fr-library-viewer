@@ -323,7 +323,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .fc-tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.4;padding:6px 9px;border-radius:6px;max-width:260px}
 .tr .ex .thumb span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
 .cx .cxs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 2px;max-width:760px}.cx .cxs:not(.wide) .card .meta .a,.cx .cxs:not(.wide) .card .meta .h{display:none}
-.cx .cxst{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 8px}.cx .cxst div{display:flex;flex-direction:column;line-height:1.2}.cx .cxst b{font-size:15px;font-weight:600}.cx .cxst span{font-size:11px;color:var(--mute)}.cx h3 .k{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}.cx .cxst{align-items:flex-end}.cx .cxst b{color:var(--mute);font-size:14px}.cx .cxst .key b{font-size:24px;font-weight:700;color:var(--ink,inherit)}.cx .cxst .key span{color:inherit;font-weight:500}.cx .cxst .key.recent b,.cx .cxst .key.recent span{color:#1d6b37}.cx .cxst .key.stale b{color:#9a6a1c}.cx .cxst .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}.cx .cxs:not(.wide) .card .note{font-size:11px;color:var(--mute);margin-top:1px;border-top:0;padding-top:0}
+.cx .cxtl{font-size:12px;color:var(--mute);margin:-2px 0 8px;line-height:1.6}.cx .cxtl i{font-style:normal;font-weight:600;margin-right:4px}.cx .cxtl b{font-weight:600;color:var(--ink,inherit)}.cx .cxst{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0 8px}.cx .cxst div{display:flex;flex-direction:column;line-height:1.2}.cx .cxst b{font-size:15px;font-weight:600}.cx .cxst span{font-size:11px;color:var(--mute)}.cx h3 .k{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}.cx .cxst{align-items:flex-end}.cx .cxst b{color:var(--mute);font-size:14px}.cx .cxst .key b{font-size:24px;font-weight:700;color:var(--ink,inherit)}.cx .cxst .key span{color:inherit;font-weight:500}.cx .cxst .key.recent b,.cx .cxst .key.recent span{color:#1d6b37}.cx .cxst .key.stale b{color:#9a6a1c}.cx .cxst .sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}.cx .cxs:not(.wide) .card .note{font-size:11px;color:var(--mute);margin-top:1px;border-top:0;padding-top:0}
 @media (prefers-color-scheme: dark){.cx .cxst .key.recent b,.cx .cxst .key.recent span{color:#7fdc9d}.cx .cxst .key.stale b{color:#e8c27a}}
 .cx .cxs.wide{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-width:none}.cx .cxs.wide .card .meta{display:block}
 .cx .cf{font-size:14px;margin:6px 0 2px;line-height:1.45}
@@ -1099,7 +1099,7 @@ async function renderProfile(name) {
     sb.from('playbook_overview').select('*').eq('product', name).maybeSingle(),
     sb.from('matrix_candidates').select('seed,status').eq('product', name).limit(5000),
     // how many distinct creators each template's members come from (view template_accounts, Reina 12-15)
-    sb.from('template_accounts').select('key,n_accounts,n_hit_accounts,top_account,n_accounts_60d,n_posts_60d').like('key', name.replace(/[%_\\]/g, '\\$&') + '|%'),
+    sb.from('template_accounts').select('key,n_accounts,n_hit_accounts,top_account,n_accounts_60d,n_posts_60d,first_post_date,first_account,xt_key,xt_name,xt_first_app,xt_first_date').like('key', name.replace(/[%_\\]/g, '\\$&') + '|%'),
   ]);
   const TA = new Map(((tacc && tacc.data) || []).map((r) => [r.key, r]));
   const PA = pacc && pacc.data;
@@ -1183,11 +1183,17 @@ async function renderProfile(name) {
   const acctTag = (t, cr) => { if (!cr || !cr.n_accounts || !(t.organic_videos || 0)) return '';
     const r = cr.n_accounts_60d;
     return '<span class="tag' + (r >= 3 ? ' rc-live' : r ? '' : ' rc-dim') + '" title="' + esc((cr.n_posts_60d || 0) + ' posts in the last 60 days') + '">' + esc(cr.n_accounts + ' accounts' + (r != null ? ' · ' + r + ' posted in last 60d' : '')) + '</span>'; };
+  // Reina 12-16: when this app first used the play, and who started the cross-app template it belongs to (who copied whom)
+  const originTag = (t, cr) => { if (!cr || !cr.first_post_date) return '';
+    const own = 'first used ' + mon(cr.first_post_date) + (cr.first_account ? ' (@' + cr.first_account + ')' : '');
+    const x = cr.xt_first_date ? (cr.xt_first_app === name ? ' · started this template' : ' · template started ' + mon(cr.xt_first_date) + ' by ' + cr.xt_first_app) : '';
+    const tip = cr.xt_name ? 'Cross-app template: ' + cr.xt_name + ' (first seen ' + mon(cr.xt_first_date) + ', ' + cr.xt_first_app + ')' : 'Earliest post among this play\'s videos in the library';
+    return '<span class="tag rc-dim" title="' + esc(tip) + '">' + esc(own + x) + '</span>'; };
   const tplCards = TS.map(({ t, ouAll, paAll, o, pd, cr, kind }, ti) => {
     const ou = ouAll.slice(0, 6), pa = paAll.slice(0, 6);
     const gh = (ti === 0 || TS[ti - 1].kind !== kind) ? '<h3 class="tgh tg-' + kind + '">' + TG[kind] + ' · ' + TS.filter((x) => x.kind === kind).length + '</h3>' : '';
     const both = (t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0;
-    return gh + '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt">' + roleBadge(t) + '<b>' + esc(t.template) + '</b>' + recencyTag(t) + acctTag(t, cr) + oneCreator(t, cr) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
+    return gh + '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt">' + roleBadge(t) + '<b>' + esc(t.template) + '</b>' + recencyTag(t) + acctTag(t, cr) + originTag(t, cr) + oneCreator(t, cr) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
       (t.skeleton && skName[t.skeleton] ? '<span class="tag">' + esc(skName[t.skeleton]) + '</span>' : '') + '</div>' +
       '<div class="fm">' + esc(t.formula || '') + '</div><div class="wy" title="Click to expand">' + esc(t.why || '') + '</div>' +
       (ou.length ? '<div class="lane"><h5>Organic · ' + esc(t.organic_videos) + ' videos ' + perf(o, 'views', orgBase) + '</h5><div class="strip">' + ou.map((r) => cardHtml(r)).join('') + '</div></div>' : '') +
@@ -1556,10 +1562,13 @@ const mon = (d) => { if (!d) return ''; const x = new Date(String(d).slice(0, 10
 const pairOr = (ids) => ids.filter(([p, v]) => /^[A-Za-z0-9_.-]+$/.test(p || '') && /^[A-Za-z0-9_.-]+$/.test(v || '')).map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',');
 async function loadCross() {
   $('hcount').innerHTML = LOADING; $('hookList').innerHTML = '';
-  const [tRes, gRes] = await Promise.all([
+  const [tRes, gRes, tlRes] = await Promise.all([
     sb.from('cross_templates').select('*').order('sort'),
     sb.from('trends_external_v').select('*').eq('kind_norm', 'template').order('seen_date', { ascending: false }).limit(80),
+    sb.from('cross_template_timeline').select('template_key,product,first_date,first_account,rn').order('rn').limit(2000),
   ]);
+  CROSS_TL = new Map();
+  ((tlRes && tlRes.data) || []).forEach((r) => { if (!CROSS_TL.has(r.template_key)) CROSS_TL.set(r.template_key, []); CROSS_TL.get(r.template_key).push(r); });
   if (tRes.error) { $('hcount').textContent = 'Could not load: ' + tRes.error.message; return; }
   CROSS = tRes.data || [];
   const ids = CROSS.flatMap((t) => (t.covers || []).map((c) => [c.p, c.v]));
@@ -1568,7 +1577,7 @@ async function loadCross() {
   CROSS_SPOTTED = gRes.data || [];
   renderCross();
 }
-let CROSS_COVERS = new Map(), CROSS_SPOTTED = [];
+let CROSS_COVERS = new Map(), CROSS_SPOTTED = [], CROSS_TL = new Map();
 // Sort (Reina 12-04): default = latest outlier first (is it still working), then most apps.
 const XSORT = {
   recent: (a, b) => String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')) || (b.n_apps || 0) - (a.n_apps || 0),
@@ -1594,7 +1603,9 @@ function renderCross() {
       st(num(t.best_views || 0), 'best views') +
       (t.n_ads ? st(num(t.n_ads), 'ads · top ' + num(t.top_ad_impressions || 0)) : '') +
       (t.first_date ? st(mon(t.first_date), 'first seen' + (t.first_app ? ' · ' + t.first_app : '')) : '') +
-      '</div>';
+      '</div>' +
+      // Reina 12-16: the order apps picked it up, earliest first, so it's clear who copied whom
+      ((CROSS_TL.get(t.key) || []).length > 1 ? '<div class="cxtl"><i>Who used it first</i> ' + CROSS_TL.get(t.key).map((r) => '<span>' + esc(r.product) + ' <b>' + esc(mon(r.first_date)) + '</b></span>').join(' → ') + '</div>' : '');
     return '<div class="tr cx" id="cx-' + esc(t.key) + '"><h3>' + esc(t.name) +
       ' <span class="k">' + esc(L[t.layer] || t.layer) + '</span>' +
       (both ? ' <span class="k" title="Runs as organic UGC and as paid ads">UGC + Ads</span>' : '') +
