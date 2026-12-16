@@ -2120,14 +2120,17 @@ const CR_DEC = { pending: 'To review', pick: 'Picked', maybe: 'Maybe', pass: 'Pa
 Object.assign(PILL, { crStatus: 'Status', crPool: 'Pool', crChan: 'Contact', crCountry: 'Country', crTalk: 'Speaking', crLane: 'Lane', crSort: 'Sort' });
 async function loadCreators(force) {
   if (CR && !force) return CR;
-  const [c, s, v] = await Promise.all([
-    sb.from('creators').select('*').order('score', { ascending: false, nullsFirst: false }).limit(3000),
-    sb.from('creator_card_stats').select('*').limit(3000),
-    sb.from('creator_videos').select('creator_id,platform,video_id,url,views,likes,comments,posted_at,is_talking,is_top,caption,cover_url').limit(10000)]);
+  // Reina 12-16: the tab shows only creators we have shaken hands with (outreach_status = onboarded). The sourcing pool
+  // stays in the creators table for outreach; it is no longer shown here.
+  const c = await sb.from('creators').select('*').eq('outreach_status', 'onboarded').order('score', { ascending: false, nullsFirst: false }).limit(3000);
   if (c.error) throw c.error;
+  const ids = (c.data || []).map((r) => r.id);
+  const [s, v] = ids.length ? await Promise.all([
+    sb.from('creator_card_stats').select('*').in('id', ids),
+    sb.from('creator_videos').select('creator_id,platform,video_id,url,views,likes,comments,posted_at,is_talking,is_top,caption,cover_url').in('creator_id', ids).limit(10000)]) : [{ data: [] }, { data: [] }];
   const V = new Map(); (v.data || []).forEach((r) => { if (!V.has(r.creator_id)) V.set(r.creator_id, []); V.get(r.creator_id).push(r); });
   V.forEach((a) => a.sort((x, y) => (y.is_top - x.is_top) || ((y.views || 0) - (x.views || 0))));
-  const f = CR ? CR.f : { status: 'pending', pool: '', chan: '', country: '', talk: 'sop', lane: '', sort: 'score', q: '' };
+  const f = CR ? CR.f : { status: 'all', pool: '', chan: '', country: '', talk: '', lane: '', sort: 'score', q: '' };
   CR = { rows: c.data || [], S: new Map((s.data || []).map((r) => [r.id, r])), V, f, list: [] };
   return CR;
 }
@@ -2180,8 +2183,9 @@ async function renderCreators() {
   const countries = [...new Set(R.map((r) => r.country).filter(Boolean))].sort();
   const opt = (v, l, cur) => '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(l) + '</option>';
   const stat = (k, v, sub) => '<div class="stat"><span>' + esc(k) + '</span><b>' + esc(v) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
-  w.innerHTML = '<h1>Creators</h1><div class="gintro">Creators we sourced on 11-25: TikTok keyword searches (Batch 1: study / work / day-in-my-life; Batch 2: gym / college / GRWM storytime) and real-person UGC accounts from our library (Poach). Each card says how the person was found. Pick the ones to reach out to and leave a line on why; picks and comments are what Claude learns our taste from, and picked creators are queued for outreach.</div>' +
-    '<div class="stats">' + stat('In pool', num(R.length)) + stat('To review', num(cnt('pending'))) + stat('Picked', num(cnt('pick')), num(R.filter((r) => r.outreach_status === 'queued').length) + ' queued for outreach') + stat('Maybe', num(cnt('maybe'))) + stat('Passed', num(cnt('pass'))) + '</div>' +
+  if (!R.length) { w.innerHTML = '<h1>Creators</h1><div class="gintro">Creators we have signed on. Each one shows up here once they agree to work with us.</div><p class="count" style="padding:10px 0 0">No signed creators yet.</p>'; return; }
+  w.innerHTML = '<h1>Creators</h1><div class="gintro">Creators we have signed on. Each card says how the person was found.</div>' +
+    '<div class="stats">' + stat('Signed', num(R.length)) + '</div>' +
     '<div class="crbar row"><input id="crq" type="search" placeholder="Search handle, name, app, notes" value="' + esc(f.q) + '">' +
     '<select id="crStatus">' + [['pending', 'To review'], ['pick', 'Picked'], ['maybe', 'Maybe'], ['pass', 'Passed'], ['all', 'Everyone']].map(([v, l]) => opt(v, l, f.status)).join('') + '</select>' +
     '<select id="crPool">' + [['', 'All pools'], ['Batch 1', 'Batch 1 (study / work search)'], ['Batch 2', 'Batch 2 (gym / college / GRWM search)'], ['Batch 3', 'Batch 3 (yap / chatty GRWM tags, proven speaking hit)'], ['Batch 4', 'Batch 4 (lookalikes + vibe pre-screen)'], ['Batch 5', 'Batch 5 (drama keyword search)'], ['Batch 6', 'Batch 6 (drama keywords, cheaper run)'], ['Batch 7', 'Batch 7 (yap hashtags)'], ['Batch 8', 'Batch 8 (gym tags, visual lane)'], ['Batch 9', 'Batch 9 (visual re-screen of older pools)'], ['Batch 10', 'Batch 10 (gym keyword search, US)'], ['Batch 11', 'Batch 11 (G17 scale-up: student / corporate keywords, US)'], ['Batch 12', 'Batch 12 (G18 gym keywords, US)'], ['Poach', 'Poach (from the library)']].map(([v, l]) => opt(v, l, f.pool)).join('') + '</select>' +
