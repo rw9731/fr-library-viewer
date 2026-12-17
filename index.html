@@ -3089,6 +3089,8 @@ let tlCats = null, tlData = {};
 const tlPiv = (x) => /^Older app renamed/.test(x.note || '');
 const TL_EVENTS = [['2020-09-16', 'iOS 14 widgets'], ['2022-11-30', 'ChatGPT']];
 const tlMon = (d) => { const x = new Date(d + 'T00:00:00Z'); return x.toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }); };
+// App Store for numeric ids (no country, so apps pulled from the US store still open), Google Play for Android package names.
+const tlStore = (id) => /^\d+$/.test(String(id)) ? 'https://apps.apple.com/app/id' + id : 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(id);
 // Categories kept in Supabase but not shown in the viewer (Reina 2026-12-17).
 const TL_HIDDEN = new Set(['Open-minded dating', 'Replace the scroll']);
 async function tlLoadCats() { if (tlCats) return tlCats; const { data, error } = await sb.from('market_categories').select('*').order('sort'); if (error) throw error; return (tlCats = (data || []).filter((c) => !TL_HIDDEN.has(c.category))); }
@@ -3132,7 +3134,7 @@ async function renderTimelines() {
     (LT.length ? '<div class="sechead"><h2>' + (hasEra ? 'Other angles' : 'Angles') + '</h2><span>' + (hasEra ? 'smaller angles not on the era axis' : 'first app, copies and the biggest player in each lane') + '</span></div>' +
     '<table class="sk"><thead><tr><th>Angle</th><th>Since</th><th>First app</th><th class="n">Apps</th><th class="n">New since 2025</th><th>Biggest by ratings</th><th>Revenue (12 mo)</th></tr></thead><tbody>' +
     LT.map((l) => '<tr><td><b>' + esc(l.angle) + '</b><div class="m" style="color:var(--mute);font-size:12px">' + esc(blurb[l.angle] || '') + '</div></td><td>' + esc(tlMon(l.first.released)) + '</td><td>' + esc(l.first.name) + '</td><td class="n">' + l.xs.length + '</td><td class="n">' + l.n25 + '</td><td>' + esc(l.big.name) + ' · ' + num(l.big.ratings) + '</td><td>' + (l.rev.length ? l.rev.map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') : '<span style="color:var(--mute)">below top 1000</span>') + '</td></tr>').join('') + '</tbody></table>' : '') +
-    '<div class="tlfoot">Apps: US App Store search and US top charts (2026-12-06), apps with 50+ US ratings or on a chart. Launch date is the original App Store listing, so an older app that pivoted into an angle shows its first launch. Ratings are cumulative US App Store ratings, a size proxy, not revenue. Revenue: Sensor Tower global non-game top 1000 per platform (iOS floor about $4.3M/yr, Google Play about $1.5M/yr); apps below both floors have no figure. Click an icon to open the App Store page.</div>';
+    '<div class="tlfoot">Apps: US App Store search and US top charts (2026-12-06), apps with 50+ US ratings or on a chart; AI story &amp; character chat is rebuilt from the Sensor Tower top 5000 (2026-12-17), keeping apps with $1M+ in 12 months, a fast November, or 20K+ US ratings. Launch date is the original App Store listing, so an older app that pivoted into an angle shows its first launch. Ratings are cumulative US App Store ratings, a size proxy, not revenue. Revenue: Sensor Tower global non-game, iOS + Google Play, Dec 2025 to Nov 2026 (top 1000 per platform for Bible, top 5000 for AI story); apps below the floors have no figure, and story games such as Episode sit in the games list, so they show ratings instead. Click an icon to open its App Store or Google Play page.</div>';
   $('tlCat').onchange = (e) => { delete w.dataset.cat; location.hash = '#tl=' + encodeURIComponent(e.target.value); };
   tlDrawEras(C, D.apps);
   if (!hasEra) tlDraw(L, blurb);
@@ -3143,7 +3145,7 @@ function tlEraStats(ls) {
   const n = ls.reduce((t, l) => t + l.xs.length, 0), n25 = ls.reduce((t, l) => t + l.n25, 0);
   const big = ls.map((l) => l.big).sort((p, q) => (q.ratings || 0) - (p.ratings || 0))[0];
   const rev = ls.flatMap((l) => l.rev).sort((p, q) => q.rev_12m - p.rev_12m);
-  return '<div class="tlst">' + n + ' apps · ' + n25 + ' new since 2025 · biggest ' + esc(big.name.split(/[:\-–]/)[0].trim()) + ' ' + num(big.ratings) + (rev.length ? '<br>12-mo revenue: ' + rev.slice(0, 4).map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') + (rev.length > 4 ? ' +' + (rev.length - 4) : '') : '') + '</div>';
+  return '<div class="tlst">' + n + ' apps · ' + n25 + ' new since 2025' + (rev.length || !big.ratings ? '' : ' · biggest ' + esc(big.name.split(/[:\-–]/)[0].trim()) + ' ' + num(big.ratings) + ' US ratings') + (rev.length ? '<br>12-mo revenue: ' + rev.slice(0, 4).map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') + (rev.length > 4 ? ' +' + (rev.length - 4) : '') : '') + '</div>';
 }
 
 // Era axis: horizontal time axis (compressed before 2023), key app icons above, era spans below. Data: market_categories.summary[{h,t,from,to,apps,labels}].
@@ -3177,7 +3179,7 @@ function tlDrawEras(C, A) {
       const x = it.x, top = L.top + 10 + it.r * (IH + 6), name = lab[x.app_id] || x.name.split(/[:\-–·]/)[0].trim();
       ln += '<line x1="' + it.px.toFixed(1) + '" y1="' + (top + IH - 4) + '" x2="' + it.cx.toFixed(1) + '" y2="' + base + '"/>';
       h += '<div class="pd" style="left:' + it.cx.toFixed(1) + 'px;top:' + base + 'px"></div>';
-      h += '<a class="ap' + (x.rev_12m ? ' rev' : '') + '" style="left:' + it.px.toFixed(1) + 'px;top:' + top + 'px" target="_blank" rel="noopener" href="https://apps.apple.com/us/app/id' + encodeURIComponent(x.app_id) + '" title="' + esc(x.name + ' · launched ' + tlMon(x.released) + ' · ' + num(x.ratings || 0) + ' US ratings' + (x.rev_12m ? ' · ' + money(x.rev_12m) + ' in 12 months' : '')) + '">' +
+      h += '<a class="ap' + (x.rev_12m ? ' rev' : '') + '" style="left:' + it.px.toFixed(1) + 'px;top:' + top + 'px" target="_blank" rel="noopener" href="' + esc(tlStore(x.app_id)) + '" title="' + esc(x.name + ' · launched ' + tlMon(x.released) + (x.ratings ? ' · ' + num(x.ratings) + ' US ratings' : '') + (x.rev_12m ? ' · ' + money(x.rev_12m) + ' in 12 months' : '')) + '">' +
         (safeUrl(x.icon) ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.icon) + '">' : '<img alt="">') + '<b>' + esc(name) + '</b><span>' + esc(mon(x.released)) + ' · <i>' + (x.rev_12m ? money(x.rev_12m) + '/yr' : tlK(x.ratings)) + '</i></span></a>';
     });
   });
@@ -3240,7 +3242,7 @@ function tlDraw(L) {
   let tip = document.querySelector('.tltip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tltip'; tip.hidden = true; document.body.appendChild(tip); }
   const show = (el, ev) => { const d = dots[+el.dataset.i], x = d.x;
     tip.innerHTML = '<div class="h">' + (safeUrl(x.icon) ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(x.icon) + '">' : '') + '<div><b>' + esc(x.name) + '</b><div class="m">' + esc(x.developer || '') + '</div></div></div>' +
-      '<div>Launched ' + esc(tlMon(x.released)) + ' · ' + num(x.ratings || 0) + ' US ratings' + (x.rating_avg ? ' · ' + Number(x.rating_avg).toFixed(1) + '★' : '') + '</div>' +
+      '<div>Launched ' + esc(tlMon(x.released)) + (x.ratings ? ' · ' + num(x.ratings) + ' US ratings' : '') + (x.rating_avg ? ' · ' + Number(x.rating_avg).toFixed(1) + '★' : '') + '</div>' +
       (x.rev_12m ? '<div class="r"><b>' + money(x.rev_12m) + '</b> in 12 months' + (x.ios_12m ? ' · iOS ' + money(x.ios_12m) : '') + (x.gp_12m ? ' · Android ' + money(x.gp_12m) : '') + (Array.isArray(x.monthly) && x.monthly[11] ? ' · Nov ' + money(x.monthly[11] * 1e3) + '/mo' : '') + '</div>' : '') +
       (x.on_chart ? '<div class="m">In a US top-100 chart (Dec 6, 2026)</div>' : '') + (x.note ? '<div class="m">' + esc(x.note) + '</div>' : '') +
       (x.description ? '<div class="m r">' + esc(String(x.description).slice(0, 170)) + '…</div>' : '');
@@ -3248,7 +3250,7 @@ function tlDraw(L) {
     const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.left = Math.min(window.innerWidth - tw - 8, px + 14) + 'px'; tip.style.top = (py + th + 20 > window.innerHeight ? py - th - 12 : py + 16) + 'px'; };
   box.querySelectorAll('.dot').forEach((el) => {
     el.addEventListener('mousemove', (e) => show(el, e)); el.addEventListener('focus', () => show(el)); el.addEventListener('mouseleave', () => tip.hidden = true); el.addEventListener('blur', () => tip.hidden = true);
-    const open = () => window.open('https://apps.apple.com/us/app/id' + encodeURIComponent(dots[+el.dataset.i].x.app_id), '_blank', 'noopener');
+    const open = () => window.open(tlStore(dots[+el.dataset.i].x.app_id), '_blank', 'noopener');
     el.addEventListener('click', open); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
   });
 }
