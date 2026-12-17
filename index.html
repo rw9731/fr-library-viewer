@@ -217,7 +217,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tltip .h{display:flex;gap:9px;align-items:center;margin-bottom:5px}.tltip img{width:34px;height:34px;border-radius:8px;flex:0 0 auto}
 .tltip b{font-size:13.5px}.tltip .m{color:var(--mute)}.tltip .r{margin-top:4px}
 .tlsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:6px 0 18px}
-.tlsum div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}.tlsum b{display:block;font-size:13px;margin-bottom:3px}
+.tlsum>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}.tlsum b{display:block;font-size:13px;margin-bottom:3px}
 .tlrev{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:8px}
 .tlrev .c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .tlrev .c b{font-size:14px}.tlrev .c .m{font-size:12px;color:var(--mute)}
@@ -237,7 +237,8 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tlera .ap:hover b{text-decoration:underline}
 .tlera .pd{position:absolute;z-index:1;width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);border:1.5px solid var(--card)}
 .tlera .cap{position:absolute;left:12px;bottom:-1px;font-size:11px;color:var(--mute);display:none}
-.tlsum.sm div{font-size:13px;padding:10px 12px}
+.tlsum.sm>div{font-size:13px;padding:10px 12px}
+.tlsum .tlst{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.5}
 .tlfoot{font-size:12px;color:var(--mute);margin:14px 0 30px;line-height:1.55}
 
 .gchips{display:flex;flex-wrap:wrap;gap:6px}.gchips span{background:var(--chip);border-radius:999px;padding:3px 9px;font-size:12px}.gchips span i{font-style:normal;color:var(--mute);margin-left:4px}
@@ -3116,20 +3117,33 @@ async function renderTimelines() {
     return { angle, xs, first, big, n25: real.filter((x) => x.released >= '2025-01-01').length, rev: xs.filter((x) => x.rev_12m) };
   }).sort((p, q) => p.first.released.localeCompare(q.first.released));
   const hasEra = Array.isArray(C.summary) && C.summary.length > 0;
+  // Era cards carry the stats of the angles their key apps belong to; the table below keeps only angles with no era.
+  const angOf = Object.fromEntries(A.map((x) => [String(x.app_id), x.angle])), onEra = new Set();
+  const eraL = (e) => { const g = new Set((e.apps || []).map((id) => angOf[String(id)]).filter(Boolean)); g.forEach((a) => onEra.add(a)); return L.filter((l) => g.has(l.angle)); };
+  if (hasEra) C.summary.forEach(eraL);
+  const LT = hasEra ? L.filter((l) => !onEra.has(l.angle)) : L;
   const revApps = A.filter((x) => Array.isArray(x.monthly) && x.rev_12m).sort((p, q) => q.rev_12m - p.rev_12m);
   w.innerHTML = '<h1>Category timelines</h1><div class="gintro">When each positioning angle appeared, who copied it and who made money.</div>' +
     '<div class="tlhead"><select id="tlCat" aria-label="Category">' + cats.map((c) => '<option' + (c.category === C.category ? ' selected' : '') + '>' + esc(c.category) + '</option>').join('') + '</select>' +
     '<span class="count" style="padding:0">' + A.length + ' apps · ' + L.length + ' angles</span></div>' +
-    (hasEra ? '<div class="tlera" id="tlEra"></div><div class="tlsum sm">' + C.summary.slice().sort((p, q) => String(p.from || '').localeCompare(String(q.from || ''))).map((x) => '<div><b>' + esc(x.h) + '</b>' + esc(x.t) + '</div>').join('') + '</div>' : '') +
+    (hasEra ? '<div class="tlera" id="tlEra"></div><div class="tlsum sm">' + C.summary.slice().sort((p, q) => String(p.from || '').localeCompare(String(q.from || ''))).map((x) => '<div><b>' + esc(x.h) + '</b>' + esc(x.t) + tlEraStats(eraL(x)) + '</div>').join('') + '</div>' : '') +
     (hasEra ? '' : '<div class="tlleg"><span><i style="background:var(--s1)"></i>Has Sensor Tower revenue (global top 1000)</span><span><i style="background:var(--mute);opacity:.45"></i>No revenue data</span><span><i style="border:2px solid var(--ink);width:8px;height:8px"></i>In a US top-100 chart now</span><span><i style="border:1.5px dashed var(--mute);width:8px;height:8px"></i>Older app renamed into the angle</span><span>Dot size: US App Store ratings, log scale</span></div><div class="tlbox" id="tlBox"></div>') +
     (revApps.length ? '<div class="sechead"><h2>Monthly revenue</h2><span>Sensor Tower, global app-store gross, iOS + Google Play, Dec 2025 to Nov 2026 · each card on its own scale</span></div><div class="tlrev">' + revApps.map((x) => tlSpark(x)).join('') + '</div>' : '') +
-    '<div class="sechead"><h2>Angles</h2><span>first app, copies and the biggest player in each lane</span></div>' +
+    (LT.length ? '<div class="sechead"><h2>' + (hasEra ? 'Other angles' : 'Angles') + '</h2><span>' + (hasEra ? 'smaller angles not on the era axis' : 'first app, copies and the biggest player in each lane') + '</span></div>' +
     '<table class="sk"><thead><tr><th>Angle</th><th>Since</th><th>First app</th><th class="n">Apps</th><th class="n">New since 2025</th><th>Biggest by ratings</th><th>Revenue (12 mo)</th></tr></thead><tbody>' +
-    L.map((l) => '<tr><td><b>' + esc(l.angle) + '</b><div class="m" style="color:var(--mute);font-size:12px">' + esc(blurb[l.angle] || '') + '</div></td><td>' + esc(tlMon(l.first.released)) + '</td><td>' + esc(l.first.name) + '</td><td class="n">' + l.xs.length + '</td><td class="n">' + l.n25 + '</td><td>' + esc(l.big.name) + ' · ' + num(l.big.ratings) + '</td><td>' + (l.rev.length ? l.rev.map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') : '<span style="color:var(--mute)">below top 1000</span>') + '</td></tr>').join('') + '</tbody></table>' +
+    LT.map((l) => '<tr><td><b>' + esc(l.angle) + '</b><div class="m" style="color:var(--mute);font-size:12px">' + esc(blurb[l.angle] || '') + '</div></td><td>' + esc(tlMon(l.first.released)) + '</td><td>' + esc(l.first.name) + '</td><td class="n">' + l.xs.length + '</td><td class="n">' + l.n25 + '</td><td>' + esc(l.big.name) + ' · ' + num(l.big.ratings) + '</td><td>' + (l.rev.length ? l.rev.map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') : '<span style="color:var(--mute)">below top 1000</span>') + '</td></tr>').join('') + '</tbody></table>' : '') +
     '<div class="tlfoot">Apps: US App Store search and US top charts (2026-12-06), apps with 50+ US ratings or on a chart. Launch date is the original App Store listing, so an older app that pivoted into an angle shows its first launch. Ratings are cumulative US App Store ratings, a size proxy, not revenue. Revenue: Sensor Tower global non-game top 1000 per platform (iOS floor about $4.3M/yr, Google Play about $1.5M/yr); apps below both floors have no figure. Click an icon to open the App Store page.</div>';
   $('tlCat').onchange = (e) => { delete w.dataset.cat; location.hash = '#tl=' + encodeURIComponent(e.target.value); };
   tlDrawEras(C, D.apps);
   if (!hasEra) tlDraw(L, blurb);
+}
+
+function tlEraStats(ls) {
+  if (!ls.length) return '';
+  const n = ls.reduce((t, l) => t + l.xs.length, 0), n25 = ls.reduce((t, l) => t + l.n25, 0);
+  const big = ls.map((l) => l.big).sort((p, q) => (q.ratings || 0) - (p.ratings || 0))[0];
+  const rev = ls.flatMap((l) => l.rev).sort((p, q) => q.rev_12m - p.rev_12m);
+  return '<div class="tlst">' + n + ' apps · ' + n25 + ' new since 2025 · biggest ' + esc(big.name.split(/[:\-–]/)[0].trim()) + ' ' + num(big.ratings) + (rev.length ? '<br>12-mo revenue: ' + rev.slice(0, 4).map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') + (rev.length > 4 ? ' +' + (rev.length - 4) : '') : '') + '</div>';
 }
 
 // Era axis: horizontal time axis (compressed before 2023), key app icons above, era spans below. Data: market_categories.summary[{h,t,from,to,apps,labels}].
