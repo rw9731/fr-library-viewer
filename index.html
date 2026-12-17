@@ -140,15 +140,11 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .pcard:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .pcard b{font-size:16px}.pcard .pos{color:var(--mute);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.pcard .km{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:4px}
-.pcard .km>div{background:var(--chip);border-radius:7px;padding:7px 9px 6px;min-width:0}
-.pcard .km .v{display:block;font-size:17px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pcard .km .l{display:block;font-size:11px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pcard .km svg{display:block;width:100%;height:18px;margin-top:3px;overflow:visible}
-.pcard .mix{margin-top:4px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-.pcard .mix .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--chip);margin:3px 0 0;gap:2px}
-.pcard .mix .bar i{display:block;height:100%}.pcard .mix .u{background:var(--hot)}.pcard .mix .a{background:var(--mute);opacity:.55}
-.pcard .mix .lb{display:flex;justify-content:space-between;gap:8px}.pcard .mix .lb b{font-size:12px;color:var(--ink)}
+.pcard .km{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}
+.pcard .km>div{min-width:0;padding:0 10px;border-left:1px solid var(--line)}.pcard .km>div:nth-child(3n+1){border-left:0;padding-left:0}.pcard .km>div:empty{border-left:0}
+.pcard .km .l{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .km .v{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:15px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pcard .km .v svg{width:34px;height:12px;flex:none;overflow:visible;opacity:.75}
 .toplist a{color:inherit}
 .pcard .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
 .pcard .pthumbs .pt{position:relative}.pcard .pthumbs .pt i{position:absolute;left:5px;top:5px;font:600 10px/1 Inter,sans-serif;font-style:normal;letter-spacing:.03em;color:#fff;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:4px}
@@ -1046,29 +1042,26 @@ const PB_TIER = { ugc_ads: ['', 'Strong UGC + ads'], ugc_led: ['', 'Strong UGC, 
 const pbRankBadge = (r) => { const t = PB_TIER[r.pb_tier] || ['t3', '']; return '<span class="rk ' + t[0] + '" title="' + esc(t[1] + ' · ' + r.ugc_hits + ' UGC outliers · ' + r.ugc_n + ' UGC videos from ' + r.ugc_accts + ' accounts · ' + r.infl_n + ' influencer · ' + r.brand_n + ' brand-account · ' + r.ads_n + ' ads') + '">#' + esc(r.pb_rank) + '</span>'; };
 // Card (Reina 12-17): what the app is in one line, key numbers as tiles, UGC vs ads as a bar; messaging stays on the playbook page.
 const pbWhat = (p) => { const w = String(p.positioning || '').split(' · ')[0].trim(); return w ? '<div class="pos" title="' + esc(p.positioning) + '">' + esc(w) + '</div>' : ''; };
-const pbRevLbl = (m) => /arr|run|annuali[sz]ed|x\s*12/i.test(m || '') ? 'ARR' : /month|mrr/i.test(m || '') ? 'revenue / month' : /annual|year|\/yr/i.test(m || '') ? 'revenue / year' : 'revenue';
+const pbRevLbl = (m) => /arr|run|annuali[sz]ed|x\s*12/i.test(m || '') ? 'ARR' : /month|mrr/i.test(m || '') ? 'Revenue / mo' : /annual|year|\/yr/i.test(m || '') ? 'Revenue / yr' : 'Revenue';
 const pbSpark = (vals) => {
   const v = (Array.isArray(vals) ? vals : []).map((x) => x == null || x === '' ? null : +x);
   const ok = v.filter((x) => x != null && isFinite(x)); if (ok.length < 3) return '';
   const mx = Math.max(...ok) || 1, n = v.length - 1;
-  const pts = v.map((x, i) => x == null ? null : (i / n * 100).toFixed(1) + ',' + (17 - x / mx * 15).toFixed(1)).filter(Boolean).join(' ');
-  return '<svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="light-dark(#1f8a5b,#3fbf86)" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  const pts = v.map((x, i) => x == null ? null : (i / n * 100).toFixed(1) + ',' + (11 - x / mx * 10).toFixed(1)).filter(Boolean).join(' ');
+  return '<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 };
-function pbMetrics(st) {
-  if (!st) return '';
-  const t = [], a = st.app_st || {};
-  if (st.revenue_usd) t.push('<div title="' + esc(st.revenue_metric || '') + '"><span class="v">' + esc(money(+st.revenue_usd)) + '</span><span class="l">' + esc(pbRevLbl(st.revenue_metric)) + '</span></div>');
-  if (a.rev_12m) t.push('<div title="App store gross spend, iOS + Google Play, last 12 months' + (a.dl_12m ? ' · ' + esc(num(+a.dl_12m)) + ' downloads' : '') + '"><span class="v">' + esc(money(+a.rev_12m)) + '</span><span class="l">app / yr' + (a.dl_12m ? ' · ' + esc(num(+a.dl_12m)) + ' dl' : '') + '</span>' + pbSpark(a.monthly) + '</div>');
-  if (st.valuation_usd) t.push('<div><span class="v">' + esc(money(+st.valuation_usd)) + '</span><span class="l">valuation</span></div>');
-  else if (st.funding_usd) t.push('<div><span class="v">' + esc(money(+st.funding_usd)) + '</span><span class="l">raised</span></div>');
-  return t.length ? '<div class="km">' + t.join('') + '</div>' : '';
-}
-function pbMix(r) {
-  if (!r) return '';
-  const u = +r.ugc_hits || 0, ad = +r.ads_n || 0; if (!u && !ad) return '';
-  const tot = u + ad;
-  return '<div class="mix" title="UGC hits in our library vs ads tracked (BigSpy)"><div class="lb"><span><b>' + esc(num(u)) + '</b> UGC hits · ' + esc(num(+r.ugc_accts || 0)) + ' creators</span><span><b>' + esc(num(ad)) + '</b> ads</span></div>' +
-    '<div class="bar">' + (u ? '<i class="u" style="width:' + (u / tot * 100).toFixed(1) + '%"></i>' : '') + (ad ? '<i class="a" style="width:' + (ad / tot * 100).toFixed(1) + '%"></i>' : '') + '</div></div>';
+const pbCell = (l, v, t, extra) => '<div' + (t ? ' title="' + esc(t) + '"' : '') + '><span class="l">' + esc(l) + '</span><span class="v">' + esc(v) + (extra || '') + '</span></div>';
+// Two aligned rows of three: company numbers (revenue, app, valuation) then our library (UGC hits, creators, ads).
+function pbStats(st, r) {
+  const top = [], a = (st && st.app_st) || {};
+  if (st?.revenue_usd) top.push(pbCell(pbRevLbl(st.revenue_metric), money(+st.revenue_usd), st.revenue_metric));
+  if (a.rev_12m) top.push(pbCell('App / yr', money(+a.rev_12m), 'App store gross spend, iOS + Google Play, last 12 months' + (a.dl_12m ? ', ' + num(+a.dl_12m) + ' downloads' : '') + '; line = monthly revenue', pbSpark(a.monthly)));
+  if (st?.valuation_usd) top.push(pbCell('Valuation', money(+st.valuation_usd)));
+  else if (st?.funding_usd) top.push(pbCell('Raised', money(+st.funding_usd)));
+  while (top.length && top.length < 3) top.push('<div></div>');
+  const lib = r && (+r.ugc_hits || +r.ads_n) ? [pbCell('UGC hits', num(+r.ugc_hits || 0), 'UGC videos in our library'), pbCell('Creators', num(+r.ugc_accts || 0), 'Accounts posting UGC for it'), pbCell('Ads', num(+r.ads_n || 0), 'Ads tracked (BigSpy)')] : [];
+  const all = top.concat(lib);
+  return all.length ? '<div class="km">' + all.join('') + '</div>' : '';
 }
 function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
@@ -1082,7 +1075,7 @@ function renderPlaybooks() {
   $('pgrid').innerHTML = rows.map((p, i) => (i === firstLab ? '<div class="pdiv"><b>Model labs &amp; chatbots</b>benchmarks, ranked among themselves; too big and too well-funded to compare with the apps above</div>' : '') + '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
     '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => { const t = (pbThumbs[p.product] || [])[k]; return t ? '<div class="pt"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(t.u) + '"><i>' + t.k + '</i></div>' : pbPh(p.product); }).join('') + '</div>' +
     '<div class="ph">' + (by === 'ugc' && !isLab(p.product) && prank[p.product] ? pbRankBadge(prank[p.product]) : isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
-    '<b>' + esc(p.product) + '</b></div>' + pbWhat(p) + pbMetrics(pstats[p.product]) + pbMix(prank[p.product]) + '</div>').join('');
+    '<b>' + esc(p.product) + '</b></div>' + pbWhat(p) + pbStats(pstats[p.product], prank[p.product]) + '</div>').join('');
   $('pgrid').querySelectorAll('.pthumbs img').forEach((img) => img.addEventListener('error', function onErr() {
     const tile = img.parentElement, box = tile?.parentElement; if (!box) return;
     const pool = pbThumbs[box.closest('.pcard')?.dataset.pb] || [];
