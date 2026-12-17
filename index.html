@@ -548,6 +548,26 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .intt{font-size:13px;font-weight:600;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .inls{display:flex;flex-direction:column;gap:6px}.inls>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
 .inmore{margin-top:10px}.inmore summary{cursor:pointer;font-size:13px;font-weight:600}
+/* Taste pass (Cosmos-led, 2026-12-17): warm paper, hairline + soft lift, monochrome rank, quieter chips. Playbooks only. */
+.pgrid{--pc-line:light-dark(rgba(13,13,13,.07),rgba(255,255,255,.07));--pc-ink:light-dark(#0d0d0d,#ecebe8);--pc-mute:light-dark(#77736f,#9a9796);--pc-chip:light-dark(#f4f2ef,#232326);--pc-div:light-dark(#efede9,#2a2a2e);gap:16px}
+.pcard{border-color:var(--pc-line);border-radius:14px;padding:12px 12px 14px;gap:7px;box-shadow:0 1px 8px rgba(0,0,0,.05);transition:box-shadow .18s ease,transform .18s ease,border-color .18s ease}
+.pcard:hover{box-shadow:0 2px 12px rgba(0,0,0,.02),0 4px 16px rgba(0,0,0,.10);transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){.pcard{transition:none}.pcard:hover{transform:none}}
+.pcard .pthumbs{gap:5px;margin-bottom:6px}
+.pcard .pthumbs .pt,.pcard .pthumbs img,.pcard .pthumbs .ph0{border-radius:9px}
+.pcard .ph{padding:0 4px;align-items:center}
+.pcard .ph>b{font-size:16.5px;font-weight:600;letter-spacing:-.015em;color:var(--pc-ink)}
+.pcard .rk,.pcard .rk.t2,.pcard .rk.t3{font-size:11.5px;font-weight:600;letter-spacing:0;border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums;background:var(--pc-chip);color:var(--pc-ink)}
+.pcard .rk.t3{background:none;box-shadow:inset 0 0 0 1px var(--pc-line);color:var(--pc-mute)}
+.pcard .pos{padding:0 4px;color:var(--pc-mute);font-size:13px}
+.pcard .km{padding:10px 4px 0;gap:10px}
+.pcard .km .co b{font-size:16px;font-weight:600;letter-spacing:-.02em;color:var(--pc-ink)}
+.pcard .km .co i{color:var(--pc-mute);margin-top:2px}
+.pcard .km svg{opacity:.5}
+.pcard .km .lib{padding-top:10px;border-top:1px solid var(--pc-div)}
+.pcard .km .lib span{border:0;background:var(--pc-chip);color:var(--pc-mute);padding:3px 9px}
+.pcard .km .lib b{color:var(--pc-ink)}
+.pcard .pthumbs .pv,.pcard .pthumbs .pl{background:rgba(13,13,13,.5)}
 </style>
 </head>
 <body>
