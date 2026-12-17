@@ -21,7 +21,7 @@
    PICTURE: the cover wall itself
    COLOUR and TYPE: ink ground, paper cards, one signal red for hits; Inter
    LAYOUT: sticky filter bar, auto-fill grid, side drawer for one video */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3f0,#111214);--card:light-dark(#ffffff,#1b1c1f);--ink:light-dark(#16171a,#ecebe8);--mute:light-dark(#6b6b70,#9a9aa0);--line:light-dark(#e2e0db,#2a2b2f);--hot:#e5372b;--chip:light-dark(#eceae5,#25262a);--line2:light-dark(#c9c6bf,#3d3e43);--ring:light-dark(rgba(22,23,26,.10),rgba(236,235,232,.16))}
+:root{color-scheme:light dark;--bg:light-dark(#f8f7f5,#0f0f11);--card:light-dark(#ffffff,#18181b);--ink:light-dark(#0d0d0d,#edece9);--mute:light-dark(#737069,#9a9796);--line:light-dark(rgba(13,13,13,.07),rgba(255,255,255,.07));--hot:#e5372b;--chip:light-dark(#f2f1ee,#222225);--line2:light-dark(rgba(13,13,13,.16),rgba(255,255,255,.16));--ring:light-dark(rgba(13,13,13,.08),rgba(237,236,233,.14))}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -568,6 +568,21 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .pcard .km .lib span{border:0;background:var(--pc-chip);color:var(--pc-mute);padding:3px 9px}
 .pcard .km .lib b{color:var(--pc-ink)}
 .pcard .pthumbs .pv,.pcard .pthumbs .pl{background:rgba(13,13,13,.5)}
+/* Site VI pass (Reina 12-17, Cosmos-led): brighter paper, pure-white cards on a hairline + soft lift, frosted header, lighter overlays. */
+:root{--lift:light-dark(0 1px 8px rgba(0,0,0,.05),0 1px 8px rgba(0,0,0,.35));--lift2:light-dark(0 2px 12px rgba(0,0,0,.02),0 4px 16px rgba(0,0,0,.10)) ;--glass:light-dark(rgba(248,247,245,.78),rgba(15,15,17,.72))}
+header{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4)}
+.tabs a{border-radius:999px;font-weight:500;transition:color .15s,background .15s}.tabs a:hover{color:var(--ink)}
+.tabs a.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--lift),inset 0 0 0 1px var(--line)}
+.card,.box,.pcard{border-color:var(--line);box-shadow:var(--lift)}
+.card{border-radius:14px;transition:box-shadow .18s ease,transform .18s ease}.card:hover{box-shadow:var(--lift2);transform:translateY(-1px)}
+.box{border-radius:12px}
+.chip{background:var(--chip);border-color:transparent}
+.filters input,.pill,.trends .row input{border-radius:999px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.pill.set{box-shadow:none}
+.btn{border-radius:999px}
+.drawer{background:rgba(13,13,13,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+
 </style>
 </head>
 <body>
