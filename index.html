@@ -613,6 +613,7 @@ body:has(.drawer:not(.hidden)){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.drawer:not(.hidden),.drawer:not(.hidden) .panel,.nmenu{animation:none}}
 @media(max-width:820px){.nmenu{position:fixed;top:100%;left:12px;right:12px}}
 .tabs{align-items:center}.tabs>a{display:inline-flex;align-items:center;line-height:1.4}.ngrp>summary{line-height:1.4}
+.meta .a{display:flex}.meta .a .ac{min-width:0;overflow:hidden;text-overflow:ellipsis}.meta .a .dt{flex:none;white-space:nowrap}.meta .a .dt::before{content:' · ';white-space:pre}
 </style>
 </head>
 <body>
@@ -769,6 +770,8 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n/1e3) + 'K' : n >= 1e3 ? (n/1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
 const day = (d) => d ? new Date(d).toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'}) : '';
+// Card date (Reina 12-17: always visible): 'Aug 20' this year, 'Aug 20, 2025' otherwise; never cut by a long handle.
+const cardDay = (d) => { const x = new Date(d); if (isNaN(x)) return ''; return x.toLocaleDateString('en-US', x.getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' }); };
 const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : '';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 let unavailable = new Set(); // TikTok videos found deleted or private (table ugc_unavailable)
@@ -988,7 +991,7 @@ function cardHtml(r, note) {
     logoPill(r.platform === 'instagram' ? 'instagram' : r.platform === 'youtube' ? 'youtube' : r.platform === 'facebook' ? 'meta' : 'tiktok') +
     (outlier(r) >= 3 ? '<span class="hit">' + esc(fmtX(outlier(r))) + '</span>' : '') + '</div>' +
     '<div class="meta"><div class="p">' + esc(r.product || 'No product') + '</div>' +
-    '<div class="a">@' + esc(r.account) + ' · ' + esc(day(r.posted_at)) + '</div>' +
+    '<div class="a"><span class="ac">@' + esc(r.account) + '</span>' + (r.posted_at ? '<span class="dt" title="Posted ' + esc(day(r.posted_at)) + '">' + esc(cardDay(r.posted_at)) + '</span>' : '') + '</div>' +
     '<div class="h">' + esc(cleanHook(r.hook)) + '</div>' + (note ? '<div class="note">' + esc(note) + '</div>' : '') + '</div></div>';
 }
 function bindCards(root) {
