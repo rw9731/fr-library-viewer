@@ -705,7 +705,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#hooks" id="tHooks">Templates</a><a href="#inspo" id="tInspo">Inspo</a><details class="ngrp"><summary>Research</summary><div class="nmenu"><a href="#trends" id="tTrends">Trends</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#insights" id="tInsights">User Insights</a></div></details><details class="ngrp"><summary>Agency</summary><div class="nmenu"><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a><a href="#coach" id="tCoach">Coach</a></div></details></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#hooks" id="tHooks">Templates</a><a href="#inspo" id="tInspo">Inspo</a><details class="ngrp"><summary>Research</summary><div class="nmenu"><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a></div></details><details class="ngrp"><summary>Agency</summary><div class="nmenu"><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a><a href="#coach" id="tCoach">Coach</a></div></details></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -3542,7 +3542,8 @@ async function openInspo(id) {
 function route() {
   const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', cch = h === '#coach' || h.startsWith('#memo='), tl = h === '#timelines' || h.startsWith('#tl='), ins = h === '#inspo', v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !cch && !tl && !ins;
   $('vInspo').classList.toggle('hidden', !ins); $('tInspo').classList.toggle('on', ins);
-  $('vTimelines').classList.toggle('hidden', !tl); $('tTimelines').classList.toggle('on', tl); if (!tl) { const tt = document.querySelector('.tltip'); if (tt) tt.hidden = true; }
+  if (tl) { location.replace('https://apps.frcreations.co/timelines/' + (h.startsWith('#tl=') ? h : '')); return; } // Timelines moved to apps.frcreations.co (Reina 12-17 21:08)
+  $('vTimelines').classList.toggle('hidden', !tl); if (!tl) { const tt = document.querySelector('.tltip'); if (tt) tt.hidden = true; }
   $('vCreators').classList.toggle('hidden', !cr); $('tCreators').classList.toggle('on', cr); if (!cr) closeCreator();
   $('vCoach').classList.toggle('hidden', !cch); $('tCoach').classList.toggle('on', cch); if (!cch) closeCoach();
   $('vClients').classList.toggle('hidden', !cl && !cp); $('tClients').classList.toggle('on', cl || cp); $('vInsights').classList.toggle('hidden', !ui && !up); $('tInsights').classList.toggle('on', ui || up);
