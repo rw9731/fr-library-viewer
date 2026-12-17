@@ -1048,7 +1048,7 @@ const pbSpark = (vals) => {
   const pts = v.map((x, i) => x == null ? null : (i / n * 100).toFixed(1) + ',' + (11 - x / mx * 10).toFixed(1)).filter(Boolean).join(' ');
   return '<svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 };
-const pbIt = (v, l, t, extra) => '<span' + (t ? ' title="' + esc(t) + '"' : '') + '><b>' + esc(v) + '</b> ' + esc(l) + (extra || '') + '</span>';
+const pbIt = (v, l, t, extra) => '<span' + (t ? ' title="' + esc(t) + '"' : '') + '><b>' + esc(v) + '</b>' + (String(l).startsWith('/') ? '' : ' ') + esc(l) + (extra || '') + '</span>';
 // Two short lines: company numbers, then our library (UGC hits, creators, ads).
 function pbStats(st, r) {
   const top = [], a = (st && st.app_st) || {};
