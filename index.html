@@ -674,6 +674,11 @@ body:has(.drawer:not(.hidden)){overflow:hidden}
 .cx h3 .k{font-size:13px;letter-spacing:0;font-weight:400}
 .cx .cxst b,.cx .cxst .key b{font-size:15px;font-weight:600}
 .cx .cxst span{font-size:11px}
+.cxnote{margin:10px 0 2px}.cxnote>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);user-select:none}
+.cxnote>summary::-webkit-details-marker{display:none}.cxnote>summary:hover{color:var(--ink)}
+.cxnote>summary::before{content:'';width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);opacity:.7}
+.cxnote[open]>summary::before{transform:rotate(45deg)}
+.cxnote .why{margin-top:8px;font-size:13px;color:var(--mute);max-width:78ch}
 </style>
 </head>
 <body>
@@ -1868,7 +1873,8 @@ function renderCross() {
       ((t.app_roles || []).length || (t.fits || []).length ? '<div class="cxtags">' + ((t.app_roles || []).length ? '<span><i>App as</i> ' + t.app_roles.map((r) => esc(ROLE_L[r] || r)).join(' · ') + '</span>' : '') + ((t.fits || []).length ? '<span><i>Fits</i> ' + t.fits.map((f) => esc(FIT_L[f] || f)).join(' · ') + '</span>' : '') + (t.talking ? '<span><i>Talking</i> ' + esc({ none: 'none', talking: 'yes', either: 'either' }[t.talking] || t.talking) + '</span>' : '') + '</div>' : '') +
       (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
       (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r, 'Posted ' + mon(r.posted_at))).join('') + '</div>' : '') +
-      (t.why || t.sge ? '<div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">' + esc(/^SGE\b/.test(t.sge) ? t.sge : 'SGE: ' + t.sge) + '</span>' : '') + '</div>' : '') +
+      // Evidence + edit notes fold away; the formula above already says what the template is (Reina 12-17).
+      (t.why || t.sge ? '<details class="cxnote"><summary>Evidence &amp; notes</summary><div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">' + esc(/^SGE\b/.test(t.sge) ? t.sge : 'SGE: ' + t.sge) + '</span>' : '') + '</div></details>' : '') +
       '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
       (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
   };
