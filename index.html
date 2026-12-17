@@ -1077,8 +1077,8 @@ function pbStats(st, r) {
     : a.rev_12m ? pbCo(money(+a.rev_12m), 'revenue / yr', appTip + ' · line = monthly revenue', pbSpark(a.monthly)) : '<span></span>';
   const top = [
     rev,
-    // Web-first products (monthly visits x12 above yearly app downloads, or no app data) show site visits instead of downloads (Reina 12-17).
-    st?.monthly_visits && (!a.dl_12m || +st.monthly_visits * 12 > +a.dl_12m) ? pbCo(num(+st.monthly_visits), 'visits / mo', 'Website visits per month' + (st.visits_source ? ' · ' + st.visits_source : '') + (a.dl_12m ? ' · app: ' + num(+a.dl_12m) + ' downloads / yr' : ''))
+    // Monthly site visits whenever we have them; app downloads only when there are no visits (Reina 12-17).
+    st?.monthly_visits ? pbCo(num(+st.monthly_visits), 'visits / mo', 'Website visits per month' + (st.visits_source ? ' · ' + st.visits_source : '') + (a.dl_12m ? ' · app: ' + num(+a.dl_12m) + ' downloads / yr' : ''))
       : a.dl_12m ? pbCo(num(+a.dl_12m), 'downloads / yr', 'iOS + Google Play downloads, last 12 months') : '<span></span>',
     // Raised is the main number (it exists for more apps); valuation rides along in the label when known.
     st?.funding_usd ? pbCo(money(+st.funding_usd), 'raised' + (st.valuation_usd ? ' · ' + money(+st.valuation_usd) + ' val' : ''), [st.last_round, st.last_round_date, st.lead_investors].filter(Boolean).join(' · '))
