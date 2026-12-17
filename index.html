@@ -1069,6 +1069,8 @@ const pbIt = (v, l, t, extra) => '<span' + (t ? ' title="' + esc(t) + '"' : '') 
 // Two short lines: company numbers, then our library (UGC hits, creators, ads).
 const pbCo = (v, l, t, extra) => '<span' + (t ? ' title="' + esc(t) + '"' : '') + '><em><b>' + esc(v) + '</b>' + (extra || '') + '</em><i>' + esc(l) + '</i></span>';
 // Fixed slots so the same number sits in the same place on every card: revenue | app / yr | valuation (or raised); then library pills.
+// Latest monthly visits: last point of the Similarweb history when we have it, else the single stored number.
+const pbVisits = (st) => { const h = st && Array.isArray(st.visits_monthly) ? st.visits_monthly.filter((x) => x && +x.v > 0) : []; return h.length ? +h[h.length - 1].v : st && st.monthly_visits ? +st.monthly_visits : 0; };
 function pbStats(st, r) {
   const a = (st && st.app_st) || {};
   // One revenue number: company-reported first (as in the ranking), app-store 12-month gross only when there is none; the monthly line comes from the app stores.
@@ -1078,7 +1080,7 @@ function pbStats(st, r) {
   const top = [
     rev,
     // Monthly site visits whenever we have them; app downloads only when there are no visits (Reina 12-17).
-    st?.monthly_visits ? pbCo(num(+st.monthly_visits), 'visits / mo', 'Website visits per month' + (st.visits_source ? ' · ' + st.visits_source : '') + (a.dl_12m ? ' · app: ' + num(+a.dl_12m) + ' downloads / yr' : ''))
+    pbVisits(st) ? pbCo(num(pbVisits(st)), 'visits / mo', 'Website visits per month' + (Array.isArray(st.visits_monthly) && st.visits_monthly.length ? ' (latest ' + (st.visits_monthly[st.visits_monthly.length - 1].m || '') + '; line = monthly visits)' : '') + (st.visits_source ? ' · ' + st.visits_source : '') + (a.dl_12m ? ' · app: ' + num(+a.dl_12m) + ' downloads / yr' : ''), Array.isArray(st.visits_monthly) ? pbSpark(st.visits_monthly.map((x) => x && x.v)) : '')
       : a.dl_12m ? pbCo(num(+a.dl_12m), 'downloads / yr', 'iOS + Google Play downloads, last 12 months') : '<span></span>',
     // Raised is the main number (it exists for more apps); valuation rides along in the label when known.
     st?.funding_usd ? pbCo(money(+st.funding_usd), 'raised' + (st.valuation_usd ? ' · ' + money(+st.valuation_usd) + ' val' : ''), [st.last_round, st.last_round_date, st.lead_investors].filter(Boolean).join(' · '))
