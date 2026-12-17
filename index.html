@@ -583,6 +583,8 @@ header{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);
 .drawer{background:rgba(13,13,13,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 
+.crow{display:flex;align-items:center;gap:12px;padding:8px max(3vw,14px) 0}.crow .count{padding:0;flex:1 1 auto}.crow .pill{height:32px;font-size:13px;flex:none}
+.filters{gap:6px}.filters .pill{padding:0 28px 0 12px}.filters .pill::after{right:11px}#q,#aq{flex:1 1 200px}#product,#aproduct{flex:0 1 170px}
 </style>
 </head>
 <body>
@@ -784,6 +786,11 @@ const FIT_L = { any_product: 'Any product', visual_result: 'Visual result', fast
 Object.entries(ROLE_L).forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; $('xRole').appendChild(o); });
 Object.entries(FIT_L).forEach(([k, l]) => { const o = document.createElement('option'); o.value = k; o.textContent = l; $('xFit').appendChild(o); });
 enhancePills(document);
+// Sort sits on the count line, not the filter bar, so the bar stays one row (Reina 12-17).
+[['sort', 'count'], ['asort', 'acount'], ['psort', 'pcount']].forEach(([s, c]) => {
+  const pill = $(s)?.closest('.pill'), cnt = $(c); if (!pill || !cnt) return;
+  const row = document.createElement('div'); row.className = 'crow'; cnt.before(row); row.append(cnt, pill);
+});
 
 const LOADING = '<span class="spin" aria-hidden="true"></span>Loading';
 const skelCards = (n) => Array.from({ length: n }, () => '<div class="card skc" aria-hidden="true"><div class="thumb shim" style="border-radius:0"></div><div class="meta"><div class="shim l w6"></div><div class="shim l w8"></div></div></div>').join('');
