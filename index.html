@@ -215,7 +215,7 @@ details.more2{margin:18px 0}details.more2>summary{font-size:15px;color:var(--mut
 .tlbox text{font-family:Inter,system-ui,sans-serif}
 .tltip{position:fixed;z-index:30;pointer-events:none;max-width:320px;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.18)}
 .tltip .h{display:flex;gap:9px;align-items:center;margin-bottom:5px}.tltip img{width:34px;height:34px;border-radius:8px;flex:0 0 auto}
-.tltip b{font-size:13.5px}.tltip .m{color:var(--mute)}.tltip .r{margin-top:4px}
+.tltip b{font-size:13.5px}.tltip .m{color:var(--mute)}.tltip .r{margin-top:4px}.tltip{--s1:light-dark(#257de0,#338ced)}.tltip .sp{display:block;margin-top:4px;max-width:100%}
 .tlsum{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:6px 0 18px}
 .tlsum>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}.tlsum b{display:block;font-size:13px;margin-bottom:3px}
 .tlrev{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:8px}
@@ -3124,13 +3124,11 @@ async function renderTimelines() {
   const eraL = (e) => { const g = new Set((e.apps || []).map((id) => angOf[String(id)]).filter(Boolean)); g.forEach((a) => onEra.add(a)); return L.filter((l) => g.has(l.angle)); };
   if (hasEra) C.summary.forEach(eraL);
   const LT = hasEra ? L.filter((l) => !onEra.has(l.angle)) : L;
-  const revApps = A.filter((x) => Array.isArray(x.monthly) && x.rev_12m).sort((p, q) => q.rev_12m - p.rev_12m);
   w.innerHTML = '<h1>Category timelines</h1><div class="gintro">When each positioning angle appeared, who copied it and who made money.</div>' +
     '<div class="tlhead"><select id="tlCat" aria-label="Category">' + cats.map((c) => '<option' + (c.category === C.category ? ' selected' : '') + '>' + esc(c.category) + '</option>').join('') + '</select>' +
     '<span class="count" style="padding:0">' + A.length + ' apps · ' + L.length + ' angles</span></div>' +
     (hasEra ? '<div class="tlera" id="tlEra"></div><div class="tlsum sm">' + C.summary.slice().sort((p, q) => String(p.from || '').localeCompare(String(q.from || ''))).map((x) => '<div><b>' + esc(x.h) + '</b>' + esc(x.t) + tlEraStats(eraL(x)) + '</div>').join('') + '</div>' : '') +
     (hasEra ? '' : '<div class="tlleg"><span><i style="background:var(--s1)"></i>Has Sensor Tower revenue (global top 1000)</span><span><i style="background:var(--mute);opacity:.45"></i>No revenue data</span><span><i style="border:2px solid var(--ink);width:8px;height:8px"></i>In a US top-100 chart now</span><span><i style="border:1.5px dashed var(--mute);width:8px;height:8px"></i>Older app renamed into the angle</span><span>Dot size: US App Store ratings, log scale</span></div><div class="tlbox" id="tlBox"></div>') +
-    (revApps.length ? '<div class="sechead"><h2>Monthly revenue</h2><span>Sensor Tower, global app-store gross, iOS + Google Play, Dec 2025 to Nov 2026 · each card on its own scale</span></div><div class="tlrev">' + revApps.map((x) => tlSpark(x)).join('') + '</div>' : '') +
     (LT.length ? '<div class="sechead"><h2>' + (hasEra ? 'Other angles' : 'Angles') + '</h2><span>' + (hasEra ? 'smaller angles not on the era axis' : 'first app, copies and the biggest player in each lane') + '</span></div>' +
     '<table class="sk"><thead><tr><th>Angle</th><th>Since</th><th>First app</th><th class="n">Apps</th><th class="n">New since 2025</th><th>Biggest by ratings</th><th>Revenue (12 mo)</th></tr></thead><tbody>' +
     LT.map((l) => '<tr><td><b>' + esc(l.angle) + '</b><div class="m" style="color:var(--mute);font-size:12px">' + esc(blurb[l.angle] || '') + '</div></td><td>' + esc(tlMon(l.first.released)) + '</td><td>' + esc(l.first.name) + '</td><td class="n">' + l.xs.length + '</td><td class="n">' + l.n25 + '</td><td>' + esc(l.big.name) + ' · ' + num(l.big.ratings) + '</td><td>' + (l.rev.length ? l.rev.map((x) => esc(x.name.split(/[:\-–]/)[0].trim()) + ' ' + money(x.rev_12m)).join(', ') : '<span style="color:var(--mute)">below top 1000</span>') + '</td></tr>').join('') + '</tbody></table>' : '') +
@@ -3179,12 +3177,44 @@ function tlDrawEras(C, A) {
       const x = it.x, top = L.top + 10 + it.r * (IH + 6), name = lab[x.app_id] || x.name.split(/[:\-–·]/)[0].trim();
       ln += '<line x1="' + it.px.toFixed(1) + '" y1="' + (top + IH - 4) + '" x2="' + it.cx.toFixed(1) + '" y2="' + base + '"/>';
       h += '<div class="pd" style="left:' + it.cx.toFixed(1) + 'px;top:' + base + 'px"></div>';
-      h += '<a class="ap' + (x.rev_12m ? ' rev' : '') + '" style="left:' + it.px.toFixed(1) + 'px;top:' + top + 'px" target="_blank" rel="noopener" href="' + esc(tlStore(x.app_id)) + '" title="' + esc(x.name + ' · launched ' + tlMon(x.released) + (x.ratings ? ' · ' + num(x.ratings) + ' US ratings' : '') + (x.rev_12m ? ' · ' + money(x.rev_12m) + ' in 12 months' : '')) + '">' +
+      h += '<a class="ap' + (x.rev_12m ? ' rev' : '') + '" style="left:' + it.px.toFixed(1) + 'px;top:' + top + 'px" target="_blank" rel="noopener" data-id="' + esc(x.app_id) + '" aria-label="' + esc(x.name + ', launched ' + tlMon(x.released) + (x.rev_12m ? ', ' + money(x.rev_12m) + ' in 12 months' : '')) + '" href="' + esc(tlStore(x.app_id)) + '">' +
         (safeUrl(x.icon) ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.icon) + '">' : '<img alt="">') + '<b>' + esc(name) + '</b><span>' + esc(mon(x.released)) + ' · <i>' + (x.rev_12m ? money(x.rev_12m) + '/yr' : x.ratings ? tlK(x.ratings) : 'game') + '</i></span></a>';
     });
   });
   box.innerHTML = '<div class="in" style="width:' + W + 'px;height:' + H + 'px"><svg class="cn" width="' + W + '" height="' + H + '" aria-hidden="true">' + grid + ln + '</svg>' + h +
-    '<div class="cap">Each lane is one positioning era · band = when it started (fades if still going) · logos = key apps at their launch dates · blue ring = has 12-month revenue, otherwise US ratings · axis compressed before 2023</div></div>';
+    '<div class="cap">Each lane is one positioning era · band = when it started (fades if still going) · logos = key apps at their launch dates · blue ring = has 12-month revenue, otherwise US ratings · hover a logo for monthly revenue · axis compressed before 2023</div></div>';
+  tlHoverCards(box, byId);
+}
+// Hover card on an era-axis logo: 12-month revenue, monthly sparkline, Nov run-rate and change vs Aug (replaces the old Monthly revenue section, Reina 2026-12-17).
+function tlTrend(m) {
+  if (!Array.isArray(m) || !m[11]) return '';
+  const nov = m[11], aug = m[8] || 0;
+  const ch = aug >= 1 ? (nov / aug >= 1.5 ? (nov / aug).toFixed(1) + '× vs Aug' : (nov >= aug ? '+' : '') + Math.round((nov / aug - 1) * 100) + '% vs Aug') : 'new since Aug';
+  return 'Nov ' + money(nov * 1e3) + '/mo · ' + ch;
+}
+function tlMiniSpark(m) {
+  const W = 268, H = 48, mx = Math.max(...m.map((v) => v || 0), 1), pts = m.map((v, k) => [4 + k * (W - 8) / 11, H - 5 - ((v || 0) / mx) * (H - 14)]);
+  const last = pts[11];
+  return '<svg class="sp" width="' + W + '" height="' + H + '" aria-hidden="true"><line x1="4" x2="' + (W - 4) + '" y1="' + (H - 5) + '" y2="' + (H - 5) + '" stroke="var(--line)"/>' +
+    '<polyline fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" points="' + pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '"/>' +
+    '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.5" fill="var(--s1)"/>' +
+    '<text x="4" y="9" font-size="10" fill="var(--mute)">peak ' + money(mx * 1e3) + '/mo</text><text x="' + (W - 4) + '" y="9" font-size="10" fill="var(--mute)" text-anchor="end">Dec 2025 to Nov 2026</text></svg>';
+}
+function tlHoverCards(box, byId) {
+  let tip = document.querySelector('.tltip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tltip'; tip.hidden = true; document.body.appendChild(tip); }
+  const show = (el, ev) => { const x = byId[el.dataset.id]; if (!x) return;
+    const m = Array.isArray(x.monthly) && x.rev_12m ? x.monthly : null;
+    tip.innerHTML = '<div class="h">' + (safeUrl(x.icon) ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(x.icon) + '">' : '') + '<div><b>' + esc(x.name) + '</b><div class="m">' + esc(x.developer || '') + '</div></div></div>' +
+      '<div>Launched ' + esc(tlMon(x.released)) + (x.ratings ? ' · ' + num(x.ratings) + ' US ratings' : '') + '</div>' +
+      (x.rev_12m ? '<div class="r"><b>' + money(x.rev_12m) + '</b> in 12 months' + (x.ios_12m ? ' · iOS ' + money(x.ios_12m) : '') + (x.gp_12m ? ' · Android ' + money(x.gp_12m) : '') + '</div>' : '<div class="m r">No revenue in our Sensor Tower data</div>') +
+      (m ? '<div class="r"><b>' + esc(tlTrend(m)) + '</b></div>' + tlMiniSpark(m) : '') +
+      (x.note ? '<div class="m r">' + esc(x.note) + '</div>' : '');
+    tip.hidden = false; const rc = el.getBoundingClientRect(), px = ev && ev.clientX ? ev.clientX : rc.left + rc.width / 2, py = ev && ev.clientY ? ev.clientY : rc.bottom;
+    const tw = tip.offsetWidth, th = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, px + 14)) + 'px'; tip.style.top = (py + th + 20 > window.innerHeight ? py - th - 12 : py + 16) + 'px'; };
+  box.querySelectorAll('a.ap').forEach((el) => {
+    el.addEventListener('mousemove', (e) => show(el, e)); el.addEventListener('focus', () => show(el));
+    el.addEventListener('mouseleave', () => tip.hidden = true); el.addEventListener('blur', () => tip.hidden = true);
+  });
 }
 function tlSpark(x) {
   const m = x.monthly, W = 230, H = 64, mx = Math.max(...m.map((v) => v || 0), 1), pts = m.map((v, k) => v == null ? null : [6 + k * (W - 12) / 11, H - 6 - (v / mx) * (H - 14)]);
