@@ -1068,7 +1068,9 @@ function pbStats(st, r) {
   const top = [
     rev,
     a.dl_12m ? pbCo(num(+a.dl_12m), 'downloads / yr', 'iOS + Google Play downloads, last 12 months') : '<span></span>',
-    st?.valuation_usd ? pbCo(money(+st.valuation_usd), 'valuation') : st?.funding_usd ? pbCo(money(+st.funding_usd), 'raised') : '<span></span>',
+    // Raised is the main number (it exists for more apps); valuation rides along in the label when known.
+    st?.funding_usd ? pbCo(money(+st.funding_usd), 'raised' + (st.valuation_usd ? ' · ' + money(+st.valuation_usd) + ' val' : ''), [st.last_round, st.last_round_date, st.lead_investors].filter(Boolean).join(' · '))
+      : st?.valuation_usd ? pbCo(money(+st.valuation_usd), 'valuation') : '<span></span>',
   ];
   if (top.every((x) => x === '<span></span>')) top.length = 0;
   const lib = r && (+r.ugc_hits || +r.ads_n) ? [pbIt(num(+r.ugc_hits || 0), 'UGC hits', 'UGC videos in our library'), pbIt(num(+r.ugc_accts || 0), 'creators', 'Accounts posting UGC for it'), pbIt(num(+r.ads_n || 0), 'ads', 'Ads tracked (BigSpy)')] : [];
