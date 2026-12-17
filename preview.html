@@ -659,6 +659,9 @@ body:has(.drawer:not(.hidden)){overflow:hidden}
 .cx .acts .btn.ghost,.tr .acts .btn.ghost{height:auto;padding:0;background:none;border:0;border-radius:0;font-weight:500;font-size:13.5px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
 .cx .acts .btn.ghost:hover{text-decoration-color:currentColor}
 .ppre .kpis .kpi{display:flex;flex-direction:column;gap:6px}
+.tcard .tt>.tag+.tag::before{order:-2}
+.tcard .tt>.tag.acc-live{color:var(--ink)}
+.toc button.sub{padding-top:3px;padding-bottom:3px;margin:2px 0;max-height:calc(2.6em + 6px)}
 </style>
 </head>
 <body>
@@ -1416,7 +1419,7 @@ async function renderProfile(name) {
   // Reina 12-16: how many accounts post it, and how many did in the last 60 days
   const acctTag = (t, cr) => { if (!cr || !cr.n_accounts || !(t.organic_videos || 0)) return '';
     const r = cr.n_accounts_60d;
-    return '<span class="tag' + (r >= 3 ? ' rc-live' : r ? '' : ' rc-dim') + '" title="' + esc((cr.n_posts_60d || 0) + ' posts in the last 60 days') + '">' + esc(cr.n_accounts + ' accounts' + (r != null ? ' · ' + r + ' posted in last 60d' : '')) + '</span>'; };
+    return '<span class="tag' + (r >= 3 ? ' acc-live' : r ? '' : ' rc-dim') + '" title="' + esc((cr.n_posts_60d || 0) + ' posts in the last 60 days') + '">' + esc(cr.n_accounts + ' accounts' + (r != null ? ' · ' + r + ' posted in last 60d' : '')) + '</span>'; };
   // Reina 12-16: when this app first used the play, and who started the cross-app template it belongs to (who copied whom)
   // Reina 12-17: first used -> last used in one field, right next to the title
   const lifeTag = (t, cr) => { const f = cr && cr.first_post_date, l = t.last_post_date || t.ad_last_seen; if (!f && !l) return '';
