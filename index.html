@@ -139,11 +139,14 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:12px max(3vw,14px) 40px}
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .pcard:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-.pcard b{font-size:16px}.pcard .pos{color:var(--mute);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.pcard .km{margin-top:4px;display:flex;flex-direction:column;gap:7px;font-variant-numeric:tabular-nums}
-.pcard .km .co{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;font-size:11.5px;color:var(--mute)}
-.pcard .km .co b{font-size:15.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink);margin-right:3px}
-.pcard .km .lib{display:flex;flex-wrap:wrap;gap:5px}
+.pcard b{font-size:16px}.pcard .pos{color:var(--mute);font-size:13px;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcard .km{margin-top:auto;padding-top:6px;display:flex;flex-direction:column;gap:9px;font-variant-numeric:tabular-nums}
+.pcard .km .co{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.pcard .km .co>span{min-width:0;display:flex;flex-direction:column}
+.pcard .km .co em{font-style:normal;display:flex;align-items:center;white-space:nowrap}
+.pcard .km .co b{font-size:15.5px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.pcard .km .co i{font-style:normal;font-size:11px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .km .lib{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}.pcard .km .lib span{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pcard .km .lib span{font-size:11.5px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .pcard .km .lib b{font-size:12px;font-weight:600;color:var(--ink);margin-right:3px}
 .pcard .km svg{width:28px;height:10px;margin-left:5px;opacity:.65;overflow:visible;align-self:center}
@@ -1054,12 +1057,16 @@ const pbSpark = (vals) => {
 };
 const pbIt = (v, l, t, extra) => '<span' + (t ? ' title="' + esc(t) + '"' : '') + '><b>' + esc(v) + '</b>' + esc(l) + (extra || '') + '</span>';
 // Two short lines: company numbers, then our library (UGC hits, creators, ads).
+const pbCo = (v, l, t, extra) => '<span' + (t ? ' title="' + esc(t) + '"' : '') + '><em><b>' + esc(v) + '</b>' + (extra || '') + '</em><i>' + esc(l) + '</i></span>';
+// Fixed slots so the same number sits in the same place on every card: revenue | app / yr | valuation (or raised); then library pills.
 function pbStats(st, r) {
-  const top = [], a = (st && st.app_st) || {};
-  if (st?.revenue_usd) top.push(pbIt(money(+st.revenue_usd), pbRevLbl(st.revenue_metric), st.revenue_metric));
-  if (a.rev_12m) top.push(pbIt(money(+a.rev_12m), 'app / yr', 'App store gross spend, iOS + Google Play, last 12 months' + (a.dl_12m ? ', ' + num(+a.dl_12m) + ' downloads' : '') + '; line = monthly revenue', pbSpark(a.monthly)));
-  if (st?.valuation_usd) top.push(pbIt(money(+st.valuation_usd), 'valuation'));
-  else if (st?.funding_usd) top.push(pbIt(money(+st.funding_usd), 'raised'));
+  const a = (st && st.app_st) || {};
+  const top = [
+    st?.revenue_usd ? pbCo(money(+st.revenue_usd), pbRevLbl(st.revenue_metric), st.revenue_metric) : '<span></span>',
+    a.rev_12m ? pbCo(money(+a.rev_12m), 'app / yr', 'App store gross spend, iOS + Google Play, last 12 months' + (a.dl_12m ? ', ' + num(+a.dl_12m) + ' downloads' : '') + '; line = monthly revenue', pbSpark(a.monthly)) : '<span></span>',
+    st?.valuation_usd ? pbCo(money(+st.valuation_usd), 'valuation') : st?.funding_usd ? pbCo(money(+st.funding_usd), 'raised') : '<span></span>',
+  ];
+  if (top.every((x) => x === '<span></span>')) top.length = 0;
   const lib = r && (+r.ugc_hits || +r.ads_n) ? [pbIt(num(+r.ugc_hits || 0), 'UGC hits', 'UGC videos in our library'), pbIt(num(+r.ugc_accts || 0), 'creators', 'Accounts posting UGC for it'), pbIt(num(+r.ads_n || 0), 'ads', 'Ads tracked (BigSpy)')] : [];
   const rows = [top.length ? '<div class="co">' + top.join('') + '</div>' : '', lib.length ? '<div class="lib">' + lib.join('') + '</div>' : ''].filter(Boolean);
   return rows.length ? '<div class="km">' + rows.join('') + '</div>' : '';
