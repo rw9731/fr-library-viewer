@@ -585,6 +585,33 @@ header{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);
 
 .crow{display:flex;align-items:center;gap:12px;padding:8px max(3vw,14px) 0}.crow .count{padding:0;flex:1 1 auto}.crow .pill{height:32px;font-size:13px;flex:none}
 .filters{gap:6px}.filters .pill{padding:0 28px 0 12px}.filters .pill::after{right:11px}#q,#aq{flex:1 1 200px}#product,#aproduct{flex:0 1 170px}
+
+/* UX pass (Reina 12-17) */
+.ngrp{position:relative}.ngrp>summary{list-style:none;cursor:pointer;padding:7px 10px;border-radius:999px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap;user-select:none;transition:color .15s,background .15s}
+.ngrp>summary::-webkit-details-marker{display:none}.ngrp>summary:hover{color:var(--ink)}
+.ngrp>summary::after{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);opacity:.6}
+.ngrp[open]>summary::after{transform:translateY(1px) rotate(225deg)}
+.ngrp:has(a.on)>summary{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--lift),inset 0 0 0 1px var(--line)}
+.nmenu{position:absolute;top:calc(100% + 8px);left:0;min-width:180px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--lift2);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:30;animation:nmenu .14s ease-out}
+@keyframes nmenu{from{opacity:0;transform:translateY(-4px)}}
+.tabs .nmenu a,.tabs .nmenu a.on{border-radius:9px;padding:8px 10px;box-shadow:none;background:none;font-weight:500}
+.tabs .nmenu a:hover{background:var(--chip);color:var(--ink)}.tabs .nmenu a.on{background:var(--chip);color:var(--ink);font-weight:600}
+.pill.set{background:var(--chip);border-color:transparent;color:var(--ink);padding-right:30px}.pill.set .pl{color:var(--mute);opacity:1}
+.pill.set::after{display:none}
+.pill .px{display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:1;width:20px;height:20px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:15px;line-height:1;padding:0;cursor:pointer}
+.pill.set .px{display:grid;place-items:center}.pill .px:hover{background:var(--line);color:var(--ink)}
+.meta .p{letter-spacing:-.01em}.meta .a{font-variant-numeric:tabular-nums}
+.meta .h{color:color-mix(in srgb,var(--ink) 72%,transparent);font-size:12.5px}
+.stat b,.stat .v,.count,.kpis,.cot td{font-variant-numeric:tabular-nums}
+.empty-st{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:72px 20px;text-align:center;color:var(--mute);font-size:14px}
+.empty-st b{color:var(--ink);font-size:16px;font-weight:600}.empty-st .btn{margin-top:10px;height:36px;padding:0 16px;font-size:13px}
+.skl{padding:4px 0}.skl .l{height:11px;margin-top:10px;border-radius:6px}.skl .l.w6{width:60%}.skl .l.w8{width:85%}
+@keyframes dfade{from{opacity:0}}@keyframes dslide{from{transform:translateX(28px);opacity:.5}}
+.drawer:not(.hidden){animation:dfade .16s ease-out}.drawer:not(.hidden) .panel{animation:dslide .24s cubic-bezier(.2,.8,.2,1);box-shadow:-12px 0 40px rgba(0,0,0,.12)}
+body:has(.drawer:not(.hidden)){overflow:hidden}
+@media(prefers-reduced-motion:reduce){.drawer:not(.hidden),.drawer:not(.hidden) .panel,.nmenu{animation:none}}
+@media(max-width:820px){.nmenu{position:fixed;top:100%;left:12px;right:12px}}
+.tabs{align-items:center}.tabs>a{display:inline-flex;align-items:center;line-height:1.4}.ngrp>summary{line-height:1.4}
 </style>
 </head>
 <body>
@@ -610,7 +637,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 <header>
   <div class="top">
     <div class="brand"><span class="fr">FR</span><span class="cr"> Creations</span><span class="lib">Library</span></div>
-    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#hooks" id="tHooks">Templates</a><a href="#inspo" id="tInspo">Inspo</a><a href="#trends" id="tTrends">Trends</a><a href="#insights" id="tInsights">User Insights</a><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a><a href="#coach" id="tCoach">Coach</a></nav>
+    <nav class="tabs"><a href="#videos" id="tVideos">UGC</a><a href="#ads" id="tAds">Ads</a><a href="#playbooks" id="tPlaybooks">Playbooks</a><a href="#hooks" id="tHooks">Templates</a><a href="#inspo" id="tInspo">Inspo</a><details class="ngrp"><summary>Research</summary><div class="nmenu"><a href="#trends" id="tTrends">Trends</a><a href="#timelines" id="tTimelines">Timelines</a><a href="#insights" id="tInsights">User Insights</a></div></details><details class="ngrp"><summary>Agency</summary><div class="nmenu"><a href="#clients" id="tClients">Clients</a><a href="#creators" id="tCreators">Creators</a><a href="#coach" id="tCoach">Coach</a></div></details></nav>
     <div class="who"><span id="me"></span><button class="link" id="out">Sign out</button></div>
   </div>
   <div class="filters" id="filterBar">
@@ -737,7 +764,7 @@ const fmtER = (x) => (x * 100).toFixed(x >= 0.1 ? 0 : 1) + '%';
 const fmtX = (x) => x >= 1000 ? '999+×' : Math.round(x) + '×';
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n/1e3) + 'K' : String(n);
+const num = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e4 ? Math.round(n/1e3) + 'K' : n >= 1e3 ? (n/1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
 const day = (d) => d ? new Date(d).toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'}) : '';
 const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u)) ? u : '';
 const sb = supabase.createClient(SB_URL, SB_KEY);
@@ -765,6 +792,7 @@ function enhancePills(root) {
     w.innerHTML = '<span class="pl"></span><span class="pv"></span>'; w.querySelector('.pl').textContent = PILL[sel.id];
     if (V_HIDE.has(sel.id)) w.classList.add('hideIdle'); // dropped from the UGC bar (Reina 2026-12-14); shows only when a Trends/Story link sets it
     sel.before(w); w.appendChild(sel);
+    if (!/ sortp| modep/.test(w.className)) { const x = document.createElement('button'); x.type = 'button'; x.className = 'px'; x.setAttribute('aria-label', 'Clear ' + PILL[sel.id]); x.textContent = '×'; x.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); sel.selectedIndex = 0; sel.dispatchEvent(new Event('change')); }); w.appendChild(x); }
     sel.addEventListener('change', () => { syncPill(sel); syncResets(); }); syncPill(sel);
   });
 }
@@ -792,7 +820,54 @@ enhancePills(document);
   const row = document.createElement('div'); row.className = 'crow'; cnt.before(row); row.append(cnt, pill);
 });
 
+// ── UX pass (Reina 12-17) ──
+function emptyState(bar, what) {
+  const active = barActive($(bar));
+  return '<div class="empty-st"><b>No ' + what + ' match' + (active ? ' these filters' : '') + '</b><span>' + (active ? 'Loosen a filter or clear them all.' : 'Nothing here yet.') + '</span>' + (active ? '<button class="btn ghost" data-clear="' + bar + '">Clear filters</button>' : '') + '</div>';
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-clear]'); if (b) document.querySelector('.reset[data-bar="' + b.dataset.clear + '"]')?.click(); });
+// Filters live in the URL (?q=…&platform=…), so a shared link opens the same view.
+const urlEls = () => [...document.querySelectorAll('#filterBar input[id],#filterBar select[id],#adFilterBar input[id],#adFilterBar select[id],#pbFilterBar input[id],#sort,#asort,#psort')];
+function syncUrl() {
+  const sp = new URLSearchParams();
+  urlEls().forEach((el) => { const v = String(el.value || '').trim(); if (!v || (el.tagName === 'SELECT' && el.selectedIndex <= 0)) return; sp.set(el.id, v); });
+  const qs = sp.toString(), url = location.pathname + (qs ? '?' + qs : '') + location.hash;
+  if (url !== location.pathname + location.search + location.hash) try { history.replaceState(history.state, '', url); } catch { /* file:// or sandbox */ }
+}
+(function restoreUrl() {
+  const sp = new URLSearchParams(location.search), ok = new Set(urlEls());
+  sp.forEach((v, id) => {
+    const el = document.getElementById(id); if (!el || !ok.has(el)) return;
+    if (el.tagName === 'SELECT' && ![...el.options].some((o) => o.value === v)) {
+      // Option lists fill in after load: hold the value until its real option arrives.
+      const tmp = new Option(v, v); tmp.dataset.tmp = '1'; el.add(tmp);
+      const mo = new MutationObserver(() => { const real = [...el.options].find((o) => o.value === v && !o.dataset.tmp); if (real) { tmp.remove(); el.value = v; syncPill(el); mo.disconnect(); } });
+      mo.observe(el, { childList: true });
+    }
+    el.value = v;
+  });
+  refreshPills();
+})();
+// Nav groups: one open at a time, close on pick / outside click / Esc.
+document.querySelectorAll('.ngrp').forEach((d) => d.addEventListener('toggle', () => { if (d.open) document.querySelectorAll('.ngrp[open]').forEach((o) => { if (o !== d) o.open = false; }); }));
+document.addEventListener('click', (e) => { document.querySelectorAll('.ngrp[open]').forEach((d) => { if (!d.contains(e.target) || e.target.closest('.nmenu a')) d.open = false; }); });
+// Keys: / jumps to search; ← → step through cards while the drawer is open.
+const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.querySelectorAll('.ngrp[open]').forEach((d) => { d.open = false; });
+  if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+  const dr = !$('drawer').classList.contains('hidden');
+  if (e.key === '/' && !dr) {
+    const s = [...document.querySelectorAll('header input[type=search], main:not(.hidden) input[type=search]')].find((x) => x.offsetParent);
+    if (s) { e.preventDefault(); s.focus(); s.select(); }
+  } else if (dr && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && curCard && curCard.isConnected) {
+    let n = curCard; do { n = e.key === 'ArrowRight' ? n.nextElementSibling : n.previousElementSibling; } while (n && !(n.classList.contains('card') && !n.classList.contains('skc')));
+    if (n) { e.preventDefault(); n.scrollIntoView({ block: 'nearest' }); openCard(n); }
+  }
+});
+
 const LOADING = '<span class="spin" aria-hidden="true"></span>Loading';
+const SKL = '<div class="skc skl" aria-busy="true" aria-label="Loading"><div class="shim l w6"></div><div class="shim l w8"></div><div class="shim l w8"></div><div class="shim l w6"></div></div>';
 const skelCards = (n) => Array.from({ length: n }, () => '<div class="card skc" aria-hidden="true"><div class="thumb shim" style="border-radius:0"></div><div class="meta"><div class="shim l w6"></div><div class="shim l w8"></div></div></div>').join('');
 const skelPb = (n) => Array.from({ length: n }, () => '<div class="pcard skc" aria-hidden="true"><div class="pthumbs">' + '<div class="shim" style="aspect-ratio:9/16"></div>'.repeat(3) + '</div><div class="shim l w6"></div><div class="shim l w8"></div><div class="shim l w8"></div></div>').join('');
 function show(id) { ['booting','login','denied','app'].forEach((x) => $(x).classList.toggle('hidden', x !== id)); }
@@ -928,7 +1003,7 @@ function vCount() {
 }
 async function loadVideos(reset) {
   if (!reset && loading) return;
-  const my = reset ? ++vSeq : vSeq; loading = true; refreshPills();
+  const my = reset ? ++vSeq : vSeq; loading = true; refreshPills(); if (reset) syncUrl();
   if (reset) {
     offset = 0; total = null; $('grid').innerHTML = skelCards(12); $('count').innerHTML = LOADING;
     buildQuery('video_id', 'head').then(({ count }) => { if (my !== vSeq) return; total = count ?? 0; if (!loading) vCount(); });
@@ -937,7 +1012,7 @@ async function loadVideos(reset) {
   if (my !== vSeq) return; // a newer search or filter replaced this one
   loading = false;
   if (error) { $('grid').innerHTML = ''; $('count').textContent = 'Could not load: ' + error.message; return; }
-  if (reset) $('grid').innerHTML = '';
+  if (reset) $('grid').innerHTML = reset && !data.length ? emptyState('filterBar', 'videos') : '';
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => cardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('grid').appendChild(tmp.firstChild);
   offset += data.length;
@@ -1004,7 +1079,7 @@ function aCount() {
 }
 async function loadAds(reset) {
   if (!reset && aLoading) return;
-  const my = reset ? ++aSeq : aSeq; aLoading = true; refreshPills();
+  const my = reset ? ++aSeq : aSeq; aLoading = true; refreshPills(); if (reset) syncUrl();
   if (reset) {
     aOffset = 0; aTotal = null; $('agrid').innerHTML = skelCards(12); $('acount').innerHTML = LOADING;
     buildAdQuery('head').then(({ count }) => { if (my !== aSeq) return; aTotal = count ?? 0; if (!aLoading) aCount(); });
@@ -1013,7 +1088,7 @@ async function loadAds(reset) {
   if (my !== aSeq) return;
   aLoading = false;
   if (error) { $('agrid').innerHTML = ''; $('acount').textContent = 'Could not load: ' + error.message; return; }
-  if (reset) $('agrid').innerHTML = '';
+  if (reset) $('agrid').innerHTML = reset && !data.length ? emptyState('adFilterBar', 'ads') : '';
   const tmp = document.createElement('div'); tmp.innerHTML = data.map((r) => adCardHtml(r)).join('');
   bindCards(tmp); while (tmp.firstChild) $('agrid').appendChild(tmp.firstChild);
   aOffset += data.length;
@@ -1142,6 +1217,7 @@ function pbStats(st, r) {
   return rows.length ? '<div class="km">' + rows.join('') + '</div>' : '';
 }
 function renderPlaybooks() {
+  syncUrl();
   const q = $('pq').value.trim().toLowerCase();
   const by = $('psort').value;
   const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.vp, p.go_to_formats, p.hooks].join(' ').toLowerCase().includes(q))
@@ -1184,7 +1260,7 @@ function fitOv() {
 window.addEventListener('resize', () => { clearTimeout(window.__ovT); window.__ovT = setTimeout(fitOv, 150); });
 async function renderProfile(name) {
   window.scrollTo(0, 0);
-  $('prof').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  $('prof').innerHTML = SKL;
   if (!playbooks.length) { const { data } = await sb.from('playbooks').select('*'); playbooks = data || []; }
   const p = playbooks.find((x) => x.product === name) || { product: name };
   const [tpls, ads, adCount, ugc, ugcCount, bpg, bc, , pacc, plays, ovr, mcand, tacc] = await Promise.all([
@@ -1416,7 +1492,8 @@ $('amore').addEventListener('click', () => loadAds(false));
 const aio = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('amore').classList.contains('hidden')) loadAds(false); });
 aio.observe($('amore'));
 
-function openCard(c) { if (c.dataset.i) openInspo(+c.dataset.i); else if (c.dataset.k) openAd(c.dataset.k); else openVideo(c.dataset.p, c.dataset.v); }
+let curCard = null;
+function openCard(c) { curCard = c; if (c.dataset.i) openInspo(+c.dataset.i); else if (c.dataset.k) openAd(c.dataset.k); else openVideo(c.dataset.p, c.dataset.v); }
 document.addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) openCard(c); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
@@ -1436,7 +1513,7 @@ const S = (label, v) => '<div class="stat"><b>' + esc(v) + '</b><span>' + label 
 async function openAd(k) {
   const [src, key] = k.split('|');
   $('drawer').classList.remove('hidden');
-  $('player').innerHTML = ''; $('info').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  $('player').innerHTML = ''; $('info').innerHTML = SKL;
   const { data: r, error } = await sb.from('ads').select('*').eq('source', src).eq('ad_key', key).single();
   if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
   const vid = safeUrl(r.video_url), img = safeUrl(r.preview_url);
@@ -1462,7 +1539,7 @@ async function openAd(k) {
 
 async function openVideo(p, v) {
   $('drawer').classList.remove('hidden');
-  $('player').innerHTML = ''; $('info').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  $('player').innerHTML = ''; $('info').innerHTML = SKL;
   const [{ data: r, error }, { data: w }] = await Promise.all([
     sb.from('ugc').select('*').eq('platform', p).eq('video_id', v).single(),
     sb.from('ugc_watch').select('status,role,first_3s,hook_emotion,tension,app_entry,vs_baseline,mechanism,why_viral').eq('platform', p).eq('video_id', v).maybeSingle()
@@ -1533,7 +1610,7 @@ $('sndBox').addEventListener('toggle', loadSounds);
 // ---- External trends (memes / formats / sounds found by Grokbot daily; table public.trends_external) ----
 let EXT = null;
 async function loadExtTrends() {
-  $('extList').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  $('extList').innerHTML = SKL;
   // trends_external_v (2026-12-05): kind_norm and circle come from trend_overrides (relabels survive the Sheet sync), first_seen per trend across days.
   const since = new Date(Date.now() - 21 * 864e5).toISOString().slice(0, 10);
   const { data, error } = await sb.from('trends_external_v').select('*').gte('seen_date', since).order('seen_date', { ascending: false }).limit(800);
@@ -1635,7 +1712,7 @@ async function loadHooks() {
 }
 // Memes creators named (hook_templates layer 'trend') moved from Templates to the Trends tab (Reina 2026-12-04: templates are not trends)
 async function loadLibMemes() {
-  $('libMemes').innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  $('libMemes').innerHTML = SKL;
   await loadHT();
   const list = [...HT.values()].filter((t) => layerOf(t) === 'trend').sort((a, b) => (b.brands || 0) - (a.brands || 0) || (b.ugc_views || 0) - (a.ugc_views || 0));
   if (!list.length) { $('libMemes').innerHTML = '<p class="count" style="padding:0">None yet.</p>'; return; }
@@ -1738,7 +1815,7 @@ function renderCross() {
 async function crossMore(btn, kind) {
   const box = btn.closest('.cx').querySelector('.cxmore'), key = btn.dataset.cv || btn.dataset.ca;
   if (box.dataset.open === kind) { box.innerHTML = ''; box.dataset.open = ''; return; }
-  box.dataset.open = kind; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  box.dataset.open = kind; box.innerHTML = SKL;
   if (kind === 'ads') {
     const { data, error } = await sb.from('cross_template_ads').select('*').eq('template_key', key).order('est_impressions', { ascending: false, nullsFirst: false }).limit(120);
     if (error) { box.textContent = 'Could not load: ' + error.message; return; }
@@ -1788,7 +1865,7 @@ $('tSeg').addEventListener('click', (e) => { const b = e.target.closest('button'
 
 let ADTPL = null, ADTPL_ADS = new Map(), ADTPL_BOTH = [];
 async function loadAdTpl() {
-  const box = $('tplAds'); box.dataset.loaded = '1'; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const box = $('tplAds'); box.dataset.loaded = '1'; box.innerHTML = SKL;
   const [sRes, xRes] = await Promise.all([
     sb.from('ad_skeleton_cards').select('*'),
     sb.from('cross_templates').select('key,name,status,n_ads,top_ad_impressions,n_ugc,n_apps').gt('n_ads', 0).in('status', ['template', 'watch']).order('top_ad_impressions', { ascending: false, nullsFirst: false }),
@@ -1884,7 +1961,7 @@ function aiPromptHtml(p) {
       '<pre>' + esc(p.prompt) + '</pre>' + (runs ? '<div class="aprt"><h5>Test runs</h5>' + runs + '</div>' : '') + '</div></div>';
 }
 async function loadAiTpl() {
-  const box = $('tplAi'); box.dataset.loaded = '1'; box.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const box = $('tplAi'); box.dataset.loaded = '1'; box.innerHTML = SKL;
   const [{ data, error }, pRes] = await Promise.all([sb.from('ai_templates').select('*').order('sort'), sb.from('ai_prompts').select('*').order('sort')]);
   if (error) { box.textContent = 'Could not load: ' + error.message; box.dataset.loaded = ''; return; }
   const PR = new Map(); (pRes.data || []).forEach((p) => { if (!PR.has(p.template_key)) PR.set(p.template_key, []); PR.get(p.template_key).push(p); });
@@ -1933,7 +2010,7 @@ async function loadGrowthData() { if (gprofiles) return gprofiles; const { data,
 const gsrc = (u, label) => safeUrl(u) ? '<a class="gsrc" href="' + esc(u) + '"' + (u.includes('rw9731.github.io/fr-library-viewer') ? '' : ' target="_blank" rel="noopener"') + '>' + esc(label || (u.includes('rw9731.github.io/fr-library-viewer') ? 'FR library' : u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])) + ' ↗</a>' : '';
 async function renderGrowthList() {
   window.scrollTo(0, 0);
-  const w = $('gwrap'); if (!w.dataset.list) w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const w = $('gwrap'); if (!w.dataset.list) w.innerHTML = SKL;
   let G; try { G = await loadGrowthData(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load growth profiles: ' + esc(e.message) + '</p>'; return; }
   if (location.hash !== '#growth') return;
   w.dataset.list = '1';
@@ -1979,7 +2056,7 @@ function growthParts(g) {
 }
 async function renderGrowthProfile(slug) {
   window.scrollTo(0, 0);
-  const w = $('gwrap'); delete w.dataset.list; w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const w = $('gwrap'); delete w.dataset.list; w.innerHTML = SKL;
   let G; try { G = await loadGrowthData(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(e.message) + '</p>'; return; }
   if (location.hash !== '#gp=' + encodeURIComponent(slug)) return;
   const g = G.find((x) => x.slug === slug); if (!g) { w.innerHTML = '<a href="#growth" class="link">← All profiles</a><p>Profile not found.</p>'; return; }
@@ -2031,7 +2108,7 @@ const T_STATUS = { backlog: 'Not started', scripting: 'Scripting', testing: 'Tes
 const GOAL_L = { views: 'Views', conversion: 'Conversion', both: 'Views + conversion' };
 async function renderClientsList() {
   window.scrollTo(0, 0);
-  const w = $('clwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const w = $('clwrap'); w.innerHTML = SKL;
   const [c, t, x] = await Promise.all([sb.from('clients').select('*').order('created_at', { ascending: false }), sb.from('client_templates').select('client,status'), sb.from('client_tests').select('client', { count: 'exact', head: false }).limit(5000)]);
   if (c.error) { w.innerHTML = '<p class="count" style="padding:0">Could not load clients: ' + esc(c.error.message) + '</p>'; return; }
   if (location.hash !== '#clients') return;
@@ -2066,7 +2143,7 @@ async function loadClient(slug) {
 }
 async function renderClient(slug, keepOpen) {
   if (!keepOpen) window.scrollTo(0, 0);
-  const w = $('clwrap'); if (!keepOpen) w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const w = $('clwrap'); if (!keepOpen) w.innerHTML = SKL;
   try { await loadClient(slug); } catch (e) { w.innerHTML = '<a href="#clients" class="link">← All clients</a><p>' + esc(e.message) + '</p>'; return; }
   if (location.hash !== '#cl=' + encodeURIComponent(slug)) return;
   const { C, T, X } = CL;
@@ -2184,7 +2261,7 @@ function avLine(apps) {
 }
 document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('apl')) { const m = document.createElement('span'); m.className = 'aplm'; m.textContent = (t.alt || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1).toUpperCase() || '?'; t.replaceWith(m); } }, true);
 const appLogo = (a) => { const u = safeUrl((APPICONS || {})[String(a || '').toLowerCase()]); return '<span class="apl" title="' + esc(a + (AVL[avOf(a)] ? ' · ' + AVL[avOf(a)] : '')) + '">' + (u ? '<img src="' + esc(u) + '" alt="' + esc(a) + '" loading="lazy" referrerpolicy="no-referrer">' : '<span class="aplm">' + esc((String(a || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1) || '?').toUpperCase()) + '</span>') + '</span>'; };
-const kfmt = (n) => n == null ? '–' : n >= 100000 ? Math.round(n / 1000) + 'K' : Number(n).toLocaleString('en-US');
+const kfmt = (n) => num(n == null ? n : +n);
 const DIMSHORT = { pain: 'Pain', concern: 'Hesitation', praise: 'Loves', complaint: 'Hates' }, DIMTOP = { pain: 'Top pain point', concern: 'Top hesitation', praise: 'Most loved', complaint: 'Most hated' };
 const SRC = [['reviews', 'Reviews', 's1'], ['reddit', 'Reddit', 's2'], ['tiktok', 'TikTok', 's3'], ['instagram', 'Instagram', 's3']];
 const srcTotal = (st) => SRC.reduce((x, [k]) => x + (Number((st || {})[k]) || 0), 0);
@@ -2201,7 +2278,7 @@ function logoRow(apps, max) {
 }
 async function renderInsightsList() {
   window.scrollTo(0, 0);
-  const w = $('uiwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const w = $('uiwrap'); w.innerHTML = SKL;
   const [c, t] = await Promise.all([sb.from('user_insight_categories').select('*').order('sort'), sb.from('user_insight_themes').select('category,dimension,theme,rank,mentions').is('client', null), loadAppIcons()]);
   if (c.error) { w.innerHTML = '<p class="count" style="padding:0">Could not load: ' + esc(c.error.message) + '</p>'; return; }
   if (location.hash !== '#insights') return;
@@ -2221,7 +2298,7 @@ async function renderInsightsList() {
 }
 async function renderInsight(slug) {
   window.scrollTo(0, 0);
-  const w = $('uiwrap'); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  const w = $('uiwrap'); w.innerHTML = SKL;
   const [c, t, q] = await Promise.all([
     sb.from('user_insight_categories').select('*').eq('slug', slug).maybeSingle(),
     sb.from('user_insight_themes').select('*').eq('category', slug).order('rank', { nullsFirst: false }),
@@ -2315,7 +2392,7 @@ function crCard(r) {
 }
 async function renderCreators() {
   const w = $('crwrap');
-  if (!CR) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; try { await loadCreators(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load creators: ' + esc(e.message) + '</p>'; return; } }
+  if (!CR) { window.scrollTo(0, 0); w.innerHTML = SKL; try { await loadCreators(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load creators: ' + esc(e.message) + '</p>'; return; } }
   if (location.hash !== '#creators') return;
   const R = CR.rows, cnt = (d) => R.filter((r) => r.decision === d).length, f = CR.f;
   const countries = [...new Set(R.map((r) => r.country).filter(Boolean))].sort();
@@ -2617,7 +2694,7 @@ function coBoard() {
 Object.assign(PILL, { coStatus: 'Status', coPrio: 'Priority', coOwner: 'Owner', coSort: 'Sort' });
 async function renderCoachTab() {
   const w = $('cowrap'); if (!w) return;
-  if (!CO) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; try { await loadCoaches(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load the coach list: ' + esc(e.message) + '</p>'; return; } }
+  if (!CO) { window.scrollTo(0, 0); w.innerHTML = SKL; try { await loadCoaches(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load the coach list: ' + esc(e.message) + '</p>'; return; } }
   if (!coHere()) return;
   const L = coList(), st = (s) => L.filter((k) => coStage(k) === s).length, synced = CO.C.reduce((m, k) => (k.synced_at && k.synced_at > m ? k.synced_at : m), '');
   const nDec = CO.rows.filter((c) => CO_DEC[c.status]).length, nIv = L.filter((k) => coIv(k.slug) || CO.T[k.slug]).length;
@@ -2938,7 +3015,7 @@ async function tlLoad(cat) {
 }
 async function renderTimelines() {
   const w = $('tlwrap');
-  if (!w.dataset.cat) { window.scrollTo(0, 0); w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>'; }
+  if (!w.dataset.cat) { window.scrollTo(0, 0); w.innerHTML = SKL; }
   let cats; try { cats = await tlLoadCats(); } catch (e) { w.innerHTML = '<p class="count" style="padding:0">Could not load timelines: ' + esc(e.message) + '</p>'; return; }
   if (!cats.length) { w.innerHTML = '<h1>Category timelines</h1><p class="count" style="padding:0">No categories yet.</p>'; return; }
   const h = location.hash, cat = h.startsWith('#tl=') ? decodeURIComponent(h.slice(4)) : cats[0].category;
@@ -3215,7 +3292,7 @@ function renderInspoGrid() {
 }
 async function renderInspo() {
   const w = $('inwrap');
-  if (!IN) w.innerHTML = '<p class="count" style="padding:0">' + LOADING + '</p>';
+  if (!IN) w.innerHTML = SKL;
   try { await loadInspo(); } catch (e) { w.innerHTML = '<p>Could not load Inspo: ' + esc(e.message) + '</p>'; return; }
   if (location.hash !== '#inspo') return;
   const by = [...new Set(IN.refs.map((r) => r.added_by).filter(Boolean))].sort();
