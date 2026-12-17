@@ -139,8 +139,16 @@ details{margin:12px 0}summary{cursor:pointer;font-weight:600}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:12px max(3vw,14px) 40px}
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .pcard:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
-.pcard b{font-size:16px}.pcard .pos{color:var(--mute);font-size:13px}
-.pcard .play{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.pcard b{font-size:16px}.pcard .pos{color:var(--mute);font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcard .km{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:4px}
+.pcard .km>div{background:var(--chip);border-radius:7px;padding:7px 9px 6px;min-width:0}
+.pcard .km .v{display:block;font-size:17px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pcard .km .l{display:block;font-size:11px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .km svg{display:block;width:100%;height:18px;margin-top:3px;overflow:visible}
+.pcard .mix{margin-top:4px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.pcard .mix .bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--chip);margin:3px 0 0;gap:2px}
+.pcard .mix .bar i{display:block;height:100%}.pcard .mix .u{background:var(--hot)}.pcard .mix .a{background:var(--mute);opacity:.55}
+.pcard .mix .lb{display:flex;justify-content:space-between;gap:8px}.pcard .mix .lb b{font-size:12px;color:var(--ink)}
 .toplist a{color:inherit}
 .pcard .pthumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
 .pcard .pthumbs .pt{position:relative}.pcard .pthumbs .pt i{position:absolute;left:5px;top:5px;font:600 10px/1 Inter,sans-serif;font-style:normal;letter-spacing:.03em;color:#fff;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:4px}
@@ -1036,6 +1044,32 @@ async function loadPlaybooks() {
 const pbPh = (name) => '<div class="ph0"><b>' + esc(String(name || '·').trim().charAt(0).toUpperCase()) + '</b></div>';
 const PB_TIER = { ugc_ads: ['', 'Strong UGC + ads'], ugc_led: ['', 'Strong UGC, few ads tracked'], some_ugc: ['t2', 'Some UGC'], paid_led: ['t3', 'Mostly paid / influencer'] };
 const pbRankBadge = (r) => { const t = PB_TIER[r.pb_tier] || ['t3', '']; return '<span class="rk ' + t[0] + '" title="' + esc(t[1] + ' · ' + r.ugc_hits + ' UGC outliers · ' + r.ugc_n + ' UGC videos from ' + r.ugc_accts + ' accounts · ' + r.infl_n + ' influencer · ' + r.brand_n + ' brand-account · ' + r.ads_n + ' ads') + '">#' + esc(r.pb_rank) + '</span>'; };
+// Card (Reina 12-17): what the app is in one line, key numbers as tiles, UGC vs ads as a bar; messaging stays on the playbook page.
+const pbWhat = (p) => { const w = String(p.positioning || '').split(' · ')[0].trim(); return w ? '<div class="pos" title="' + esc(p.positioning) + '">' + esc(w) + '</div>' : ''; };
+const pbRevLbl = (m) => /arr|run|annuali[sz]ed|x\s*12/i.test(m || '') ? 'ARR' : /month|mrr/i.test(m || '') ? 'revenue / month' : /annual|year|\/yr/i.test(m || '') ? 'revenue / year' : 'revenue';
+const pbSpark = (vals) => {
+  const v = (Array.isArray(vals) ? vals : []).map((x) => x == null || x === '' ? null : +x);
+  const ok = v.filter((x) => x != null && isFinite(x)); if (ok.length < 3) return '';
+  const mx = Math.max(...ok) || 1, n = v.length - 1;
+  const pts = v.map((x, i) => x == null ? null : (i / n * 100).toFixed(1) + ',' + (17 - x / mx * 15).toFixed(1)).filter(Boolean).join(' ');
+  return '<svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="light-dark(#1f8a5b,#3fbf86)" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+};
+function pbMetrics(st) {
+  if (!st) return '';
+  const t = [], a = st.app_st || {};
+  if (st.revenue_usd) t.push('<div title="' + esc(st.revenue_metric || '') + '"><span class="v">' + esc(money(+st.revenue_usd)) + '</span><span class="l">' + esc(pbRevLbl(st.revenue_metric)) + '</span></div>');
+  if (a.rev_12m) t.push('<div title="App store gross spend, iOS + Google Play, last 12 months' + (a.dl_12m ? ' · ' + esc(num(+a.dl_12m)) + ' downloads' : '') + '"><span class="v">' + esc(money(+a.rev_12m)) + '</span><span class="l">app / yr' + (a.dl_12m ? ' · ' + esc(num(+a.dl_12m)) + ' dl' : '') + '</span>' + pbSpark(a.monthly) + '</div>');
+  if (st.valuation_usd) t.push('<div><span class="v">' + esc(money(+st.valuation_usd)) + '</span><span class="l">valuation</span></div>');
+  else if (st.funding_usd) t.push('<div><span class="v">' + esc(money(+st.funding_usd)) + '</span><span class="l">raised</span></div>');
+  return t.length ? '<div class="km">' + t.join('') + '</div>' : '';
+}
+function pbMix(r) {
+  if (!r) return '';
+  const u = +r.ugc_hits || 0, ad = +r.ads_n || 0; if (!u && !ad) return '';
+  const tot = u + ad;
+  return '<div class="mix" title="UGC hits in our library vs ads tracked (BigSpy)"><div class="lb"><span><b>' + esc(num(u)) + '</b> UGC hits · ' + esc(num(+r.ugc_accts || 0)) + ' creators</span><span><b>' + esc(num(ad)) + '</b> ads</span></div>' +
+    '<div class="bar">' + (u ? '<i class="u" style="width:' + (u / tot * 100).toFixed(1) + '%"></i>' : '') + (ad ? '<i class="a" style="width:' + (ad / tot * 100).toFixed(1) + '%"></i>' : '') + '</div></div>';
+}
 function renderPlaybooks() {
   const q = $('pq').value.trim().toLowerCase();
   const by = $('psort').value;
@@ -1044,17 +1078,11 @@ function renderPlaybooks() {
       : by === 'ugc' ? (prank[a.product]?.pb_rank || 1e9) - (prank[b.product]?.pb_rank || 1e9) || a.product.localeCompare(b.product)
       : (isLab(a.product) - isLab(b.product)) || (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
   $('pcount').textContent = rows.length + ' products · ' + (by === 'ugc' ? 'ranked by UGC: apps with strong organic UGC first (by outliers, with or without ads) · then some UGC · mostly paid / influencer last (grey) · labs & chatbots at the end' : by === 'heat' ? 'ranked by heat: X / LinkedIn / VC buzz, followers (X + IG + LinkedIn), fresh funding, traction (revenue / traffic / downloads), ad push, UGC + partnership posts · model labs & chatbots listed last as benchmarks' : by === 'ads' ? 'sorted by ads tracked' : 'A–Z');
-  // Revenue period from revenue_metric: annualized first ("monthly revenue x12" is annual), then monthly, then annual; unknown stays "rev".
-  const revLbl = (m) => /arr|run|annuali[sz]ed|x\s*12/i.test(m || '') ? ' ARR' : /month|mrr/i.test(m || '') ? '/mo' : /annual|year|\/yr/i.test(m || '') ? '/yr' : ' rev';
-  // Sensor Tower 12-month total understates fast growers: add the latest month x12 when it is 1.5x+ the 12-month total.
-  const stRun = (a) => { const m = Array.isArray(a.monthly) ? +a.monthly[a.monthly.length - 1] : 0; return m && m * 12e3 >= 1.5 * a.rev_12m ? ', now ' + money(m * 12e3) + ' run-rate' : ''; };
-  const kp = (st) => !st ? '' : [st.revenue_usd ? money(st.revenue_usd) + revLbl(st.revenue_metric) : '', st.app_st?.rev_12m ? 'App ' + money(st.app_st.rev_12m) + '/yr' + stRun(st.app_st) + (st.app_st.dl_12m ? ', ' + num(st.app_st.dl_12m) + ' dl' : '') : '', st.valuation_usd ? money(st.valuation_usd) + ' val' : st.funding_usd ? money(st.funding_usd) + ' raised' : '', st.x_followers ? num(st.x_followers) + ' on X' : ''].filter(Boolean).join(' · ');
   const firstLab = by === 'heat' || by === 'ugc' ? rows.findIndex((p) => isLab(p.product)) : -1;
   $('pgrid').innerHTML = rows.map((p, i) => (i === firstLab ? '<div class="pdiv"><b>Model labs &amp; chatbots</b>benchmarks, ranked among themselves; too big and too well-funded to compare with the apps above</div>' : '') + '<div class="pcard" tabindex="0" data-pb="' + esc(p.product) + '">' +
     '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => { const t = (pbThumbs[p.product] || [])[k]; return t ? '<div class="pt"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(t.u) + '"><i>' + t.k + '</i></div>' : pbPh(p.product); }).join('') + '</div>' +
     '<div class="ph">' + (by === 'ugc' && !isLab(p.product) && prank[p.product] ? pbRankBadge(prank[p.product]) : isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
-    '<b>' + esc(p.product) + '</b></div>' + (kp(pstats[p.product]) ? '<div class="kp">' + esc(kp(pstats[p.product])) + '</div>' : '') + '<div class="pos">' + esc(p.positioning || '') +
-    '</div><div class="play">' + esc(p.vp || '') + '</div></div>').join('');
+    '<b>' + esc(p.product) + '</b></div>' + pbWhat(p) + pbMetrics(pstats[p.product]) + pbMix(prank[p.product]) + '</div>').join('');
   $('pgrid').querySelectorAll('.pthumbs img').forEach((img) => img.addEventListener('error', function onErr() {
     const tile = img.parentElement, box = tile?.parentElement; if (!box) return;
     const pool = pbThumbs[box.closest('.pcard')?.dataset.pb] || [];
