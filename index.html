@@ -70,6 +70,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px so
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
 .thumb{position:relative;aspect-ratio:9/16;background:var(--chip);overflow:hidden;isolation:isolate}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tag.life{background:var(--ink);color:var(--bg);font-weight:600;font-variant-numeric:tabular-nums}
 .thumb .nocover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mute);font-size:12px;padding:12px;text-align:center;background:linear-gradient(165deg,var(--chip),var(--bg))}
 .thumb .nocover b{font:italic 400 46px/1 "Instrument Serif",Georgia,serif;color:var(--ink);opacity:.28}
 .thumb :is(.badge,.hit,.plat) {
@@ -748,7 +749,9 @@ const SB_URL = 'https://mjgsarlvstmutxkxlmix.supabase.co';
 const SB_KEY = 'sb_publishable_NteJUberxd_e9zYHR8wAow_nTM2wYHr';
 const PAGE = 60;
 const FORMATS = ['hook to demo','wall of text','slideshow/faceless','talking head/ storytelling','Green screen','ai ugc','others'];
-const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,outlier_x,lib_account_median,hook,cover_url,eng_rate,share_rate,save_rate,comment_rate';
+const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,outlier_x,lib_account_median,hook,cover_url,eng_rate,share_rate,save_rate,comment_rate,cover_ok,gone';
+// Reina 12-17: a card only goes on screen once its cover is archived and the video is still up; stats still count every row.
+const showable = (r) => r && r.cover_ok === true && r.gone !== true;
 const RATE = { share_rate: 'shares', save_rate: 'saves', comment_rate: 'comments' }, RATE_MIN_VIEWS = 10000;
 const fmtRate = (x) => x == null ? '–' : (x * 100 >= 10 ? (x * 100).toFixed(0) : (x * 100).toFixed(x * 100 >= 1 ? 1 : 2)) + '%';
 const REVEAL = { hook: 'Product in the hook', early: 'Product early (first third)', middle: 'Product mid-video', late: 'Delayed reveal (last third)', never: 'Product never named' };
@@ -1343,7 +1346,7 @@ async function renderProfile(name) {
     data_stale: ['No recent data', 'rc-dim'], pending_sort: ['Sorting pending', 'rc-dim'] };
   const recencyTag = (t) => {
     const r = RC[t.recency_status]; if (!r) return '';
-    const bits = [t.last_post_date ? 'last used ' + mon(t.last_post_date) : '', t.last_hit_date ? 'last hit ' + mon(t.last_hit_date) : '',
+    const bits = [t.last_hit_date ? 'last hit ' + mon(t.last_hit_date) : '',
       t.ad_last_seen ? 'ads seen ' + mon(t.ad_last_seen) + (t.ad_max_days ? ', longest ran ' + t.ad_max_days + ' days' : '') : ''].filter(Boolean);
     const tip = bits.concat(t.recency_note ? [t.recency_note] : []).join(' · ');
     return '<span class="tag ' + r[1] + '" title="' + esc(tip) + '">' + esc(r[0]) + '</span>' + (bits.length ? '<span class="tag rc-dim">' + esc(bits.slice(0, 2).join(' · ')) + '</span>' : '');
@@ -1362,16 +1365,18 @@ async function renderProfile(name) {
     const r = cr.n_accounts_60d;
     return '<span class="tag' + (r >= 3 ? ' rc-live' : r ? '' : ' rc-dim') + '" title="' + esc((cr.n_posts_60d || 0) + ' posts in the last 60 days') + '">' + esc(cr.n_accounts + ' accounts' + (r != null ? ' · ' + r + ' posted in last 60d' : '')) + '</span>'; };
   // Reina 12-16: when this app first used the play, and who started the cross-app template it belongs to (who copied whom)
-  const originTag = (t, cr) => { if (!cr || !cr.first_post_date) return '';
-    const own = 'first used ' + mon(cr.first_post_date) + (cr.first_account ? ' (@' + cr.first_account + ')' : '');
-    const x = cr.xt_first_date ? (cr.xt_first_app === name ? ' · started this template' : ' · template started ' + mon(cr.xt_first_date) + ' by ' + cr.xt_first_app) : '';
-    const tip = cr.xt_name ? 'Cross-app template: ' + cr.xt_name + ' (first seen ' + mon(cr.xt_first_date) + ', ' + cr.xt_first_app + ')' : 'Earliest post among this play\'s videos in the library';
-    return '<span class="tag rc-dim" title="' + esc(tip) + '">' + esc(own + x) + '</span>'; };
+  // Reina 12-17: first used -> last used in one field, right next to the title
+  const lifeTag = (t, cr) => { const f = cr && cr.first_post_date, l = t.last_post_date || t.ad_last_seen; if (!f && !l) return '';
+    const tip = (f ? 'First post ' + f + (cr.first_account ? ' by @' + cr.first_account : '') : '') + (l ? (f ? ' · ' : '') + (t.last_post_date ? 'latest post ' : 'ads last seen ') + l : '');
+    return '<span class="tag life" title="' + esc(tip) + '">' + esc(f && l ? mon(f) + ' → ' + mon(l) : f ? mon(f) + ' → ?' : 'last used ' + mon(l)) + '</span>'; };
+  const originTag = (t, cr) => { if (!cr || !cr.xt_first_date) return '';
+    const x = cr.xt_first_app === name ? 'started this template' : 'template started ' + mon(cr.xt_first_date) + ' by ' + cr.xt_first_app;
+    return '<span class="tag rc-dim" title="' + esc(cr.xt_name ? 'Cross-app template: ' + cr.xt_name : '') + '">' + esc(x) + '</span>'; };
   const tplCards = TS.map(({ t, ouAll, paAll, o, pd, cr, kind }, ti) => {
-    const ou = ouAll.slice(0, 6), pa = paAll.slice(0, 6);
+    const ou = ouAll.filter(showable).slice(0, 6), pa = paAll.slice(0, 6);
     const gh = (ti === 0 || TS[ti - 1].kind !== kind) ? '<h3 class="tgh tg-' + kind + '">' + TG[kind] + ' · ' + TS.filter((x) => x.kind === kind).length + '</h3>' : '';
     const both = (t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0;
-    return gh + '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt">' + roleBadge(t) + '<b>' + esc(t.template) + '</b>' + recencyTag(t) + acctTag(t, cr) + originTag(t, cr) + oneCreator(t, cr) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
+    return gh + '<div class="tcard" id="s-tpl-' + ti + '"><div class="tt">' + roleBadge(t) + '<b>' + esc(t.template) + '</b>' + lifeTag(t, cr) + recencyTag(t) + acctTag(t, cr) + originTag(t, cr) + oneCreator(t, cr) + (both ? '<span class="tag both">Organic + Paid</span>' : (t.paid_ads ? '<span class="tag">Paid only</span>' : '<span class="tag">Organic only</span>')) +
       (t.skeleton && skName[t.skeleton] ? '<span class="tag">' + esc(skName[t.skeleton]) + '</span>' : '') + '</div>' +
       '<div class="fm">' + esc(t.formula || '') + '</div><div class="wy" title="Click to expand">' + esc(t.why || '') + '</div>' +
       (ou.length ? '<div class="lane"><h5>Organic · ' + esc(t.organic_videos) + ' videos ' + perf(o, 'views', orgBase) + '</h5><div class="strip">' + ou.map((r) => cardHtml(r)).join('') + '</div></div>' : '') +
@@ -1391,7 +1396,7 @@ async function renderProfile(name) {
   const uorder = Object.keys(ug).sort((a, b) => ug[b].length - ug[a].length);
   const uTotal = ugcCount.count ?? U.length;
   const ugcHtml = U.length ? uorder.map((k) => '<div class="tpl"><div class="th"><b>' + esc(k) + '</b><span>' + ug[k].length + ' videos · best ' + esc(num(ug[k][0].views)) + ' views</span></div><div class="strip">' +
-    ug[k].slice(0, 6).map((r) => cardHtml(r)).join('') + '</div></div>').join('') : '<p style="color:var(--mute)">No organic UGC for ' + esc(name) + ' in the library yet.</p>';
+    ug[k].filter(showable).slice(0, 6).map((r) => cardHtml(r)).join('') + '</div></div>').join('') : '<p style="color:var(--mute)">No organic UGC for ' + esc(name) + ' in the library yet.</p>';
   const views = U.reduce((t, r) => t + (r.views || 0), 0), boosted = U.filter((r) => truthy(r.is_ad)).length;
   const C = (label, v) => '<span class="chip"><b>' + esc(v) + '</b>' + label + '</span>';
   const KP = (label, v) => '<div class="kpi"><b>' + esc(v) + '</b><span>' + label + '</span></div>';
@@ -1624,7 +1629,7 @@ async function loadExtTrends() {
   const cur = $('extCircle').value; $('extCircle').innerHTML = '<option value="">All circles</option>' + circles.map((c) => '<option' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>').join(''); syncPill($('extCircle'));
   const exIds = [...new Set(EXT.flatMap((t) => t.example_ids || []))].map((x) => x.split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
   const exRes = exIds.length ? await sb.from('ugc').select(CARD_COLS).or(exIds.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] };
-  EXT_BY = new Map((exRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  EXT_BY = new Map((exRes.data || []).filter(showable).map((r) => [r.platform + '|' + r.video_id, r]));
   renderExt();
 }
 let EXT_BY = new Map();
@@ -1752,7 +1757,7 @@ async function loadCross() {
   CROSS = tRes.data || [];
   const ids = CROSS.flatMap((t) => (t.covers || []).map((c) => [c.p, c.v]));
   const cRes = ids.length ? await sb.from('ugc').select(CARD_COLS).or(pairOr(ids)) : { data: [] };
-  CROSS_COVERS = new Map((cRes.data || []).map((r) => [r.platform + '|' + r.video_id, r]));
+  CROSS_COVERS = new Map((cRes.data || []).filter(showable).map((r) => [r.platform + '|' + r.video_id, r]));
   CROSS_SPOTTED = gRes.data || [];
   renderCross();
 }
@@ -1773,7 +1778,8 @@ function renderCross() {
     const st = (v, l, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
     const recent = (t.hits_90d || 0) > 0;
     // The two numbers that matter most (Reina 12-04): how many apps use it, and whether it still produced an outlier recently.
-    const stats = '<div class="cxst">' +
+    const life = t.first_date || t.last_post_date ? st((t.first_date ? mon(t.first_date) : '?') + ' → ' + (t.last_post_date ? mon(t.last_post_date) : '?'), 'first used → last used' + (t.first_app ? ' · started by ' + t.first_app : ''), 'key life') : '';
+    const stats = '<div class="cxst">' + life +
       st(num(t.n_apps || 0), 'apps use it', 'key') +
       st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
       '<i class="sep"></i>' +
@@ -1781,7 +1787,6 @@ function renderCross() {
       st(num(t.n_hits || 0), t.n_hits ? 'outliers · ' + num(t.hit_apps) + ' apps, ' + num(t.hit_months) + ' months' : 'outliers') +
       st(num(t.best_views || 0), 'best views') +
       (t.n_ads ? st(num(t.n_ads), 'ads · top ' + num(t.top_ad_impressions || 0)) : '') +
-      (t.first_date ? st(mon(t.first_date), 'first seen' + (t.first_app ? ' · ' + t.first_app : '')) : '') +
       '</div>' +
       // Reina 12-16: the order apps picked it up, earliest first, so it's clear who copied whom
       ((CROSS_TL.get(t.key) || []).length > 1 ? '<div class="cxtl"><i>Who used it first</i> ' + CROSS_TL.get(t.key).map((r) => '<span>' + esc(r.product) + ' <b>' + esc(mon(r.first_date)) + '</b></span>').join(' → ') + '</div>' : '');
@@ -2137,7 +2142,7 @@ async function loadClient(slug) {
   const ad = keys.filter((k) => k.startsWith('bigspy|')).map((k) => k.slice(7)).filter((x) => /^[a-f0-9]+$/i.test(x));
   const ins = keys.filter((k) => /^inspo\|\d+$/.test(k)).map((k) => +k.slice(6));
   const [uR, aR, iR] = await Promise.all([ug.length ? sb.from('ugc').select(CARD_COLS).or(pairOr(ug)) : { data: [] }, ad.length ? adsByKeys(ad, true) : { data: [] }, ins.length ? sb.from('organic_refs_view').select('*').in('id', ins) : { data: [] }]);
-  const EX = new Map(); (iR.data || []).forEach((r) => EX.set('inspo|' + r.id, Object.assign(r, { _k: 'inspo' }))); (uR.data || []).forEach((r) => EX.set(r.platform + '|' + r.video_id, Object.assign(r, { _k: 'ugc' }))); (aR.data || []).forEach((r) => EX.set('bigspy|' + r.ad_key, Object.assign(r, { _k: 'ad' })));
+  const EX = new Map(); (iR.data || []).forEach((r) => EX.set('inspo|' + r.id, Object.assign(r, { _k: 'inspo' }))); (uR.data || []).filter(showable).forEach((r) => EX.set(r.platform + '|' + r.video_id, Object.assign(r, { _k: 'ugc' }))); (aR.data || []).forEach((r) => EX.set('bigspy|' + r.ad_key, Object.assign(r, { _k: 'ad' })));
   const CM = new Map(); (cm.data || []).forEach((r) => { if (!CM.has(r.template_id)) CM.set(r.template_id, []); CM.get(r.template_id).push(r); });
   CL = { slug, C: c.data, T, X: x.data || [], S: new Map((s.data || []).map((r) => [r.template_id, r])), CM, EX };
 }
@@ -2460,7 +2465,8 @@ async function openCreator(id) {
     const h = r.handle.replace(/[\\%_]/g, '\\$&');
     const u = await sb.from('ugc').select(CARD_COLS).eq('platform', r.platform).ilike('account', h).order('views', { ascending: false }).limit(12);
     if (m.dataset.id !== String(id) || !$('crlib')) return;
-    $('crlib').innerHTML = (u.data || []).length ? u.data.map((x) => cardHtml(x)).join('') : '<span class="count" style="padding:0">None under this handle.</span>';
+    const uu = (u.data || []).filter(showable);
+    $('crlib').innerHTML = uu.length ? uu.map((x) => cardHtml(x)).join('') : '<span class="count" style="padding:0">None under this handle.</span>';
     bindCards($('crlib'));
   }
 }
