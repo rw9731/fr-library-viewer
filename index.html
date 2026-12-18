@@ -1899,7 +1899,7 @@ function renderCross() {
     // The two numbers that matter most (Reina 12-04): how many apps use it, and whether it still produced an outlier recently.
     const life = t.first_date || t.last_post_date ? st((t.first_date ? mon(t.first_date) : '?') + ' → ' + (t.last_post_date ? mon(t.last_post_date) : '?'), 'first used → last used' + (t.first_app ? ' · started by ' + t.first_app : ''), 'key life') : '';
     const stats = '<div class="cxst">' + life +
-      st(num(appsRep(t)), 'apps use it (2+ videos)' + ((CROSS_AC.get(t.key) || {}).apps_once ? ' · +' + num(CROSS_AC.get(t.key).apps_once) + ' one-off' : '') + ((CROSS_LG.get(t.key) || {}).sustained_apps ? ' · ' + num(CROSS_LG.get(t.key).sustained_apps) + ' kept it running 3+ months' : ''), 'key') +
+      st(num(appsRep(t)), 'apps use it (2+ videos)' + ((CROSS_AC.get(t.key) || {}).apps_once ? ' · +' + num(CROSS_AC.get(t.key).apps_once) + ' one-off' : '') + ((CROSS_LG.get(t.key) || {}).sustained_apps ? ' · ' + num(CROSS_LG.get(t.key).sustained_apps) + ' kept it running (3+ months, or ads 30+ days)' : ''), 'key') +
       st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' + (t.hit_accts_30d ? ', ' + num(t.hit_accts_30d) + ' accounts in 30' : '') + (brW(t) < 1 && (CROSS_BR.get(t.key) || {}).top_cat ? ' · ' + Math.round(100 * CROSS_BR.get(t.key).top_share) + '% of outliers from ' + CROSS_BR.get(t.key).top_cat + ' apps' : '') : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
       '<i class="sep"></i>' +
       st(num(t.n_accounts || 0), 'accounts') + st(num(t.n_ugc || 0), 'videos') +
