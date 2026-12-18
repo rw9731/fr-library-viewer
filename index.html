@@ -656,6 +656,7 @@ body:has(.drawer:not(.hidden)){overflow:hidden}
 .tlx li:last-child::after{display:none}
 .tlx li.first::before{background:var(--ink)}
 .tlx b{font-size:11px;font-weight:500;color:var(--mute)}.tlx span{font-size:12.5px;color:var(--ink);white-space:nowrap}
+.tlx .tla{display:flex;align-items:center;gap:6px;margin-top:4px}.tlx .tla .apl{width:22px;height:22px;border-radius:6px}.tlx .tla .aplm{font-size:10px;color:var(--mute)}
 .why{border-left:0;border-radius:10px;background:var(--chip);padding:10px 14px}
 .cx .acts .btn.ghost,.tr .acts .btn.ghost{height:auto;padding:0;background:none;border:0;border-radius:0;font-weight:500;font-size:13.5px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
 .cx .acts .btn.ghost:hover{text-decoration-color:currentColor}
@@ -1826,6 +1827,7 @@ async function loadCross() {
     sb.from('cross_templates').select('*').order('sort'),
     sb.from('trends_external_v').select('*').eq('kind_norm', 'template').order('seen_date', { ascending: false }).limit(80),
     sb.from('cross_template_timeline').select('template_key,product,first_date,first_account,rn').order('rn').limit(2000),
+    loadAppIcons(), // Reina 12-18: app logos in "Who used it first"
   ]);
   CROSS_TL = new Map();
   ((tlRes && tlRes.data) || []).forEach((r) => { if (!CROSS_TL.has(r.template_key)) CROSS_TL.set(r.template_key, []); CROSS_TL.get(r.template_key).push(r); });
@@ -1865,7 +1867,7 @@ function renderCross() {
       (t.n_ads ? st(num(t.n_ads), 'ads · top ' + num(t.top_ad_impressions || 0)) : '') +
       '</div>' +
       // Reina 12-16: the order apps picked it up, earliest first, so it's clear who copied whom
-      ((CROSS_TL.get(t.key) || []).length > 1 ? '<div class="cxtl"><i>Who used it first</i><ol class="tlx">' + CROSS_TL.get(t.key).map((r, i) => '<li' + (i === 0 ? ' class="first"' : '') + '><b>' + esc(mon(r.first_date)) + '</b><span>' + esc(r.product) + '</span></li>').join('') + '</ol></div>' : '');
+      ((CROSS_TL.get(t.key) || []).length > 1 ? '<div class="cxtl"><i>Who used it first</i><ol class="tlx">' + CROSS_TL.get(t.key).map((r, i) => '<li' + (i === 0 ? ' class="first"' : '') + '><b>' + esc(mon(r.first_date)) + '</b><span class="tla">' + appLogo(r.product) + '<span>' + esc(r.product) + '</span></span></li>').join('') + '</ol></div>' : '');
     return '<div class="tr cx" id="cx-' + esc(t.key) + '"><h3>' + esc(t.name) +
       ' <span class="k">' + esc(L[t.layer] || t.layer) + '</span>' +
       (both ? ' <span class="k" title="Runs as organic UGC and as paid ads">UGC + Ads</span>' : '') +
