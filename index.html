@@ -785,7 +785,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="row" id="hRow"><select id="hLayer"><option value="cross">Cross-app templates</option><option value="hook">Hook formulas</option><option value="format">Production formats</option><option value="story">Story arcs</option></select>
     <select id="hFam"><option value="">All families</option></select>
     <select id="hSort"><option value="brands">Most brands</option><option value="ugc_views">Most organic views</option><option value="ad_est_impressions">Most ad impressions</option><option value="ugc_videos">Most organic videos</option><option value="ads">Most ads</option><option value="sge_n">Most SGE breakdowns</option></select>
-    <select id="xSort"><option value="recent">Latest outlier</option><option value="apps">Most apps</option><option value="hits90">Most outliers, last 90 days</option><option value="hits">Most outliers overall</option></select>
+    <select id="xSort"><option value="acc30">Most accounts hitting, last 30 days</option><option value="newest">Newest templates</option><option value="recent">Latest outlier</option><option value="apps">Most apps</option><option value="hits90">Most outliers, last 90 days</option><option value="hits">Most outliers overall</option></select>
     <select id="xRole"><option value="">Any app role</option></select><select id="xFit"><option value="">Any product</option></select><select id="xTalk"><option value="">Talking or not</option><option value="none">No talking</option><option value="talking">Talking</option></select></div>
   <div class="count" id="hcount" style="padding:0 0 10px"></div>
   <div id="hookList"></div>
@@ -1844,8 +1844,12 @@ async function loadCross() {
 let CROSS_COVERS = new Map(), CROSS_SPOTTED = [], CROSS_TL = new Map(), CROSS_AC = new Map();
 // Reina 12-18: an app only "uses" a template once it posted it 2+ times; one-off posts are counted separately.
 const appsRep = (t) => { const c = CROSS_AC.get(t.key); return c ? c.apps_repeat || 0 : t.n_apps || 0; };
-// Sort (Reina 12-04): default = latest outlier first (is it still working), then most apps.
+// Sort (Reina 12-04, default changed 12-18): see acc30 below; "recent" = latest outlier first.
+// Reina 12-18: default = accounts with an outlier in the last 30 days (one account counts once, so a single creator's burst can't top the list), then apps, then latest outlier.
+// "Newest" = templates still hitting in the last 90 days, newest first, so new structures with few accounts have a place.
 const XSORT = {
+  acc30: (a, b) => (b.hit_accts_30d || 0) - (a.hit_accts_30d || 0) || (b.hit_apps_30d || 0) - (a.hit_apps_30d || 0) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
+  newest: (a, b) => ((b.hits_90d || 0) > 0) - ((a.hits_90d || 0) > 0) || String(b.first_date || '').localeCompare(String(a.first_date || '')),
   recent: (a, b) => String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')) || (b.n_apps || 0) - (a.n_apps || 0),
   apps: (a, b) => appsRep(b) - appsRep(a) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
   hits90: (a, b) => (b.hits_90d || 0) - (a.hits_90d || 0) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
@@ -1864,7 +1868,7 @@ function renderCross() {
     const life = t.first_date || t.last_post_date ? st((t.first_date ? mon(t.first_date) : '?') + ' → ' + (t.last_post_date ? mon(t.last_post_date) : '?'), 'first used → last used' + (t.first_app ? ' · started by ' + t.first_app : ''), 'key life') : '';
     const stats = '<div class="cxst">' + life +
       st(num(appsRep(t)), 'apps use it (2+ videos)' + ((CROSS_AC.get(t.key) || {}).apps_once ? ' · +' + num(CROSS_AC.get(t.key).apps_once) + ' one-off' : ''), 'key') +
-      st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
+      st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' + (t.hit_accts_30d ? ', ' + num(t.hit_accts_30d) + ' accounts in 30' : '') : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
       '<i class="sep"></i>' +
       st(num(t.n_accounts || 0), 'accounts') + st(num(t.n_ugc || 0), 'videos') +
       st(num(t.n_hits || 0), t.n_hits ? 'outliers · ' + num(t.hit_apps) + ' apps, ' + num(t.hit_months) + ' months' : 'outliers') +
@@ -1886,7 +1890,7 @@ function renderCross() {
       '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
       (t.n_ads ? '<button class="btn ghost" data-ca="' + esc(t.key) + '">' + num(t.n_ads) + ' ads →</button>' : '') + '</div><div class="cxmore"></div></div>';
   };
-  const cmp = XSORT[$('xSort').value] || XSORT.recent;
+  const cmp = XSORT[$('xSort').value] || XSORT.acc30;
   const role = $('xRole').value, fit = $('xFit').value, talk = $('xTalk').value;
   const ok = (t) => (!role || (t.app_roles || []).includes(role)) && (!fit || (t.fits || []).includes(fit) || (fit !== 'any_product' && (t.fits || []).includes('any_product'))) && (!talk || t.talking === talk || t.talking === 'either');
   const tpl = CROSS.filter((t) => t.status === 'template' && ok(t)).sort(cmp), watch = CROSS.filter((t) => t.status === 'watch' && ok(t)).sort(cmp); // status 'rejected' = product features, not filming templates (hidden)
