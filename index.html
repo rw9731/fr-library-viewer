@@ -752,6 +752,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   </div>
   <div class="filters hidden" id="pbFilterBar">
     <input id="pq" type="search" placeholder="Search product, play, formats, hooks" style="flex:1 1 260px">
+    <select id="pType"><option value="">All industries</option></select>
     <select id="psort"><option value="ugc">Best UGC first</option><option value="heat">Hottest first</option><option value="ads">Most ads tracked</option><option value="az">A–Z</option></select>
   </div>
 </header>
@@ -848,7 +849,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', pType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -875,7 +876,7 @@ function syncResets() {
   document.querySelectorAll('.reset').forEach((b) => b.classList.toggle('hidden', !barActive($(b.dataset.bar))));
 }
 function refreshPills() { document.querySelectorAll('.pill select').forEach(syncPill); syncResets(); }
-[['filterBar', () => loadVideos(true)], ['adFilterBar', () => loadAds(true)]].forEach(([id, reload]) => {
+[['filterBar', () => loadVideos(true)], ['adFilterBar', () => loadAds(true)], ['pbFilterBar', () => renderPlaybooks()]].forEach(([id, reload]) => {
   const bar = $(id), b = document.createElement('button'); b.className = 'reset hidden'; b.dataset.bar = id; b.textContent = 'Clear filters';
   b.addEventListener('click', () => { if (id === 'filterBar') vVar = ''; else aVar = ''; bar.querySelectorAll('input').forEach((i) => { i.value = ''; }); bar.querySelectorAll('.pill:not(.sortp) select').forEach((s) => { s.selectedIndex = 0; }); refreshPills(); reload(); });
   const sortPill = bar.querySelector('select[id$="sort"]'); sortPill ? sortPill.before(b) : bar.appendChild(b);
@@ -900,7 +901,7 @@ function emptyState(bar, what) {
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-clear]'); if (b) document.querySelector('.reset[data-bar="' + b.dataset.clear + '"]')?.click(); });
 // Filters live in the URL (?q=…&platform=…), so a shared link opens the same view.
-const urlEls = () => [...document.querySelectorAll('#filterBar input[id],#filterBar select[id],#adFilterBar input[id],#adFilterBar select[id],#pbFilterBar input[id],#sort,#asort,#psort')];
+const urlEls = () => [...document.querySelectorAll('#filterBar input[id],#filterBar select[id],#adFilterBar input[id],#adFilterBar select[id],#pbFilterBar input[id],#pbFilterBar select[id],#sort,#asort,#psort')];
 function syncUrl() {
   const sp = new URLSearchParams();
   urlEls().forEach((el) => { const v = String(el.value || '').trim(); if (!v || (el.tagName === 'SELECT' && el.selectedIndex <= 0)) return; sp.set(el.id, v); });
@@ -985,7 +986,8 @@ $('out2').addEventListener('click', signOut);
 sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !me) boot(); });
 
 // Product type filter (Reina 2026-12-14): "AI 3D / …" subcategories group as "AI 3D"; every category is an option too.
-let PROD_ROWS = [], TYPE_NAMES = {};
+let PROD_ROWS = [], TYPE_NAMES = {}, PROD_MAP = {};
+const catLbl = (c) => c === 'physical product' ? 'Physical products' : c;
 const prodType = (r) => { const sc = r.subcategory || ''; const m = sc.match(/^(AI [^/]+?)\s*\//); return m ? m[1].trim() : ''; };
 function productsForType(v) {
   if (!v) return null;
@@ -999,7 +1001,7 @@ function fillProductList() {
 }
 async function loadProducts() {
   const { data } = await sb.from('products').select('name,category,subcategory').order('views_30d', { ascending: false, nullsFirst: false }).limit(3000);
-  PROD_ROWS = data || [];
+  PROD_ROWS = data || []; PROD_MAP = Object.fromEntries(PROD_ROWS.map((r) => [r.name, r]));
   const types = {}, cats = {};
   PROD_ROWS.forEach((r) => { const t = prodType(r); if (t) types[t] = (types[t] || 0) + 1; if (r.category && r.category !== 'Unverified') cats[r.category] = (cats[r.category] || 0) + 1; });
   const opt = (v, label) => '<option value="' + esc(v) + '">' + esc(label) + '</option>';
@@ -1007,8 +1009,9 @@ async function loadProducts() {
   const sel = $('vType'), cur = sel.value;
   sel.innerHTML = '<option value="">All industries</option>' +
     '<optgroup label="AI segment">' + byN(types).filter(([, n]) => n >= 2).map(([t, n]) => opt('t:' + t, t + ' (' + n + ')')).join('') + '</optgroup>' +
-    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, c + ' (' + n + ')')).join('') + '</optgroup>';
+    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, catLbl(c) + ' (' + n + ')')).join('') + '</optgroup>';
   sel.value = cur; fillProductList(); if (typeof syncPill === 'function') syncPill(sel);
+  if (playbooks.length && location.hash === '#playbooks') renderPlaybooks();
 }
 
 function buildQuery(cols, withCount) {
@@ -1289,11 +1292,54 @@ function pbStats(st, r) {
   const rows = [top.length ? '<div class="co">' + top.join('') + '</div>' : '', lib.length ? '<div class="lib">' + lib.join('') + '</div>' : ''].filter(Boolean);
   return rows.length ? '<div class="km">' + rows.join('') + '</div>' : '';
 }
+// Industry filter (Reina 12-18): same options as the UGC tab's Industry filter (AI segment + Industry), counted over playbooks.
+// The Sheet's products table has no industry for these playbook apps (most have no products row) or an odd one; these fill them.
+const PB_IND = {
+  'Adobe Express': ['Design & Creativity', 'AI Design'], 'Adobe Lightroom': ['Photo & Video', 'AI Photos'], 'Beautiful.ai': ['Productivity', 'AI Design'], 'Bounty': ['Business & Careers'],
+  'Canva': ['Design & Creativity', 'AI Design'], 'Character.ai': ['Social & Relationships', 'AI Social'], 'Claude': ['Productivity', 'AI Assistant'], 'Composio': ['AI Infrastructure'],
+  'Copilot': ['Productivity', 'AI Assistant'], 'Cursor': ['Software Development', 'AI Coding'], 'CutAI - AI Video Editor': ['Photo & Video', 'AI Video'], 'DeepSeek': ['Productivity', 'AI Assistant'],
+  'Descript': ['Photo & Video', 'AI Video'], 'Doubao': ['Productivity', 'AI Assistant'], 'Duck.ai': ['Productivity', 'AI Assistant'], 'Empose: Aesthetic Poses': ['Photo & Video'],
+  'Facemoji': ['Utilities'], 'Figma': ['Design & Creativity', 'AI Design'], 'Fireflies.ai': ['Productivity', 'AI Productivity'], 'Gemini': ['Productivity', 'AI Assistant'],
+  'Gemini Notebook': ['Learning & Education', 'AI Learning'], 'Gojiberry': ['Marketing & Sales', 'AI Agents'], 'Google AI Studio': ['Software Development', 'AI Coding'], 'Google Labs': ['Photo & Video', 'AI Video'],
+  'Grok': ['Productivity', 'AI Assistant'], 'Hark Pro': ['Productivity', 'AI Assistant'], 'Heyyyy: Stories that text back': ['Social & Relationships', 'AI Social'], 'Hugging Face': ['AI Infrastructure'],
+  'Hushee': ['Social & Relationships', 'AI Social'], 'JustDone': ['Writing & Publishing', 'AI Writing'], 'Medeo': ['Photo & Video', 'AI Video'], 'Meta AI': ['Productivity', 'AI Assistant'],
+  'Midjourney': ['Photo & Video', 'AI Creation'], 'MiniMax': ['Photo & Video', 'AI Video'], 'n8n': ['Productivity', 'AI Agents'], 'Nous Research': ['Productivity', 'AI Assistant'],
+  'Nova': ['Productivity', 'AI Assistant'], 'NovelAI': ['Photo & Video', 'AI Creation'], 'Nymph': ['Social & Relationships'], 'OpenEvidence': ['Health & Fitness'],
+  'OpenRouter': ['AI Infrastructure'], 'Otter.ai': ['Productivity', 'AI Productivity'], 'Photomath': ['Learning & Education', 'AI Learning'], 'Pickle: Recipe & Meal Planner': ['Food & Cooking'],
+  'Polish': ['Photo & Video'], 'Popia - AI Stories & Creators': ['Social & Relationships', 'AI Social'], 'Qwen': ['Productivity', 'AI Assistant'], 'Reface': ['Photo & Video', 'AI Photos'],
+  'remove.bg': ['Photo & Video', 'AI Photos'], 'Scroll The Bible': ['Faith & Spirituality'], 'Seekee': ['Search & Research', 'AI Search'], 'SNOW': ['Photo & Video', 'AI Photos'],
+  'Stayla': ['Travel', 'AI Travel'], 'Sudowrite': ['Writing & Publishing', 'AI Writing'], 'That Girl: Become a Clean Girl': ['Productivity'], 'TinyFish': ['Marketing & Sales', 'AI Agents'],
+  'TurboScribe': ['Productivity', 'AI Productivity'], 'Viktor': ['Productivity', 'AI Agents'], 'VN': ['Photo & Video'], 'WHIF: Romance AI Chat': ['Social & Relationships', 'AI Social'],
+  'Whispy': ['Social & Relationships', 'AI Social'], 'Wink': ['Photo & Video', 'AI Photos'], 'YouCut': ['Photo & Video'], 'Z.ai': ['Productivity', 'AI Assistant'],
+  'Zeely': ['Marketing & Sales'], 'ZeroGPT': ['Writing & Publishing', 'AI Detection'],
+  // odd Sheet categories (Entertainment / Reference) folded into the ones their peers use
+  'OOC': ['Social & Relationships', 'AI Social'], 'Bible Shorts: Watch & Study': ['Faith & Spirituality'],
+};
+function pbInd(name) {
+  const o = PB_IND[name]; if (o) return { c: o[0], s: o[1] || '' };
+  const r = PROD_MAP[name]; return r ? { c: r.category && r.category !== 'Unverified' ? r.category : '', s: prodType(r) } : { c: '', s: '' };
+}
+function fillPbTypes() {
+  const sel = $('pType'), cur = sel.value, segs = {}, cats = {};
+  playbooks.forEach((p) => { const i = pbInd(p.product); if (i.s) segs[i.s] = (segs[i.s] || 0) + 1; if (i.c) cats[i.c] = (cats[i.c] || 0) + 1; });
+  const opt = (v, label) => '<option value="' + esc(v) + '">' + esc(label) + '</option>';
+  const byN = (o) => Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const html = '<option value="">All industries</option>' +
+    '<optgroup label="AI segment">' + byN(segs).filter(([, n]) => n >= 2).map(([t, n]) => opt('t:' + t, t + ' (' + n + ')')).join('') + '</optgroup>' +
+    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, catLbl(c) + ' (' + n + ')')).join('') + '</optgroup>';
+  if (sel.dataset.h === html) return; // unchanged: keep the open menu and the restored URL value alone
+  const tmp = [...sel.options].find((x) => x.dataset.tmp); // a URL value waiting for its real option (restoreUrl)
+  sel.dataset.h = html; sel.innerHTML = html; if (tmp) sel.add(tmp);
+  if ([...sel.options].some((x) => x.value === cur && !x.dataset.tmp)) { if (tmp) tmp.remove(); sel.value = cur; } else if (!tmp) sel.value = '';
+  syncPill(sel);
+}
+const pbTypeOk = (p, v) => { if (!v) return true; const i = pbInd(p.product); return v.startsWith('t:') ? i.s === v.slice(2) : i.c === v.slice(2); };
 function renderPlaybooks() {
   syncUrl();
+  fillPbTypes();
   const q = $('pq').value.trim().toLowerCase();
-  const by = $('psort').value;
-  const rows = playbooks.filter((p) => !q || [p.product, p.positioning, p.vp, p.go_to_formats, p.hooks].join(' ').toLowerCase().includes(q))
+  const by = $('psort').value, ty = $('pType').value;
+  const rows = playbooks.filter((p) => pbTypeOk(p, ty) && (!q || [p.product, p.positioning, p.vp, p.go_to_formats, p.hooks].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => by === 'az' ? a.product.localeCompare(b.product) : by === 'ads' ? (pcounts[b.product] || 0) - (pcounts[a.product] || 0) || a.product.localeCompare(b.product)
       : by === 'ugc' ? (prank[a.product]?.pb_rank || 1e9) - (prank[b.product]?.pb_rank || 1e9) || a.product.localeCompare(b.product)
       : (isLab(a.product) - isLab(b.product)) || (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
@@ -1303,6 +1349,7 @@ function renderPlaybooks() {
     '<div class="pthumbs" data-next="3">' + [0, 1, 2].map((k) => { const t = (pbThumbs[p.product] || [])[k]; return t ? '<div class="pt"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(t.u) + '">' + pbOverlay(t) + '</div>' : pbPh(p.product); }).join('') + '</div>' +
     '<div class="ph">' + (by === 'ugc' && !isLab(p.product) && prank[p.product] ? pbRankBadge(prank[p.product]) : isLab(p.product) ? '<span class="rk t3" title="Benchmark group, heat ' + esc(pstats[p.product]?.heat_score ?? '') + '">Lab</span>' : pstats[p.product]?.heat_rank ? '<span class="rk ' + ({ 'Tier 1': '', 'Tier 2': 't2', 'Tier 3': 't3' }[pstats[p.product].tier] ?? 't3') + '" title="Heat score ' + esc(pstats[p.product].heat_score) + '">#' + esc(pstats[p.product].heat_rank) + '</span>' : '') +
     '<b>' + esc(p.product) + '</b></div>' + pbWhat(p) + pbStats(pstats[p.product], prank[p.product]) + '</div>').join('');
+  if (!rows.length) $('pgrid').innerHTML = emptyState('pbFilterBar', 'playbooks');
   $('pgrid').querySelectorAll('.pthumbs img').forEach((img) => img.addEventListener('error', function onErr() {
     const tile = img.parentElement, box = tile?.parentElement; if (!box) return;
     const pool = pbThumbs[box.closest('.pcard')?.dataset.pb] || [];
@@ -1314,6 +1361,7 @@ function renderPlaybooks() {
 }
 $('pq').addEventListener('input', renderPlaybooks);
 $('psort').addEventListener('change', renderPlaybooks);
+$('pType').addEventListener('change', renderPlaybooks);
 $('pgrid').addEventListener('click', (e) => { const c = e.target.closest('.pcard'); if (c) openPlaybook(c.dataset.pb); });
 function mediaHtml(u, autoplay) {
   const s = safeUrl(u); if (!s) return '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No preview</div>';
