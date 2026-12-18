@@ -1855,7 +1855,8 @@ function renderCross() {
   const by = CROSS_COVERS, gRes = { data: CROSS_SPOTTED };
   const L = { format: 'format', story: 'story', hook: 'hook line' };
   const card = (t) => {
-    const covers = (t.covers || []).map((c) => by.get(c.p + '|' + c.v)).filter(Boolean);
+    // Reina 12-18: covers = 3 all-time best + 2 recent hits (flag `recent`), so "last outlier" can be checked on the card.
+    const covers = (t.covers || []).map((c) => { const r = by.get(c.p + '|' + c.v); return r ? Object.assign({}, r, { _recent: !!c.recent }) : null; }).filter(Boolean);
     const both = (t.n_ugc || 0) > 0 && (t.n_ads || 0) > 0;
     const st = (v, l, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>';
     const recent = (t.hits_90d || 0) > 0;
@@ -1879,7 +1880,7 @@ function renderCross() {
       stats +
       ((t.app_roles || []).length || (t.fits || []).length ? '<div class="cxtags">' + ((t.app_roles || []).length ? '<span><i>App as</i> ' + t.app_roles.map((r) => esc(ROLE_L[r] || r)).join(' · ') + '</span>' : '') + ((t.fits || []).length ? '<span><i>Fits</i> ' + t.fits.map((f) => esc(FIT_L[f] || f)).join(' · ') + '</span>' : '') + (t.talking ? '<span><i>Talking</i> ' + esc({ none: 'none', talking: 'yes', either: 'either' }[t.talking] || t.talking) + '</span>' : '') + '</div>' : '') +
       (t.formula ? '<div class="cf">' + esc(t.formula) + '</div>' : '') +
-      (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r, 'Posted ' + mon(r.posted_at))).join('') + '</div>' : '') +
+      (covers.length ? '<div class="cxs">' + covers.map((r) => cardHtml(r, (r._recent ? 'Recent hit · ' : '') + 'Posted ' + mon(r.posted_at))).join('') + '</div>' : '') +
       // Evidence + edit notes fold away; the formula above already says what the template is (Reina 12-17).
       (t.why || t.sge ? '<details class="cxnote"><summary>Evidence &amp; notes</summary><div class="why">' + (t.why ? esc(t.why) : '') + (t.sge ? '<br><span style="color:var(--mute)">' + esc(/^SGE\b/.test(t.sge) ? t.sge : 'SGE: ' + t.sge) + '</span>' : '') + '</div></details>' : '') +
       '<div class="acts"><button class="btn ghost" data-cv="' + esc(t.key) + '">All ' + num(t.n_ugc || 0) + ' videos by app →</button>' +
