@@ -1846,7 +1846,7 @@ const mon = (d) => { if (!d) return ''; const x = new Date(String(d).slice(0, 10
 const pairOr = (ids) => ids.filter(([p, v]) => /^[A-Za-z0-9_.-]+$/.test(p || '') && /^[A-Za-z0-9_.-]+$/.test(v || '')).map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',');
 async function loadCross() {
   $('hcount').innerHTML = LOADING; $('hookList').innerHTML = '';
-  const [tRes, gRes, tlRes, , acRes, brRes, lgRes] = await Promise.all([
+  const [tRes, gRes, tlRes, , acRes, brRes, lgRes, htRes] = await Promise.all([
     sb.from('cross_templates').select('*').order('sort'),
     sb.from('trends_external_v').select('*').eq('kind_norm', 'template').order('seen_date', { ascending: false }).limit(80),
     sb.from('cross_template_timeline').select('template_key,product,first_date,first_account,rn').order('rn').limit(2000),
@@ -1854,10 +1854,12 @@ async function loadCross() {
     sb.from('cross_template_app_counts').select('*'),
     sb.from('cross_template_breadth').select('*'),
     sb.from('cross_template_longevity').select('*'),
+    sb.from('cross_template_heat').select('*'),
   ]);
   CROSS_AC = new Map(((acRes && acRes.data) || []).map((r) => [r.template_key, r]));
   CROSS_BR = new Map(((brRes && brRes.data) || []).map((r) => [r.template_key, r]));
   CROSS_LG = new Map(((lgRes && lgRes.data) || []).map((r) => [r.template_key, r]));
+  CROSS_HT = new Map(((htRes && htRes.data) || []).map((r) => [r.template_key, r]));
   CROSS_TL = new Map();
   ((tlRes && tlRes.data) || []).forEach((r) => { if (!CROSS_TL.has(r.template_key)) CROSS_TL.set(r.template_key, []); CROSS_TL.get(r.template_key).push(r); });
   if (tRes.error) { $('hcount').textContent = 'Could not load: ' + tRes.error.message; return; }
@@ -1868,12 +1870,14 @@ async function loadCross() {
   CROSS_SPOTTED = gRes.data || [];
   renderCross();
 }
-let CROSS_COVERS = new Map(), CROSS_SPOTTED = [], CROSS_TL = new Map(), CROSS_AC = new Map(), CROSS_BR = new Map(), CROSS_LG = new Map();
+let CROSS_COVERS = new Map(), CROSS_SPOTTED = [], CROSS_TL = new Map(), CROSS_AC = new Map(), CROSS_BR = new Map(), CROSS_LG = new Map(), CROSS_HT = new Map();
 // Reina 12-18: templates whose outliers sit in one product category rank lower (view cross_template_breadth: weight 0.3 to 1 by how spread the outliers are across categories).
 const brW = (t) => { const b = CROSS_BR.get(t.key); return b && b.breadth_w != null ? +b.breadth_w : 1; };
 // Reina 12-18: brands that keep running a template for months (UGC across 90+ days, or a 30+ day ad) likely see real conversion: weight 1 to 1.6 (view cross_template_longevity).
 const lgW = (t) => { const l = CROSS_LG.get(t.key); return l && l.longevity_w != null ? +l.longevity_w : 1; };
-const acc30 = (t) => (t.hit_accts_30d || 0) * brW(t) * lgW(t);
+// Reina 12-18 19:50: one app's account network (template farm, matrix) counts at most 3 accounts (view cross_template_heat).
+const hot30 = (t) => { const h = CROSS_HT.get(t.key); return h ? h.hit_accts_30d_capped || 0 : (t.hit_accts_30d || 0); };
+const acc30 = (t) => hot30(t) * brW(t) * lgW(t);
 // Reina 12-18: an app only "uses" a template once it posted it 2+ times; one-off posts are counted separately.
 const appsRep = (t) => { const c = CROSS_AC.get(t.key); return c ? c.apps_repeat || 0 : t.n_apps || 0; };
 // Sort (Reina 12-04, default changed 12-18): see acc30 below; "recent" = latest outlier first.
@@ -1900,7 +1904,7 @@ function renderCross() {
     const life = t.first_date || t.last_post_date ? st((t.first_date ? mon(t.first_date) : '?') + ' → ' + (t.last_post_date ? mon(t.last_post_date) : '?'), 'first used → last used' + (t.first_app ? ' · started by ' + t.first_app : ''), 'key life') : '';
     const stats = '<div class="cxst">' + life +
       st(num(appsRep(t)), 'apps use it (2+ videos)' + ((CROSS_AC.get(t.key) || {}).apps_once ? ' · +' + num(CROSS_AC.get(t.key).apps_once) + ' one-off' : '') + ((CROSS_LG.get(t.key) || {}).sustained_apps ? ' · ' + num(CROSS_LG.get(t.key).sustained_apps) + ' kept it running (3+ months, or ads 30+ days)' : ''), 'key') +
-      st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' + (t.hit_accts_30d ? ', ' + num(t.hit_accts_30d) + ' accounts in 30' : '') + (brW(t) < 1 && (CROSS_BR.get(t.key) || {}).top_cat ? ' · ' + Math.round(100 * CROSS_BR.get(t.key).top_share) + '% of outliers from ' + CROSS_BR.get(t.key).top_cat + ' apps' : '') : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
+      st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' + (t.hit_accts_30d ? ', ' + num(t.hit_accts_30d) + ' accounts in 30' + ((CROSS_HT.get(t.key) || {}).top_app_accts > 3 ? ' (' + num(CROSS_HT.get(t.key).top_app_accts) + ' from ' + CROSS_HT.get(t.key).top_app + ', 3 counted)' : '') : '') + (brW(t) < 1 && (CROSS_BR.get(t.key) || {}).top_cat ? ' · ' + Math.round(100 * CROSS_BR.get(t.key).top_share) + '% of outliers from ' + CROSS_BR.get(t.key).top_cat + ' apps' : '') : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
       '<i class="sep"></i>' +
       st(num(t.n_accounts || 0), 'accounts') + st(num(t.n_ugc || 0), 'videos') +
       st(num(t.n_hits || 0), t.n_hits ? 'outliers · ' + num(t.hit_apps) + ' apps, ' + num(t.hit_months) + ' months' : 'outliers') +
