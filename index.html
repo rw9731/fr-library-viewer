@@ -1823,12 +1823,14 @@ const mon = (d) => { if (!d) return ''; const x = new Date(String(d).slice(0, 10
 const pairOr = (ids) => ids.filter(([p, v]) => /^[A-Za-z0-9_.-]+$/.test(p || '') && /^[A-Za-z0-9_.-]+$/.test(v || '')).map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',');
 async function loadCross() {
   $('hcount').innerHTML = LOADING; $('hookList').innerHTML = '';
-  const [tRes, gRes, tlRes] = await Promise.all([
+  const [tRes, gRes, tlRes, , acRes] = await Promise.all([
     sb.from('cross_templates').select('*').order('sort'),
     sb.from('trends_external_v').select('*').eq('kind_norm', 'template').order('seen_date', { ascending: false }).limit(80),
     sb.from('cross_template_timeline').select('template_key,product,first_date,first_account,rn').order('rn').limit(2000),
     loadAppIcons(), // Reina 12-18: app logos in "Who used it first"
+    sb.from('cross_template_app_counts').select('*'),
   ]);
+  CROSS_AC = new Map(((acRes && acRes.data) || []).map((r) => [r.template_key, r]));
   CROSS_TL = new Map();
   ((tlRes && tlRes.data) || []).forEach((r) => { if (!CROSS_TL.has(r.template_key)) CROSS_TL.set(r.template_key, []); CROSS_TL.get(r.template_key).push(r); });
   if (tRes.error) { $('hcount').textContent = 'Could not load: ' + tRes.error.message; return; }
@@ -1839,11 +1841,13 @@ async function loadCross() {
   CROSS_SPOTTED = gRes.data || [];
   renderCross();
 }
-let CROSS_COVERS = new Map(), CROSS_SPOTTED = [], CROSS_TL = new Map();
+let CROSS_COVERS = new Map(), CROSS_SPOTTED = [], CROSS_TL = new Map(), CROSS_AC = new Map();
+// Reina 12-18: an app only "uses" a template once it posted it 2+ times; one-off posts are counted separately.
+const appsRep = (t) => { const c = CROSS_AC.get(t.key); return c ? c.apps_repeat || 0 : t.n_apps || 0; };
 // Sort (Reina 12-04): default = latest outlier first (is it still working), then most apps.
 const XSORT = {
   recent: (a, b) => String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')) || (b.n_apps || 0) - (a.n_apps || 0),
-  apps: (a, b) => (b.n_apps || 0) - (a.n_apps || 0) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
+  apps: (a, b) => appsRep(b) - appsRep(a) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
   hits90: (a, b) => (b.hits_90d || 0) - (a.hits_90d || 0) || String(b.last_hit_date || '').localeCompare(String(a.last_hit_date || '')),
   hits: (a, b) => (b.n_hits || 0) - (a.n_hits || 0) || (b.n_apps || 0) - (a.n_apps || 0),
 };
@@ -1858,7 +1862,7 @@ function renderCross() {
     // The two numbers that matter most (Reina 12-04): how many apps use it, and whether it still produced an outlier recently.
     const life = t.first_date || t.last_post_date ? st((t.first_date ? mon(t.first_date) : '?') + ' → ' + (t.last_post_date ? mon(t.last_post_date) : '?'), 'first used → last used' + (t.first_app ? ' · started by ' + t.first_app : ''), 'key life') : '';
     const stats = '<div class="cxst">' + life +
-      st(num(t.n_apps || 0), 'apps use it', 'key') +
+      st(num(appsRep(t)), 'apps use it (2+ videos)' + ((CROSS_AC.get(t.key) || {}).apps_once ? ' · +' + num(CROSS_AC.get(t.key).apps_once) + ' one-off' : ''), 'key') +
       st(t.last_hit_date ? mon(t.last_hit_date) : 'None', 'last outlier' + (recent ? ' · ' + num(t.hits_90d) + ' in the last 90 days' : ' · none in the last 90 days'), 'key ' + (recent ? 'recent' : 'stale')) +
       '<i class="sep"></i>' +
       st(num(t.n_accounts || 0), 'accounts') + st(num(t.n_ugc || 0), 'videos') +
