@@ -1292,30 +1292,8 @@ function pbStats(st, r) {
   return rows.length ? '<div class="km">' + rows.join('') + '</div>' : '';
 }
 // Industry filter (Reina 12-18): same options as the UGC tab's Industry filter (AI segment + Industry), counted over playbooks.
-// Temporary: these playbook apps have no row in the UGC Library Sheet's Products tab (or one under another name). Delete each entry once its Products row exists.
-const PB_IND = {
-  'Adobe Express': ['Design & Creativity', 'AI Design'], 'Adobe Lightroom': ['Photo & Video', 'AI Photos'], 'Beautiful.ai': ['Productivity', 'AI Design'], 'Bounty': ['Business & Careers'],
-  'Character.ai': ['Social & Relationships', 'AI Social'], 'Claude': ['Productivity', 'AI Assistant'], 'Composio': ['AI Infrastructure'],
-  'Copilot': ['Productivity', 'AI Assistant'], 'Cursor': ['Software Development', 'AI Coding'], 'DeepSeek': ['Productivity', 'AI Assistant'],
-  'Descript': ['Photo & Video', 'AI Video'], 'Doubao': ['Productivity', 'AI Assistant'], 'Duck.ai': ['Productivity', 'AI Assistant'], 
-  'Facemoji': ['Utilities'], 'Figma': ['Design & Creativity', 'AI Design'], 'Fireflies.ai': ['Productivity', 'AI Productivity'], 'Gemini': ['Productivity', 'AI Assistant'],
-  'Gemini Notebook': ['Learning & Education', 'AI Learning'], 'Gojiberry': ['Marketing & Sales', 'AI Agents'], 'Google AI Studio': ['Software Development', 'AI Coding'], 'Google Labs': ['Photo & Video', 'AI Video'],
-  'Hark Pro': ['Productivity', 'AI Assistant'], 'Hugging Face': ['AI Infrastructure'],
-  'Hushee': ['Social & Relationships', 'AI Social'], 'JustDone': ['Writing & Publishing', 'AI Writing'], 'Medeo': ['Photo & Video', 'AI Video'], 'Meta AI': ['Productivity', 'AI Assistant'],
-  'Midjourney': ['Photo & Video', 'AI Creation'], 'MiniMax': ['Photo & Video', 'AI Video'], 'n8n': ['Productivity', 'AI Agents'], 'Nous Research': ['Productivity', 'AI Assistant'],
-  'Nova': ['Productivity', 'AI Assistant'], 'NovelAI': ['Photo & Video', 'AI Creation'], 'Nymph': ['Social & Relationships'], 'OpenEvidence': ['Health & Fitness'],
-  'OpenRouter': ['AI Infrastructure'], 'Otter.ai': ['Productivity', 'AI Productivity'], 'Photomath': ['Learning & Education', 'AI Learning'], 'Pickle: Recipe & Meal Planner': ['Food & Cooking'],
-  'Polish': ['Photo & Video'], 'Popia - AI Stories & Creators': ['Social & Relationships', 'AI Social'], 'Qwen': ['Productivity', 'AI Assistant'], 'Reface': ['Photo & Video', 'AI Photos'],
-  'remove.bg': ['Photo & Video', 'AI Photos'], 'Seekee': ['Search & Research', 'AI Search'], 'SNOW': ['Photo & Video', 'AI Photos'],
-  'Stayla': ['Travel', 'AI Travel'], 'Sudowrite': ['Writing & Publishing', 'AI Writing'], 'That Girl: Become a Clean Girl': ['Productivity'], 'TinyFish': ['Marketing & Sales', 'AI Agents'],
-  'TurboScribe': ['Productivity', 'AI Productivity'], 'Viktor': ['Productivity', 'AI Agents'], 'VN': ['Photo & Video'], 'WHIF: Romance AI Chat': ['Social & Relationships', 'AI Social'],
-  'Whispy': ['Social & Relationships', 'AI Social'], 'Wink': ['Photo & Video', 'AI Photos'], 'YouCut': ['Photo & Video'], 'Z.ai': ['Productivity', 'AI Assistant'],
-  'Zeely': ['Marketing & Sales'], 'ZeroGPT': ['Writing & Publishing', 'AI Detection'],
-};
-function pbInd(name) {
-  const o = PB_IND[name]; if (o) return { c: o[0], s: o[1] || '' };
-  const r = PROD_MAP[name]; return r ? { c: r.category && r.category !== 'Unverified' ? r.category : '', s: prodType(r) } : { c: '', s: '' };
-}
+// Industry comes only from the Products tab of the UGC Library Sheet (synced to products); fix a wrong one there.
+function pbInd(name) { const r = PROD_MAP[name]; return r ? { c: r.category && r.category !== 'Unverified' ? r.category : '', s: prodType(r) } : { c: '', s: '' }; }
 function fillPbTypes() {
   const sel = $('pType'), cur = sel.value, segs = {}, cats = {};
   playbooks.forEach((p) => { const i = pbInd(p.product); if (i.s) segs[i.s] = (segs[i.s] || 0) + 1; if (i.c) cats[i.c] = (cats[i.c] || 0) + 1; });
