@@ -987,7 +987,6 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' && !me) boot(); });
 
 // Product type filter (Reina 2026-12-14): "AI 3D / …" subcategories group as "AI 3D"; every category is an option too.
 let PROD_ROWS = [], TYPE_NAMES = {}, PROD_MAP = {};
-const catLbl = (c) => c === 'physical product' ? 'Physical products' : c;
 const prodType = (r) => { const sc = r.subcategory || ''; const m = sc.match(/^(AI [^/]+?)\s*\//); return m ? m[1].trim() : ''; };
 function productsForType(v) {
   if (!v) return null;
@@ -1009,7 +1008,7 @@ async function loadProducts() {
   const sel = $('vType'), cur = sel.value;
   sel.innerHTML = '<option value="">All industries</option>' +
     '<optgroup label="AI segment">' + byN(types).filter(([, n]) => n >= 2).map(([t, n]) => opt('t:' + t, t + ' (' + n + ')')).join('') + '</optgroup>' +
-    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, catLbl(c) + ' (' + n + ')')).join('') + '</optgroup>';
+    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, c + ' (' + n + ')')).join('') + '</optgroup>';
   sel.value = cur; fillProductList(); if (typeof syncPill === 'function') syncPill(sel);
   if (playbooks.length && location.hash === '#playbooks') renderPlaybooks();
 }
@@ -1293,27 +1292,25 @@ function pbStats(st, r) {
   return rows.length ? '<div class="km">' + rows.join('') + '</div>' : '';
 }
 // Industry filter (Reina 12-18): same options as the UGC tab's Industry filter (AI segment + Industry), counted over playbooks.
-// The Sheet's products table has no industry for these playbook apps (most have no products row) or an odd one; these fill them.
+// Temporary: these playbook apps have no row in the UGC Library Sheet's Products tab (or one under another name). Delete each entry once its Products row exists.
 const PB_IND = {
   'Adobe Express': ['Design & Creativity', 'AI Design'], 'Adobe Lightroom': ['Photo & Video', 'AI Photos'], 'Beautiful.ai': ['Productivity', 'AI Design'], 'Bounty': ['Business & Careers'],
-  'Canva': ['Design & Creativity', 'AI Design'], 'Character.ai': ['Social & Relationships', 'AI Social'], 'Claude': ['Productivity', 'AI Assistant'], 'Composio': ['AI Infrastructure'],
-  'Copilot': ['Productivity', 'AI Assistant'], 'Cursor': ['Software Development', 'AI Coding'], 'CutAI - AI Video Editor': ['Photo & Video', 'AI Video'], 'DeepSeek': ['Productivity', 'AI Assistant'],
-  'Descript': ['Photo & Video', 'AI Video'], 'Doubao': ['Productivity', 'AI Assistant'], 'Duck.ai': ['Productivity', 'AI Assistant'], 'Empose: Aesthetic Poses': ['Photo & Video'],
+  'Character.ai': ['Social & Relationships', 'AI Social'], 'Claude': ['Productivity', 'AI Assistant'], 'Composio': ['AI Infrastructure'],
+  'Copilot': ['Productivity', 'AI Assistant'], 'Cursor': ['Software Development', 'AI Coding'], 'DeepSeek': ['Productivity', 'AI Assistant'],
+  'Descript': ['Photo & Video', 'AI Video'], 'Doubao': ['Productivity', 'AI Assistant'], 'Duck.ai': ['Productivity', 'AI Assistant'], 
   'Facemoji': ['Utilities'], 'Figma': ['Design & Creativity', 'AI Design'], 'Fireflies.ai': ['Productivity', 'AI Productivity'], 'Gemini': ['Productivity', 'AI Assistant'],
   'Gemini Notebook': ['Learning & Education', 'AI Learning'], 'Gojiberry': ['Marketing & Sales', 'AI Agents'], 'Google AI Studio': ['Software Development', 'AI Coding'], 'Google Labs': ['Photo & Video', 'AI Video'],
-  'Grok': ['Productivity', 'AI Assistant'], 'Hark Pro': ['Productivity', 'AI Assistant'], 'Heyyyy: Stories that text back': ['Social & Relationships', 'AI Social'], 'Hugging Face': ['AI Infrastructure'],
+  'Hark Pro': ['Productivity', 'AI Assistant'], 'Hugging Face': ['AI Infrastructure'],
   'Hushee': ['Social & Relationships', 'AI Social'], 'JustDone': ['Writing & Publishing', 'AI Writing'], 'Medeo': ['Photo & Video', 'AI Video'], 'Meta AI': ['Productivity', 'AI Assistant'],
   'Midjourney': ['Photo & Video', 'AI Creation'], 'MiniMax': ['Photo & Video', 'AI Video'], 'n8n': ['Productivity', 'AI Agents'], 'Nous Research': ['Productivity', 'AI Assistant'],
   'Nova': ['Productivity', 'AI Assistant'], 'NovelAI': ['Photo & Video', 'AI Creation'], 'Nymph': ['Social & Relationships'], 'OpenEvidence': ['Health & Fitness'],
   'OpenRouter': ['AI Infrastructure'], 'Otter.ai': ['Productivity', 'AI Productivity'], 'Photomath': ['Learning & Education', 'AI Learning'], 'Pickle: Recipe & Meal Planner': ['Food & Cooking'],
   'Polish': ['Photo & Video'], 'Popia - AI Stories & Creators': ['Social & Relationships', 'AI Social'], 'Qwen': ['Productivity', 'AI Assistant'], 'Reface': ['Photo & Video', 'AI Photos'],
-  'remove.bg': ['Photo & Video', 'AI Photos'], 'Scroll The Bible': ['Faith & Spirituality'], 'Seekee': ['Search & Research', 'AI Search'], 'SNOW': ['Photo & Video', 'AI Photos'],
+  'remove.bg': ['Photo & Video', 'AI Photos'], 'Seekee': ['Search & Research', 'AI Search'], 'SNOW': ['Photo & Video', 'AI Photos'],
   'Stayla': ['Travel', 'AI Travel'], 'Sudowrite': ['Writing & Publishing', 'AI Writing'], 'That Girl: Become a Clean Girl': ['Productivity'], 'TinyFish': ['Marketing & Sales', 'AI Agents'],
   'TurboScribe': ['Productivity', 'AI Productivity'], 'Viktor': ['Productivity', 'AI Agents'], 'VN': ['Photo & Video'], 'WHIF: Romance AI Chat': ['Social & Relationships', 'AI Social'],
   'Whispy': ['Social & Relationships', 'AI Social'], 'Wink': ['Photo & Video', 'AI Photos'], 'YouCut': ['Photo & Video'], 'Z.ai': ['Productivity', 'AI Assistant'],
   'Zeely': ['Marketing & Sales'], 'ZeroGPT': ['Writing & Publishing', 'AI Detection'],
-  // odd Sheet categories (Entertainment / Reference) folded into the ones their peers use
-  'OOC': ['Social & Relationships', 'AI Social'], 'Bible Shorts: Watch & Study': ['Faith & Spirituality'],
 };
 function pbInd(name) {
   const o = PB_IND[name]; if (o) return { c: o[0], s: o[1] || '' };
@@ -1326,7 +1323,7 @@ function fillPbTypes() {
   const byN = (o) => Object.entries(o).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const html = '<option value="">All industries</option>' +
     '<optgroup label="AI segment">' + byN(segs).filter(([, n]) => n >= 2).map(([t, n]) => opt('t:' + t, t + ' (' + n + ')')).join('') + '</optgroup>' +
-    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, catLbl(c) + ' (' + n + ')')).join('') + '</optgroup>';
+    '<optgroup label="Industry">' + byN(cats).map(([c, n]) => opt('c:' + c, c + ' (' + n + ')')).join('') + '</optgroup>';
   if (sel.dataset.h === html) return; // unchanged: keep the open menu and the restored URL value alone
   const tmp = [...sel.options].find((x) => x.dataset.tmp); // a URL value waiting for its real option (restoreUrl)
   sel.dataset.h = html; sel.innerHTML = html; if (tmp) sel.add(tmp);
