@@ -1358,6 +1358,49 @@ window.addEventListener('resize', () => { clearTimeout(window.__ovT); window.__o
 
 // Long template names in the page outline: two lines, full name on hover (Reina 12-17).
 new MutationObserver(() => document.querySelectorAll('.toc button.sub:not([title])').forEach((b) => { b.title = b.textContent; })).observe($('prof'), { childList: true });
+// Monthly revenue + new ads + est. ad impressions, one aligned bar row each (rpc pb_monthly, Reina 12-21). Greys only, fixed bar width.
+function monthChart(R, MUTE) {
+  R = R || []; MUTE = MUTE || 'var(--mute)';
+  const S = (r, ks) => ks.reduce((t, k) => t + (+r[k] || 0), 0);
+  const has = (r) => (+r.revenue_usd || 0) > 0 || S(r, ['new_meta', 'new_tiktok']) > 0 || S(r, ['imp_meta', 'imp_tiktok', 'imp_other']) > 0;
+  const i0 = R.findIndex(has); if (i0 < 0) return '';
+  let i1 = R.length - 1; while (i1 > i0 && !has(R[i1])) i1--;
+  const M = R.slice(i0, i1 + 1), n = M.length, gap = 8;
+  const bw = Math.max(16, Math.min(48, (560 - gap * (n - 1)) / n)), W = Math.max(200, n * (bw + gap) - gap);
+  const esc2 = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const money = (v) => v >= 1e4 ? '$' + Math.round(v / 1e4) + '万' : v > 0 ? '$' + (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : '0';
+  const cnt = (v) => v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(Math.round(v));
+  const wan = (v) => v >= 1e8 ? (v / 1e8).toFixed(1).replace(/\.0$/, '') + '亿' : v >= 1e4 ? Math.round(v / 1e4) + '万' : String(Math.round(v));
+  const lab = (d) => { const x = new Date(d + 'T00:00:00Z'); return (x.getUTCMonth() + 1) + '月'; };
+  const libAds = (R[0] && R[0].lib_ads) || 0;
+  const ROWS = [
+    ['月收入', 'Sensor Tower，iOS + Android', [['revenue_usd', 'Revenue', .85]], money],
+    ['新上广告', 'BigSpy 按首次投放日期计数', [['new_meta', 'Meta', .85], ['new_tiktok', 'TikTok', .3]], cnt],
+    ['广告曝光', 'BigSpy 估算，库里 ' + libAds + ' 条广告', [['imp_meta', 'Meta', .85], ['imp_tiktok', 'TikTok', .3], ['imp_other', 'YouTube / AdMob', .15]], wan],
+  ];
+  const H = 86, top = 16, bot = 2;
+  const rows = ROWS.map(([title, src, segs, fmt]) => {
+    const ks = segs.map((s) => s[0]);
+    if (!M.some((r) => ks.some((k) => r[k] != null))) return '';
+    // impressions: a month whose new-ad count is a known 0 has 0 impressions, not missing data
+    const known = (r) => ks.some((k) => r[k] != null) || (title === '广告曝光' && r.new_meta != null && S(r, ['new_meta', 'new_tiktok']) === 0);
+    const tot = M.map((r) => known(r) ? S(r, ks) : null), mx = Math.max(1, ...tot.map((v) => v || 0));
+    const bars = M.map((r, i) => { const x = i * (bw + gap), cx = (x + bw / 2).toFixed(1);
+      if (tot[i] == null) return `<text x="${cx}" y="${H - bot - 2}" text-anchor="middle" font-size="11" fill="${MUTE}">—</text>`;
+      let y = H - bot;
+      const rects = segs.map(([k, nm, op]) => { const v = +r[k] || 0; if (!v) return ''; const h = v / mx * (H - top - bot); y -= h;
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, .5).toFixed(1)}" fill="var(--ink)" fill-opacity="${op}"><title>${esc2(nm + ' ' + lab(r.month) + '：' + fmt(v))}</title></rect>`; }).join('');
+      return rects + `<text x="${cx}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${fmt(tot[i])}</text>`; }).join('');
+    return `<div style="font-size:12px;color:${MUTE};margin:10px 0 0"><b style="color:var(--ink);font-weight:600">${title}</b> · ${esc2(src)}</div><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;max-width:${W}px;height:auto" role="img" aria-label="${title}">${bars}</svg>`;
+  }).join('');
+  const axis = `<svg viewBox="0 0 ${W} 18" style="display:block;width:100%;max-width:${W}px;height:auto;border-top:1px solid ${MUTE};border-top-color:color-mix(in srgb, ${MUTE} 35%, transparent)">${M.map((r, i) => `<text x="${(i * (bw + gap) + bw / 2).toFixed(1)}" y="14" text-anchor="middle" font-size="11" fill="${MUTE}">${lab(r.month)}</text>`).join('')}</svg>`;
+  const sw = (op) => `<i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--ink);opacity:${op};margin:0 4px 0 0;vertical-align:-1px"></i>`;
+  const lastM = M[M.length - 1].month, noRev = !M.some((r) => r.revenue_usd != null);
+  const now = new Date(), curM = now.getUTCFullYear() + '-' + String(now.getUTCMonth() + 1).padStart(2, '0');
+  return `<h5 style="margin:0;font-size:12px;color:${MUTE};font-weight:600">每月：收入、新上广告、广告曝光</h5>${rows}${axis}`
+    + `<p style="font-size:12px;color:${MUTE};margin:8px 0 0;line-height:1.5">${sw(.85)}Meta（Facebook + Instagram） ${sw(.3)}TikTok ${sw(.15)}YouTube / AdMob · 收入是单月数据，— 是还没有数据；新上广告是 BigSpy 搜到的原始条数，含同一素材换文案的重复；曝光是每条广告的估算曝光按投放天数平摊到月，只算库里拉到的广告，没拉全的 app 偏低。${noRev ? '这个 app 没有 Sensor Tower 月收入。' : ''}${lastM.slice(0, 7) === curM ? (+lastM.slice(5, 7)) + ' 月还没过完。' : ''}</p>`;
+}
+
 async function renderProfile(name) {
   window.scrollTo(0, 0);
   // Instant header from the cached Playbooks list while the page data loads (Reina 12-17).
@@ -1380,8 +1423,8 @@ async function renderProfile(name) {
     sb.from('matrix_candidates').select('seed,status').eq('product', name).limit(5000),
     // how many distinct creators each template's members come from (view template_accounts, Reina 12-15)
     sb.from('template_accounts').select('key,n_accounts,n_hit_accounts,top_account,n_accounts_60d,n_posts_60d,first_post_date,first_account,xt_key,xt_name,xt_first_app,xt_first_date').like('key', name.replace(/[%_\\]/g, '\\$&') + '|%'),
-    // new ads per week / month from BigSpy result counts (table ad_cadence, Reina 12-21)
-    sb.from('ad_cadence').select('network,period_type,period_start,period_end,found,default_dedup,strict_dedup,note').eq('product', name).order('period_start'),
+    // monthly revenue + new ads (BigSpy counts) + est. ad impressions (rpc pb_monthly, Reina 12-21)
+    sb.rpc('pb_monthly', {p: name}),
   ]);
   const TA = new Map(((tacc && tacc.data) || []).map((r) => [r.key, r]));
   const PA = pacc && pacc.data;
@@ -1511,32 +1554,7 @@ async function renderProfile(name) {
   const topSk = order.find((k) => tail(k) === 0), topFmt = uorder[0];
   const bridgeAuto = (U.length && A.length) ? 'Organic: ' + uTotal.toLocaleString() + ' creator videos, led by "' + topFmt + '" (' + ug[topFmt].length + ').\nPaid: ' + (adCount.count ?? A.length).toLocaleString() + ' ads, led by "' + (topSk || order[0]) + '" (' + groups[topSk || order[0]].length + '/' + A.length + ' of top ads).' + (boosted ? '\n' + boosted + ' of the organic videos are flagged as running as ads.' : '') : '';
   // Ad launch cadence (Reina 12-21): new creatives per week or month from BigSpy counts, stacked by network, greys only
-  const cadHtml = (() => {
-    const R = ((cadq && cadq.data) || []).filter((r) => r.found != null);
-    if (!R.length) return '';
-    const pt = R.some((r) => r.period_type === 'week') ? 'week' : 'month';
-    // BigSpy returns the same Meta creatives for the Facebook and Instagram filters, so Meta is one series
-    const NW = [['meta', 'Meta (Facebook + Instagram)', .85], ['tiktok', 'TikTok', .3], ['other', 'Other', .15]];
-    let per = [...new Set(R.filter((r) => r.period_type === pt).map((r) => r.period_start))].sort();
-    const cell = (d, n) => R.find((r) => r.period_type === pt && r.period_start === d && r.network === n);
-    const sum = (d) => NW.reduce((t, [n]) => t + ((cell(d, n) || {}).found || 0), 0);
-    while (per.length > 1 && !sum(per[0])) per = per.slice(1); // drop empty periods before launch
-    const tot = per.map(sum);
-    // fixed bar width so every app's chart has the same text and bar size; the SVG never scales up
-    const mx = Math.max(1, ...tot), H = 180, top = 18, bot = 26, gap = 8, bw = Math.max(16, Math.min(56, (720 - gap * (per.length - 1)) / per.length)), W = Math.max(240, per.length * (bw + gap) - gap);
-    const lab = (d) => { const x = new Date(d + 'T00:00:00Z'); return pt === 'week' ? x.toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : x.toLocaleString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' }).replace(' ', " '"); };
-    const bars = per.map((d, i) => { let y = H - bot; const x = i * (bw + gap);
-      const segs = NW.map(([n, nl, op]) => { const c = cell(d, n); const v = (c && c.found) || 0; if (!v) return ''; const h = (v / mx) * (H - top - bot); y -= h;
-        return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="var(--ink)" fill-opacity="' + op + '"><title>' + esc(nl + ' · ' + (pt === 'week' ? 'week of ' : '') + lab(d) + ': ' + v.toLocaleString() + ' new ads (BigSpy dedup estimate: ' + ((c.default_dedup || 0).toLocaleString()) + ' ads, ' + ((c.strict_dedup || 0).toLocaleString()) + ' unique creatives)') + '</title></rect>'; }).join('');
-      return segs + '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" class="cadv">' + num(tot[i]) + '</text><text x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="cadx">' + esc(lab(d)) + '</text>'; }).join('');
-    const months = {}; per.forEach((d, i) => { const k = d.slice(0, 7); months[k] = (months[k] || 0) + tot[i]; });
-    const mline = pt === 'week' ? Object.entries(months).filter(([, v]) => v).map(([k, v]) => '<span><b>' + num(v) + '</b> ' + esc(new Date(k + '-01T00:00:00Z').toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })) + '</span>').join('') : '';
-    const last = per[per.length - 1], lastEnd = (R.find((r) => r.period_start === last) || {}).period_end;
-    return '<div class="box cad" id="s-cadence"><h4>New ads launched per ' + pt + '</h4>' +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:' + W + 'px" role="img" aria-label="New ad creatives per ' + pt + ' for ' + esc(name) + '">' + bars + '</svg>' +
-      '<div class="cadleg">' + NW.filter(([n]) => R.some((r) => r.network === n)).map(([, nl, op]) => '<span><i style="opacity:' + op + '"></i>' + nl + '</span>').join('') + (mline ? '<span class="cadm">By month (week start):' + mline + '</span>' : '') + '</div>' +
-      '<div class="cadn">Ads whose delivery started in each ' + pt + ', counted by BigSpy (all ad records, every language and country), through ' + esc(lastEnd || last) + '.' + (R.some((r) => r.note) ? ' ' + esc([...new Set(R.map((r) => r.note).filter(Boolean))].join(' ')) : '') + '</div></div>';
-  })();
+  const cadHtml = (() => { const h = monthChart((cadq && cadq.data) || [], 'var(--mute)'); return h ? '<div class="box cad">' + h + '</div>' : ''; })();
   const st = pstats[name];
   const src = (u, label) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || (u.replace(/^https:\/\/(www\.)?/, '').split('/')[0])) + '</a>' : '';
   const S = (h, v, sub) => v ? '<div class="stat"><h4>' + h + '</h4><div class="v">' + esc(v) + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>' : '';
