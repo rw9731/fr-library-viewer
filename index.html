@@ -818,8 +818,17 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
 const SB_URL = 'https://mjgsarlvstmutxkxlmix.supabase.co';
 const SB_KEY = 'sb_publishable_NteJUberxd_e9zYHR8wAow_nTM2wYHr';
 const PAGE = 60;
-const FORMATS = ['hook to demo','wall of text','slideshow/faceless','talking head/ storytelling','Green screen','ai ugc','others'];
-const CARD_COLS = 'platform,video_id,product,url,format,account,posted_at,views,likes,hit_multiple,account_median_views,outlier_x,lib_account_median,hook,cover_url,eng_rate,share_rate,save_rate,comment_rate,cover_ok,gone';
+// A slideshow may have a more specific format tag. Keep both searchable.
+const SLIDE_KEY = 'fm_photo_carousel';
+const SLIDE_KEYS = [SLIDE_KEY, 'fm_culture_language_slideshow'];
+const SLIDE_FLAGS = ['Y', 'yes'];
+const SLIDE_FILTER = 'is_carousel.in.(' + SLIDE_FLAGS.join(',') + '),format_key.in.(' + SLIDE_KEYS.join(',') + '),on_camera.eq.Slideshow';
+const isSlideshow = (r) => SLIDE_FLAGS.includes(r.is_carousel) || SLIDE_KEYS.includes(r.format_key) || r.on_camera === 'Slideshow';
+const LEGACY_MIX = 'slideshow/faceless';
+const formatLabel = (f) => f === LEGACY_MIX ? 'Slideshow / Faceless (legacy)' : f;
+const ugcFormat = (r) => isSlideshow(r) ? 'Slideshow' : formatLabel(r.format);
+const FORMATS = ['hook to demo','wall of text','Slideshow',LEGACY_MIX,'talking head/ storytelling','Green screen','ai ugc','others'];
+const CARD_COLS = 'platform,video_id,product,url,format,is_carousel,format_key,on_camera,account,posted_at,views,likes,hit_multiple,account_median_views,outlier_x,lib_account_median,hook,cover_url,eng_rate,share_rate,save_rate,comment_rate,cover_ok,gone';
 // Reina 12-17: a card only goes on screen once its cover is archived and the video is still up; stats still count every row.
 const showable = (r) => r && r.cover_ok === true && r.gone !== true;
 const RATE = { share_rate: 'shares', save_rate: 'saves', comment_rate: 'comments' }, RATE_MIN_VIEWS = 10000;
@@ -847,7 +856,7 @@ let unavailable = new Set(); // TikTok videos found deleted or private (table ug
 let vVar = '', aVar = ''; // variant lineage filter: one script, many hooks
 let me = null, offset = 0, total = 0, loading = false;
 
-FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = f; $('format').appendChild(o); });
+FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = formatLabel(f); o.hidden = f === LEGACY_MIX; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
 const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', pType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
@@ -1027,9 +1036,12 @@ function buildQuery(cols, withCount) {
   const tn = p ? null : productsForType($('vType').value); if (tn) qy = qy.in('product', tn.length ? tn : ['__none__']);
   qy = qy.eq('cover_ok', true).eq('gone', false); // no archived cover, or deleted on the platform: kept in the DB, not on the wall (Reina 2026-12-05)
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
-  const f = $('format').value; if (f) qy = qy.eq('format', f);
+  const f = $('format').value, fmt = $('vFmt').value;
+  if (f === 'Slideshow' || fmt === SLIDE_KEY) qy = qy.or(SLIDE_FILTER);
+  if (f && f !== 'Slideshow') qy = qy.eq('format', f);
+  if (fmt && fmt !== SLIDE_KEY) qy = qy.eq('format_key', fmt);
   const ht = $('hookTpl').value; if (ht) qy = qy.eq('hook_template_key', ht);
-  [['vTrend', 'trend_key'], ['vFmt', 'format_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style'], ['vAction', 'action'], ['vBusy', 'hands_busy'], ['vCta', 'cta_type'], ['vAcct', 'account_type'], ['vCover', 'cover_product']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
+  [['vTrend', 'trend_key'], ['vStory', 'story_key'], ['vPersona', 'persona'], ['vEdit', 'edit_style'], ['vAction', 'action'], ['vBusy', 'hands_busy'], ['vCta', 'cta_type'], ['vAcct', 'account_type'], ['vCover', 'cover_product']].forEach(([id, c]) => { const x = $(id).value; if (x) qy = qy.eq(c, x); });
   const cc = $('vClass').value; // default hides Influencer / Brand accounts (own audience, not UGC); DB column ugc.class_hidden
   if (!cc) qy = qy.eq('class_hidden', false); else if (cc !== 'all') qy = qy.eq('creator_class', cc);
   if (vVar) qy = qy.eq('variant_group', vVar);
@@ -1538,7 +1550,7 @@ async function renderProfile(name) {
   const tpl = order.map((k) => { const rs = groups[k]; return '<div class="tpl"><div class="th"><b>' + esc(k) + '</b><span>' + rs.length + '/' + A.length + ' of their top ads' +
     (rs[0].beats ? ' · e.g. ' + esc(rs[0].beats) : skDef[k] ? ' · ' + esc(skDef[k]) : '') + '</span></div><div class="strip">' + rs.slice(0, 6).map((r) => adCardHtml(r)).join('') + '</div></div>'; }).join('');
   const ug = {};
-  U.forEach((r) => { const k = r.format || 'Unlabeled'; (ug[k] = ug[k] || []).push(r); });
+  U.forEach((r) => { const k = ugcFormat(r) || 'Unlabeled'; (ug[k] = ug[k] || []).push(r); });
   const uorder = Object.keys(ug).sort((a, b) => ug[b].length - ug[a].length);
   const uTotal = ugcCount.count ?? U.length;
   const ugcHtml = U.length ? uorder.map((k) => '<div class="tpl"><div class="th"><b>' + esc(k) + '</b><span>' + ug[k].length + ' videos · best ' + esc(num(ug[k][0].views)) + ' views</span></div><div class="strip">' +
@@ -1706,7 +1718,7 @@ async function openVideo(p, v) {
   $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
     '<h2>' + esc(r.product || 'No product') + '</h2>' +
     '<div style="color:var(--mute)">' + (acct ? '<a href="' + esc(acct) + '" target="_blank" rel="noopener" style="color:inherit">@' + esc(r.account) + '</a>' : '@' + esc(r.account)) +
-    ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (r.format ? ' · ' + esc(r.format) : '') + '</div>' +
+    ' · ' + esc(r.platform) + ' · ' + esc(day(r.posted_at)) + (ugcFormat(r) ? ' · ' + esc(ugcFormat(r)) : '') + '</div>' +
     '<div class="stats">' + S('Views', num(r.views)) + S('Likes', num(r.likes)) + S('Comments', num(r.comments)) + S('Shares', num(r.shares)) + S('Saves', num(r.saves)) + (r.reposts != null ? S('Reposts', num(r.reposts)) : '') +
     (r.share_rate != null ? S('Share rate', fmtRate(r.share_rate)) : '') + (r.save_rate != null ? S('Save rate', fmtRate(r.save_rate)) : '') + (r.comment_rate != null ? S('Comment rate', fmtRate(r.comment_rate)) : '') + S('Engagement', r.eng_rate != null ? fmtER(r.eng_rate) : '–') +
     S('Outlier', outlier(r) ? (outlier(r) >= 1000 ? '999+×' : outlier(r).toFixed(1) + '×') : '–') + S('Followers', num(r.followers)) + S('Account median', num(r.lib_account_median ?? r.account_median_views)) + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' + watchedBlock(w) +
@@ -1809,7 +1821,7 @@ const HT = new Map(); let htLoaded = null;
 const LAYERS = {
   hook: { v: 'hookTpl', a: 'ahookTpl', what: 'hook templates mined from the top organic videos and ads across all brands. Each video and ad is tagged with its own slot formula plus the template it uses.' },
   trend: { v: 'vTrend', a: 'aTrend', what: 'creator-named trends and memes (a sound, an overlay format or a meme that creators would name, e.g. "At the age where", "Thank God" audio). Most videos copy none, so these are strict matches.' },
-  format: { v: 'vFmt', a: 'aFmt', what: 'production formats: how the video is shot and assembled (faceless app demo, talking head, green screen, AI avatar, carousel…).' },
+  format: { v: 'vFmt', a: 'aFmt', what: 'production formats: how the video is shot and assembled (faceless app demo, talking head, green screen, AI avatar, Slideshow…).' },
   story: { v: 'vStory', a: 'aStory', what: 'story arcs: the narrative the video runs from hook to product (caught via the app, anxiety then product, result first then how…).' },
 };
 const layerOf = (t) => t.layer || ({ tr_: 'trend', fm_: 'format', st_: 'story' }[(t.key || '').slice(0, 3)]) || 'hook';
@@ -1819,7 +1831,7 @@ function sgeRefs(s) {
     const u = safeUrl(m[3]); return '<div>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(m[1]) + '</a>' : esc(m[1])) + ' <span style="color:var(--mute)">' + esc(m[2]) + '</span></div>';
   }).join('');
 }
-const tplName = (k) => !k ? '' : HT.get(k) ? HT.get(k).name : k.replace(/^(tr|fm|st)_/, '').replace(/_/g, ' ');
+const tplName = (k) => !k ? '' : k === SLIDE_KEY ? 'Slideshow' : HT.get(k) ? HT.get(k).name : k.replace(/^(tr|fm|st)_/, '').replace(/_/g, ' ');
 function tplLabel(t, k) { if (!t && !k) return ''; const n = k && HT.get(k) ? HT.get(k).name : ''; return (n ? n + ': ' : '') + (t || ''); }
 function loadHT() {
   if (htLoaded) return htLoaded;
