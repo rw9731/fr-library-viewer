@@ -1309,7 +1309,7 @@ function pbStats(st, r) {
 // Playbooks use a narrower Bible industry than the shared UGC Products taxonomy.
 // Resolve names even when Products loads after Playbooks or has no matching row.
 const biblePlaybookNames = new Set(['BibleScroll', 'BibleWatch - Watch the Bible', 'Creed', 'Haven', 'Manna']);
-const shortDramaPlaybooks = new Set(['DramaBox', 'ReelShort', 'NetShort', 'VibeShort: AI Short Dramas']);
+const shortDramaPlaybooks = new Set(['BlinkDrama - Short Dramas', 'DramaBox', 'DramaWave', 'FlickReels', 'MoboDrama', 'NetShort', 'ReelShort', 'StoryReel', 'VibeShort: AI Short Dramas']);
 function pbInd(name) {
   const r = PROD_MAP[name];
   const bible = biblePlaybookNames.has(name) || /\bbible\b/i.test(name) ||
