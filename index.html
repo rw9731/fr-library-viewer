@@ -920,6 +920,8 @@ function syncUrl() {
 }
 (function restoreUrl() {
   const sp = new URLSearchParams(location.search), ok = new Set(urlEls());
+  // Keep shared links to the previous Playbooks industry working.
+  if (sp.get('pType') === 'c:Faith & Spirituality') sp.set('pType', 'c:Bible');
   sp.forEach((v, id) => {
     const el = document.getElementById(id); if (!el || !ok.has(el)) return;
     if (el.tagName === 'SELECT' && ![...el.options].some((o) => o.value === v)) {
@@ -1304,9 +1306,17 @@ function pbStats(st, r) {
   const rows = [top.length ? '<div class="co">' + top.join('') + '</div>' : '', lib.length ? '<div class="lib">' + lib.join('') + '</div>' : ''].filter(Boolean);
   return rows.length ? '<div class="km">' + rows.join('') + '</div>' : '';
 }
-// Industry filter (Reina 12-18): same options as the UGC tab's Industry filter (AI segment + Industry), counted over playbooks.
-// Industry comes only from the Products tab of the UGC Library Sheet (synced to products); fix a wrong one there.
-function pbInd(name) { const r = PROD_MAP[name]; return r ? { c: r.category && r.category !== 'Unverified' ? r.category : '', s: prodType(r) } : { c: '', s: '' }; }
+// Playbooks use a narrower Bible industry than the shared UGC Products taxonomy.
+// Resolve names even when Products loads after Playbooks or has no matching row.
+const biblePlaybookNames = new Set(['BibleScroll', 'BibleWatch - Watch the Bible', 'Creed', 'Haven', 'Manna']);
+function pbInd(name) {
+  const r = PROD_MAP[name];
+  const bible = biblePlaybookNames.has(name) || /\bbible\b/i.test(name) ||
+    (r?.category === 'Faith & Spirituality' && /\b(bible|scripture)\b/i.test(r.subcategory || ''));
+  const category = r?.category || '';
+  const c = bible ? 'Bible' : ['Unverified', 'Faith & Spirituality'].includes(category) ? '' : category;
+  return { c, s: r ? prodType(r) : '' };
+}
 function fillPbTypes() {
   const sel = $('pType'), cur = sel.value, segs = {}, cats = {};
   playbooks.forEach((p) => { const i = pbInd(p.product); if (i.s) segs[i.s] = (segs[i.s] || 0) + 1; if (i.c) cats[i.c] = (cats[i.c] || 0) + 1; });
