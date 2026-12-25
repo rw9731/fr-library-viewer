@@ -1309,12 +1309,14 @@ function pbStats(st, r) {
 // Playbooks use a narrower Bible industry than the shared UGC Products taxonomy.
 // Resolve names even when Products loads after Playbooks or has no matching row.
 const biblePlaybookNames = new Set(['BibleScroll', 'BibleWatch - Watch the Bible', 'Creed', 'Haven', 'Manna']);
+const shortDramaPlaybooks = new Set(['DramaBox', 'ReelShort', 'NetShort', 'VibeShort: AI Short Dramas']);
 function pbInd(name) {
   const r = PROD_MAP[name];
   const bible = biblePlaybookNames.has(name) || /\bbible\b/i.test(name) ||
     (r?.category === 'Faith & Spirituality' && /\b(bible|scripture)\b/i.test(r.subcategory || ''));
   const category = r?.category || '';
-  const c = bible ? 'Bible' : ['Unverified', 'Faith & Spirituality'].includes(category) ? '' : category;
+  const c = bible ? 'Bible' : shortDramaPlaybooks.has(name) ? 'Short Drama'
+    : ['Unverified', 'Faith & Spirituality'].includes(category) ? '' : category;
   return { c, s: r ? prodType(r) : '' };
 }
 function fillPbTypes() {
@@ -1380,6 +1382,19 @@ window.addEventListener('resize', () => { clearTimeout(window.__ovT); window.__o
 
 // Long template names in the page outline: two lines, full name on hover (Reina 12-17).
 new MutationObserver(() => document.querySelectorAll('.toc button.sub:not([title])').forEach((b) => { b.title = b.textContent; })).observe($('prof'), { childList: true });
+// Short drama apps can have a Sensor Tower export without a Market entry.
+function shortDramaMonths(rows, app) {
+  if (rows.some(r => r.revenue_usd != null) || !Array.isArray(app?.monthly) ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(app.as_of)) return rows;
+  const [year, month] = app.as_of.split('-').map(Number);
+  const byMonth = new Map(rows.map(r => [r.month, r]));
+  app.monthly.forEach((k, i) => {
+    if (!Number.isFinite(k)) return;
+    const key = new Date(Date.UTC(year, month - app.monthly.length + i, 1)).toISOString().slice(0, 10);
+    byMonth.set(key, {month: key, lib_ads: rows[0]?.lib_ads, ...byMonth.get(key), revenue_usd: Math.round(k * 1000)});
+  });
+  return Array.from(byMonth.values()).sort((a,b) => a.month.localeCompare(b.month));
+}
 // Monthly revenue + new ads + est. ad impressions, one aligned bar row each (rpc pb_monthly, Reina 12-21). Greys only, fixed bar width.
 function monthChart(R, MUTE) {
   R = R || []; MUTE = MUTE || 'var(--mute)';
@@ -1576,8 +1591,10 @@ async function renderProfile(name) {
   const topSk = order.find((k) => tail(k) === 0), topFmt = uorder[0];
   const bridgeAuto = (U.length && A.length) ? 'Organic: ' + uTotal.toLocaleString() + ' creator videos, led by "' + topFmt + '" (' + ug[topFmt].length + ').\nPaid: ' + (adCount.count ?? A.length).toLocaleString() + ' ads, led by "' + (topSk || order[0]) + '" (' + groups[topSk || order[0]].length + '/' + A.length + ' of top ads).' + (boosted ? '\n' + boosted + ' of the organic videos are flagged as running as ads.' : '') : '';
   // Ad launch cadence (Reina 12-21): new creatives per week or month from BigSpy counts, stacked by network, greys only
-  const cadHtml = (() => { const h = monthChart((cadq && cadq.data) || [], 'var(--mute)'); return h ? '<div class="box cad">' + h + '</div>' : ''; })();
   const st = pstats[name];
+  const cadence = cadq?.data || [];
+  const cadRows = shortDramaPlaybooks.has(name) ? shortDramaMonths(cadence, st?.app_st) : cadence;
+  const cadHtml = (() => { const h = monthChart(cadRows, 'var(--mute)'); return h ? '<div class="box cad">' + h + '</div>' : ''; })();
   const src = (u, label) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(label || (u.replace(/^https:\/\/(www\.)?/, '').split('/')[0])) + '</a>' : '';
   const S = (h, v, sub) => v ? '<div class="stat"><h4>' + h + '</h4><div class="v">' + esc(v) + '</div>' + (sub ? '<div class="s">' + sub + '</div>' : '') + '</div>' : '';
   // "32M+ registered (2026-09)" → big "32M+", small "registered · 2026-09"
