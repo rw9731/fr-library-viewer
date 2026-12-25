@@ -944,9 +944,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !dr) {
     const s = [...document.querySelectorAll('header input[type=search], main:not(.hidden) input[type=search]')].find((x) => x.offsetParent);
     if (s) { e.preventDefault(); s.focus(); s.select(); }
-  } else if (dr && keyReview && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.tagName !== 'VIDEO') {
-    e.preventDefault();
-    showKeyAd(keyReview.list, keyReview.index + (e.key === 'ArrowRight' ? 1 : -1));
   } else if (dr && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && curCard && curCard.isConnected) {
     let n = curCard; do { n = e.key === 'ArrowRight' ? n.nextElementSibling : n.previousElementSibling; } while (n && !(n.classList.contains('card') && !n.classList.contains('skc')));
     if (n) { e.preventDefault(); n.scrollIntoView({ block: 'nearest' }); openCard(n); }
@@ -1121,10 +1118,10 @@ io.observe($('more'));
 const AD_COLS = 'source,ad_key,product,advertiser_page,channel,os,est_impressions,heat,first_seen,last_seen,days_running,headline,ad_copy,hook_text,preview_url,video_url,skeleton,production';
 // Playbooks list every member ad (Meshy ~800 keys); one .in() that long overflows the GET URL and returns nothing,
 // so the template cards showed no ads. Fetch in chunks and merge (Claude 12-15).
-async function adsByKeys(keys, onlyVisible, columns = AD_COLS) {
+async function adsByKeys(keys, onlyVisible) {
   const CH = 120, parts = [];
   for (let i = 0; i < keys.length; i += CH) parts.push(keys.slice(i, i + CH));
-  const res = await Promise.all(parts.map((p) => { let q = sb.from('ads').select(columns).in('ad_key', p); return onlyVisible ? q.eq('viewer_hidden', false) : q; }));
+  const res = await Promise.all(parts.map((p) => { let q = sb.from('ads').select(AD_COLS).in('ad_key', p); return onlyVisible ? q.eq('viewer_hidden', false) : q; }));
   return { data: res.flatMap((r) => r.data || []) };
 }
 let aOffset = 0, aTotal = 0, aLoading = false;
@@ -1416,31 +1413,6 @@ function monthChart(R, MUTE) {
     + `<p style="font-size:12px;color:${MUTE};margin:8px 0 0;line-height:1.5">${sw(.85)}Meta（Facebook + Instagram） ${sw(.3)}TikTok ${sw(.15)}YouTube / AdMob · 收入是单月数据，— 是还没有数据；新上广告是 BigSpy 搜到的原始条数，含同一素材换文案的重复；曝光是每条广告的估算曝光按投放天数平摊到月，只算库里拉到的广告，没拉全的 app 偏低。${noRev ? '这个 app 没有 Sensor Tower 月收入。' : ''}${lastM.slice(0, 7) === curM ? (+lastM.slice(5, 7)) + ' 月还没过完。' : ''}</p>`;
 }
 
-// Only reviewed examples already linked to a playbook can open from a shared URL.
-const profileHash = () => location.hash.replace(/&ad=[\w.-]+$/, '');
-let keyReview = null, adRequest = 0;
-function keyAdsFor(name, templates) {
-  const list = [], seen = new Set();
-  for (const { t, paAll } of templates) {
-    if (t.pin_rank == null) continue;
-    for (const ad of paAll) {
-      if (ad.product !== name || ad.source !== 'bigspy' || seen.has(ad.ad_key)) continue;
-      if (!/full video reviewed|static image reviewed/i.test(ad.tagged || '')) continue;
-      if (!safeUrl(ad.video_url) && !safeUrl(ad.preview_url)) continue;
-      seen.add(ad.ad_key);
-      list.push({ ad, t });
-    }
-  }
-  return list;
-}
-function showKeyAd(list, index) {
-  if (!list[index]) return;
-  const { ad } = list[index];
-  curCard = null;
-  keyReview = { list, index };
-  history.replaceState(history.state, '', profileHash() + '&ad=' + encodeURIComponent(ad.ad_key));
-  openAd(ad.source + '|' + ad.ad_key, keyReview);
-}
 async function renderProfile(name) {
   window.scrollTo(0, 0);
   // Instant header from the cached Playbooks list while the page data loads (Reina 12-17).
@@ -1469,7 +1441,7 @@ async function renderProfile(name) {
   const TA = new Map(((tacc && tacc.data) || []).map((r) => [r.key, r]));
   const PA = pacc && pacc.data;
   const PL = (plays && plays.data) || [], MC = (mcand && mcand.data) || [], OV = ovr && ovr.data;
-  if (profileHash() !== '#pb=' + encodeURIComponent(name)) return;
+  if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const A = ads.data || [], U = ugc.data || [];
   const T = (tpls.data || []).sort((a, b) => ((b.organic_videos || 0) + (b.paid_ads || 0)) - ((a.organic_videos || 0) + (a.paid_ads || 0)));
   const ids = (txt) => String(txt || '').split(',').map((x) => x.trim().split('|')).filter((x) => x.length === 2 && /^[A-Za-z0-9_.-]+$/.test(x[0]) && /^[A-Za-z0-9_.-]+$/.test(x[1]));
@@ -1477,9 +1449,9 @@ async function renderProfile(name) {
   const pKeys = [...new Set(T.flatMap((t) => ids(t.paid_examples)).map((x) => x[1]))];
   const [tu, ta] = await Promise.all([
     oPairs.length ? sb.from('ugc').select(CARD_COLS).or(oPairs.map(([p, v]) => 'and(platform.eq.' + p + ',video_id.eq.' + v + ')').join(',')) : { data: [] },
-    pKeys.length ? adsByKeys(pKeys, true, AD_COLS + ',tagged') : { data: [] },
+    pKeys.length ? adsByKeys(pKeys, true) : { data: [] },
   ]);
-  if (profileHash() !== '#pb=' + encodeURIComponent(name)) return;
+  if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const uBy = new Map((tu.data || []).map((r) => [r.platform + '|' + r.video_id, r])), aBy = new Map((ta.data || []).map((r) => [r.ad_key, r]));
   const skName = Object.fromEntries(skeletons.map((x) => [x.key, x.name]));
   // Rank templates by how much they beat this product's own baseline, not by how many pieces use them.
@@ -1518,7 +1490,6 @@ async function renderProfile(name) {
   const lastOf = (x) => (x.t.last_post_date ? Date.parse(x.t.last_post_date) : x.t.ad_last_seen ? Date.parse(x.t.ad_last_seen) : 0);
   const soloOf = (x) => ((x.t.organic_videos || 0) >= 2 && !(x.t.paid_ads || 0) && x.cr && (x.cr.n_accounts === 1 || x.cr.n_hit_accounts === 1) ? 1 : 0);
   TS.sort((a, b) => (pinOf(a) - pinOf(b)) || (tierOf(a) - tierOf(b)) || (soloOf(a) - soloOf(b)) || (tplSort === 'hot' ? hot(b) - hot(a) || lastOf(b) - lastOf(a) || b.score - a.score : tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol));
-  const keyAds = keyAdsFor(name, TS);
   // Group by side (Reina 12-15): Organic + Paid, then Organic only, then Paid only; order inside each group unchanged.
   const TG = { both: 'Organic + Paid', org: 'Organic', paid: 'Paid' }, TGR = { both: 0, org: 1, paid: 2 };
   const tKind = (t) => ((t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0 ? 'both' : (t.paid_ads || 0) > 0 ? 'paid' : 'org');
@@ -1633,7 +1604,7 @@ async function renderProfile(name) {
     ((pl.accounts || []).length ? '<div class="pacc">' + pl.accounts.map((a) => '<a href="https://www.instagram.com/' + encodeURIComponent(a.handle) + '/" target="_blank" rel="noopener">@' + esc(a.handle) + (a.note ? '<span>' + esc(a.note) + '</span>' : '') + '</a>').join('') + '</div>' : '')).join('');
   const multi = (x) => { const v = [x.o, x.pd].filter(Boolean).map((y) => y.idx); return v.length ? Math.max(...v) : 0; };
   let GPx = null; try { const gg = (await loadGrowthData()).find((x) => (x.product || '').toLowerCase() === String(name).toLowerCase()); if (gg) GPx = growthParts(gg); } catch (e) {}
-  if (profileHash() !== '#pb=' + encodeURIComponent(name)) return;
+  if (location.hash !== '#pb=' + encodeURIComponent(name)) return;
   const tocItems = (statsHtml ? [['s-stats', 'Company & traction']] : []).concat([['s-overview', 'Overview']]).concat(PL.map((pl) => ['s-play-' + pl.play, pl.title || 'Play'])).concat(T.length ? [['s-templates', 'Templates (' + T.length + ')']] : [])
     .concat(TS.flatMap((x, i) => (i === 0 || TS[i - 1].kind !== x.kind ? [['tg-' + x.kind, TG[x.kind] + ' (' + TS.filter((y) => y.kind === x.kind).length + ')']] : []).concat([['s-tpl-' + i, x.t.template, multi(x), x.t.role_badge, x.t.role_period]])))
     .concat([['s-ads', T.length ? 'All top ads' : 'Paid templates'], ['s-ugc', T.length ? 'All organic videos' : 'Organic UGC'], ['s-notes', 'Playbook notes']]).concat(GPx ? GPx.toc : []);
@@ -1643,8 +1614,7 @@ async function renderProfile(name) {
     '<h1>' + esc(name) + '</h1><div class="pos">' + esc(p.positioning || '') + '</div>' +
     '<div class="kpis">' + KP('Ads tracked', (adCount.count ?? 0).toLocaleString()) + KP('UGC videos', uTotal.toLocaleString()) +
       KP('UGC accounts', num(PA && PA.accounts != null ? PA.accounts : new Set(U.map((r) => r.account)).size)) + (U.length ? KP('UGC views', num(views)) : '') + '</div>' +
-    '<div class="pact">' + (keyAds.length ? '<button class="btn" id="seeKeyAds">View key ads (' + keyAds.length + ') →</button>' : '') +
-    '<button class="btn ghost" id="seeAds">Browse all ads →</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">Browse all UGC →</button>' : '') + '</div>' +
+    '<div class="pact"><button class="btn ghost" id="seeAds">Browse all ads →</button>' + (U.length ? '<button class="btn ghost" id="seeUgc">Browse all UGC →</button>' : '') + '</div>' +
     statsHtml +
     '<div class="cols ov4" id="s-overview">' + (OV ? BO('Value prop', OV.value_prop) + BO('UGC templates', OV.ugc) + BO('Ad templates', OV.ads) + BO('UGC × Ads', OV.link) : '<p style="color:var(--mute)">Overview not written yet.</p>') + '</div>' + cadHtml + playsHtml +
     (T.length ? tplHead +
@@ -1679,9 +1649,6 @@ async function renderProfile(name) {
   }, { rootMargin: '-80px 0px -65% 0px' });
   tocBtns.forEach((b) => { const el = document.getElementById(b.dataset.go); if (el) window.__tocIO.observe(el); });
   $('seeAds').addEventListener('click', () => goAds({ aproduct: name }));
-  $('seeKeyAds')?.addEventListener('click', () => showKeyAd(keyAds, 0));
-  const sharedAd = location.hash.match(/&ad=([\w.-]+)$/);
-  if (sharedAd) showKeyAd(keyAds, keyAds.findIndex(({ ad }) => ad.ad_key === sharedAd[1]));
   document.querySelectorAll('.tcard .wy,.tcard .fm').forEach((el) => el.addEventListener('click', () => el.classList.toggle('open')));
   $('tplSortBtn')?.addEventListener('click', (e) => { e.preventDefault(); window.__tplSort = tplSort === 'hot' ? 'perf' : tplSort === 'perf' ? 'vol' : 'hot'; renderProfile(name); });
   $('seeUgc')?.addEventListener('click', () => { $('product').value = name; location.hash = '#videos'; loadVideos(true); });
@@ -1708,31 +1675,22 @@ function embedUrl(r) {
 const F = (label, v) => v ? '<div class="field"><h4>' + label + '</h4><div>' + esc(v) + '</div></div>' : '';
 const S = (label, v) => '<div class="stat"><b>' + esc(v) + '</b><span>' + label + '</span></div>';
 
-async function openAd(k, review = null) {
-  const request = ++adRequest;
+async function openAd(k) {
   const [src, key] = k.split('|');
   $('drawer').classList.remove('hidden');
   $('player').innerHTML = ''; $('info').innerHTML = SKL;
   const { data: r, error } = await sb.from('ads').select('*').eq('source', src).eq('ad_key', key).single();
-  if (request !== adRequest) return;
   if (error || !r) { $('info').textContent = 'Could not load: ' + (error?.message || ''); return; }
   const vid = safeUrl(r.video_url), img = safeUrl(r.preview_url);
   $('player').innerHTML = vid ? '<video controls playsinline preload="metadata" style="width:100%;height:100%;background:#000"' + (img ? ' poster="' + esc(img) + '"' : '') + ' src="' + esc(vid) + '"></video>'
     : img ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(img) + '" style="width:100%;height:100%;object-fit:contain;background:#000">'
     : '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No preview</div>';
   $('player').querySelector('video')?.addEventListener('error', () => { $('player').insertAdjacentHTML('beforeend', '<div class="alt">Video link did not load (BigSpy links can expire)</div>'); }, { once: true });
-  const play = review && review.list[review.index].t;
-  $('info').scrollTop = 0;
   $('info').innerHTML = '<button class="close" id="x" aria-label="Close">×</button>' +
     '<h2>' + esc(r.product || '') + '</h2>' +
-    (review ? '<div class="pact" style="align-items:center;margin-top:12px">' +
-      '<button class="btn ghost" id="keyPrev" aria-label="Previous key ad"' + (!review.index ? ' disabled' : '') + '>←</button>' +
-      '<span aria-live="polite">Key ad ' + (review.index + 1) + ' of ' + review.list.length + '</span>' +
-      '<button class="btn ghost" id="keyNext" aria-label="Next key ad"' + (review.index + 1 === review.list.length ? ' disabled' : '') + '>→</button></div>' : '') +
     '<div style="color:var(--mute)">' + esc(r.advertiser_page || '') + ' · ' + esc([r.channel, r.os, r.market, r.copy_language].filter(Boolean).join(' · ')) + '</div>' +
     '<div class="stats">' + S('Est. impressions', num(r.est_impressions)) + S('Heat', r.heat ?? '–') + S('Days running', r.days_running ?? '–') +
     S('First seen', day(r.first_seen) || '–') + S('Last seen', day(r.last_seen) || '–') + S('Duration', r.duration_sec ? Math.round(r.duration_sec) + 's' : '–') + '</div>' +
-    (play ? F('Creative format', play.template) + F('Why it stands out', play.why) : '') +
     F('Skeleton', r.skeleton) + F('Beats', r.beats) +
     F('Production', [r.production, r.on_camera, r.setting, r.look].filter(Boolean).join(' · ')) +
     F('Hook type', r.hook_type) + F('Proof', r.proof) + F('Offer / CTA', [r.offer, r.cta].filter(Boolean).join(' · ')) +
@@ -1741,10 +1699,6 @@ async function openAd(k, review = null) {
     (r.script ? '<details open><summary>Voiceover script</summary><div class="field"><div>' + esc(r.script) + '</div></div></details>' : '') +
     F('Selling angle', r.selling_angle) + F('Format', r.format_major) + F('IP / fandom', r.ip_fandom);
   $('x').addEventListener('click', closeDrawer);
-  if (review) {
-    $('keyPrev').onclick = () => showKeyAd(review.list, review.index - 1);
-    $('keyNext').onclick = () => showKeyAd(review.list, review.index + 1);
-  }
   bindVar(r, 'ad');
 }
 
@@ -1798,17 +1752,7 @@ function bindVar(r, kind) {
     vVar = r.variant_group; refreshPills(); closeDrawer(); location.hash = '#videos'; loadVideos(true);
   });
 }
-function closeDrawer() {
-  adRequest++;
-  if (keyReview) {
-    if (location.hash.endsWith('&ad=' + keyReview.list[keyReview.index].ad.ad_key)) {
-      history.replaceState(history.state, '', profileHash());
-      $('seeKeyAds')?.focus({ preventScroll: true });
-    }
-    keyReview = null;
-  }
-  $('drawer').classList.add('hidden'); $('player').innerHTML = '';
-}
+function closeDrawer() { $('drawer').classList.add('hidden'); $('player').innerHTML = ''; }
 $('drawer').addEventListener('click', (e) => { if (e.target === $('drawer')) closeDrawer(); });
 
 
@@ -3703,7 +3647,6 @@ async function openInspo(id) {
 }
 
 function route() {
-  if (keyReview) closeDrawer();
   const h = location.hash, a = h === '#ads', pb = h === '#playbooks', tr = h === '#trends', pf = h.startsWith('#pb='), hk = h === '#hooks' || h.startsWith('#hooks/'), gl = h === '#growth', gp = h.startsWith('#gp='), cl = h === '#clients', cp = h.startsWith('#cl='), ui = h === '#insights', up = h.startsWith('#ui='), cr = h === '#creators', cch = h === '#coach' || h.startsWith('#memo='), tl = h === '#timelines' || h.startsWith('#tl='), ins = h === '#inspo', v = !a && !pb && !tr && !pf && !hk && !gl && !gp && !cl && !cp && !ui && !up && !cr && !cch && !tl && !ins;
   $('vInspo').classList.toggle('hidden', !ins); $('tInspo').classList.toggle('on', ins);
   if (tl) { location.replace('https://apps.frcreations.co/timelines/' + (h.startsWith('#tl=') ? h : '')); return; } // Timelines moved to apps.frcreations.co (Reina 12-17 21:08)
@@ -3723,7 +3666,7 @@ function route() {
   if (v && !$('grid').children.length) loadVideos(true);
   if (a && !$('agrid').children.length) loadAds(true);
   if (pb) loadPlaybooks();
-  if (pf) renderProfile(decodeURIComponent(profileHash().slice(4)));
+  if (pf) renderProfile(decodeURIComponent(h.slice(4)));
   if (gl) { location.replace('#playbooks'); return; }
   if (gp) { const sl = decodeURIComponent(h.slice(4)); loadGrowthData().then((G) => { const g = G.find((x) => x.slug === sl); location.replace(g && g.product ? '#pb=' + encodeURIComponent(g.product) : '#playbooks'); }).catch(() => location.replace('#playbooks')); return; }
   if (cl) renderClientsList();
