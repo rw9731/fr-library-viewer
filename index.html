@@ -1519,6 +1519,9 @@ async function renderProfile(name) {
   const TG = { both: 'Organic + Paid', org: 'Organic', paid: 'Paid' }, TGR = { both: 0, org: 1, paid: 2 };
   const tKind = (t) => ((t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0 ? 'both' : (t.paid_ads || 0) > 0 ? 'paid' : 'org');
   TS.forEach((x, i) => { x.kind = tKind(x.t); x.ord = i; });
+  // The two Scroll reviews lead with the pinned paid campaign. Keep the other groups intact.
+  if ((name === 'BibleScroll' || name === 'Scroll The Bible') &&
+      TS.some(x => x.kind === 'paid' && pinOf(x) === 1)) TGR.paid = -1;
   TS.sort((a, b) => TGR[a.kind] - TGR[b.kind] || a.ord - b.ord);
   const perf = (st, unit, base) => !st ? '' : '<span class="tag' + (st.idx >= 1.5 ? ' both' : '') + '">' + 'avg ' + esc(num(Math.round(st.avg))) + ' ' + unit + ' · ' + st.idx.toFixed(1) + '× their median</span>';
   // Is this template still working? (Reina 12-13) templates.recency_status from refresh_template_recency(), standard section 5.
