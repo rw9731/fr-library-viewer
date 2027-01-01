@@ -756,6 +756,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
   <div class="filters hidden" id="pbFilterBar">
     <input id="pq" type="search" placeholder="Search product, play, formats, hooks" style="flex:1 1 260px">
     <select id="pType"><option value="">All industries</option></select>
+    <select id="pLang"><option value="">All languages</option></select>
     <select id="psort"><option value="ugc">Best UGC first</option><option value="heat">Hottest first</option><option value="ads">Most ads tracked</option><option value="az">A–Z</option></select>
   </div>
 </header>
@@ -861,7 +862,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = formatLabel(f); o.hidden = f === LEGACY_MIX; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { vLang:'Language', hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', pType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { vLang:'Language', pLang:'Language', hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', pType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -1252,22 +1253,31 @@ function applyThumbs(rows) {
   rows.forEach((r) => { const u = safeUrl(r.url); if (!u) return; const b = (byKind[r.product] = byKind[r.product] || { ugc: [], ad: [] }); (b[r.kind] || (b[r.kind] = [])).push({ u, v: r.views == null ? null : +r.views, p: r.platform || (r.kind === 'ad' ? 'meta' : '') }); });
   Object.entries(byKind).forEach(([prod, b]) => { pbThumbs[prod] = b.ugc.length >= 3 ? b.ugc.concat(b.ad) : b.ugc.concat(b.ad.slice(0, 3 - b.ugc.length), b.ad.slice(3 - b.ugc.length)); });
 }
-let pbFresh = false;
+let pbFresh = false, pbLangs = {}; // { ja: { 'Astra AI': 55 } }
+// Language options = languages some playbook app really runs in, most apps first; labels come from the UGC bar's list.
+function fillPbLangs() {
+  const sel = $('pLang'), cur = sel.value, ks = Object.keys(pbLangs); if (!ks.length) return;
+  const nm = Object.fromEntries([...$('vLang').options].map((o) => [o.value, o.textContent]));
+  const n = (k) => Object.keys(pbLangs[k]).length;
+  sel.innerHTML = '<option value="">All languages</option>' + ks.filter((k) => nm[k]).sort((a, b) => n(b) - n(a)).map((k) => '<option value="' + esc(k) + '">' + esc(nm[k] + ' (' + n(k) + ')') + '</option>').join('');
+  sel.value = pbLangs[cur] ? cur : ''; if (typeof syncPill === 'function') syncPill(sel);
+}
 async function loadPlaybooks() {
   if (pbFresh) { renderPlaybooks(); return; }
   let cached = null; try { cached = JSON.parse(localStorage.getItem(PB_CACHE) || 'null'); } catch { cached = null; }
-  if (cached && !playbooks.length) { playbooks = cached.playbooks; pstats = cached.pstats; pcounts = cached.pcounts; prank = cached.prank || {}; applyThumbs(cached.thumbs); renderPlaybooks(); }
+  if (cached && !playbooks.length) { playbooks = cached.playbooks; pstats = cached.pstats; pcounts = cached.pcounts; prank = cached.prank || {}; pbLangs = cached.pbLangs || {}; applyThumbs(cached.thumbs); renderPlaybooks(); }
   else if (!playbooks.length) { $('pcount').innerHTML = LOADING; $('pgrid').innerHTML = skelPb(9); }
   // Read every page: the API returns at most 1,000 rows per request, and a fixed page count silently dropped late-alphabet products (12-15).
   const allThumbs = async () => { const out = []; for (let from = 0; ; from += 1000) { const r = await sb.from('playbook_thumbs').select('product,kind,rn,url,views,platform').order('product').order('kind').order('rn').range(from, from + 999); if (r.error) break; out.push(...(r.data || [])); if ((r.data || []).length < 1000) break; } return out; };
   pstats = {}; pcounts = {}; prank = {};
-  const [pb, , thumbs, ovl] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), allThumbs(), sb.from('playbook_overview').select('product,value_prop')]);
+  const [pb, , thumbs, ovl, lgs] = await Promise.all([sb.from('playbooks').select('*').order('product'), loadStats(), allThumbs(), sb.from('playbook_overview').select('product,value_prop'), sb.from('playbook_langs').select('product,lang,n_videos').limit(1000)]);
   if (pb.error) { if (!playbooks.length) $('pcount').textContent = 'Could not load: ' + pb.error.message; return; }
   playbooks = pb.data || []; pbFresh = true;
   const vpm = Object.fromEntries((ovl?.data || []).map((r) => [r.product, r.value_prop]));
   playbooks.forEach((p) => { p.vp = vpm[p.product] || ''; });
   applyThumbs(thumbs);
-  try { localStorage.setItem(PB_CACHE, JSON.stringify({ playbooks, pstats, pcounts, prank, thumbs })); } catch { /* storage full or blocked: fine, just no cache */ }
+  pbLangs = {}; (lgs?.data || []).forEach((r) => { (pbLangs[r.lang] = pbLangs[r.lang] || {})[r.product] = r.n_videos; });
+  try { localStorage.setItem(PB_CACHE, JSON.stringify({ playbooks, pstats, pcounts, prank, thumbs, pbLangs })); } catch { /* storage full or blocked: fine, just no cache */ }
   if (location.hash === '#playbooks') renderPlaybooks();
 }
 const pbPh = (name) => '<div class="ph0"><b>' + esc(String(name || '·').trim().charAt(0).toUpperCase()) + '</b></div>';
@@ -1339,10 +1349,11 @@ function fillPbTypes() {
 const pbTypeOk = (p, v) => { if (!v) return true; const i = pbInd(p.product); return v.startsWith('t:') ? i.s === v.slice(2) : i.c === v.slice(2); };
 function renderPlaybooks() {
   syncUrl();
-  fillPbTypes();
+  fillPbTypes(); fillPbLangs();
   const q = $('pq').value.trim().toLowerCase();
   const by = $('psort').value, ty = $('pType').value;
-  const rows = playbooks.filter((p) => pbTypeOk(p, ty) && (!q || [p.product, p.positioning, p.vp, p.go_to_formats, p.hooks].join(' ').toLowerCase().includes(q)))
+  const lg = $('pLang').value, lgn = pbLangs[lg] || {}; // apps with 3+ library videos in that language (view playbook_langs, Reina 2027-01-01)
+  const rows = playbooks.filter((p) => pbTypeOk(p, ty) && (!lg || !Object.keys(pbLangs).length || lgn[p.product]) && (!q || [p.product, p.positioning, p.vp, p.go_to_formats, p.hooks].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => by === 'az' ? a.product.localeCompare(b.product) : by === 'ads' ? (pcounts[b.product] || 0) - (pcounts[a.product] || 0) || a.product.localeCompare(b.product)
       : by === 'ugc' ? (prank[a.product]?.pb_rank || 1e9) - (prank[b.product]?.pb_rank || 1e9) || a.product.localeCompare(b.product)
       : (isLab(a.product) - isLab(b.product)) || (pstats[a.product]?.heat_rank || 1e9) - (pstats[b.product]?.heat_rank || 1e9) || a.product.localeCompare(b.product));
@@ -1365,6 +1376,7 @@ function renderPlaybooks() {
 $('pq').addEventListener('input', renderPlaybooks);
 $('psort').addEventListener('change', renderPlaybooks);
 $('pType').addEventListener('change', renderPlaybooks);
+$('pLang').addEventListener('change', renderPlaybooks);
 $('pgrid').addEventListener('click', (e) => { const c = e.target.closest('.pcard'); if (c) openPlaybook(c.dataset.pb); });
 function mediaHtml(u, autoplay) {
   const s = safeUrl(u); if (!s) return '<div class="alt" style="flex:1;display:grid;place-items:center;color:#fff">No preview</div>';
@@ -1517,7 +1529,10 @@ async function renderProfile(name) {
   const hot = (x) => (x.cr && x.cr.n_accounts_60d != null ? x.cr.n_accounts_60d * 1000 + (x.cr.n_posts_60d || 0) : 0);
   const lastOf = (x) => (x.t.last_post_date ? Date.parse(x.t.last_post_date) : x.t.ad_last_seen ? Date.parse(x.t.ad_last_seen) : 0);
   const soloOf = (x) => ((x.t.organic_videos || 0) >= 2 && !(x.t.paid_ads || 0) && x.cr && (x.cr.n_accounts === 1 || x.cr.n_hit_accounts === 1) ? 1 : 0);
-  TS.sort((a, b) => (pinOf(a) - pinOf(b)) || (tierOf(a) - tierOf(b)) || (soloOf(a) - soloOf(b)) || (tplSort === 'hot' ? hot(b) - hot(a) || lastOf(b) - lastOf(a) || b.score - a.score : tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol));
+  // Plays are split by language (Reina 2027-01-01), titled "Japanese · …". With a language picked on the Playbooks page, its plays lead.
+  const lgPick = $('pLang').value ? ([...$('vLang').options].find((o) => o.value === $('pLang').value)?.textContent || '') + ' · ' : '';
+  const lgOf = (x) => (lgPick && String(x.t.template || '').startsWith(lgPick) ? 0 : 1);
+  TS.sort((a, b) => (lgOf(a) - lgOf(b)) || (pinOf(a) - pinOf(b)) || (tierOf(a) - tierOf(b)) || (soloOf(a) - soloOf(b)) || (tplSort === 'hot' ? hot(b) - hot(a) || lastOf(b) - lastOf(a) || b.score - a.score : tplSort === 'vol' ? b.vol - a.vol || b.score - a.score : b.score - a.score || b.vol - a.vol));
   // Group by side (Reina 12-15): Organic + Paid, then Organic only, then Paid only; order inside each group unchanged.
   const TG = { both: 'Organic + Paid', org: 'Organic', paid: 'Paid' }, TGR = { both: 0, org: 1, paid: 2 };
   const tKind = (t) => ((t.organic_videos || 0) > 0 && (t.paid_ads || 0) > 0 ? 'both' : (t.paid_ads || 0) > 0 ? 'paid' : 'org');
