@@ -588,6 +588,7 @@ header{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.4);
 
 .crow{display:flex;align-items:center;gap:12px;padding:8px max(3vw,14px) 0}.crow .count{padding:0;flex:1 1 auto}.crow .pill{height:32px;font-size:13px;flex:none}
 .filters{gap:6px}.filters .pill{padding:0 28px 0 12px}.filters .pill::after{right:11px}#q,#aq{flex:1 1 200px}#product,#aproduct{flex:0 1 170px}
+@media(min-width:1400px) and (max-width:1620px){#q{flex-basis:128px;text-overflow:ellipsis}#product{flex-basis:128px}} /* Language pill added: keeps the UGC bar on one row */
 
 /* UX pass (Reina 12-17) */
 .ngrp{position:relative}.ngrp>summary{list-style:none;cursor:pointer;padding:7px 10px;border-radius:999px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:6px;white-space:nowrap;user-select:none;transition:color .15s,background .15s}
@@ -715,6 +716,7 @@ setTimeout(function () { window.bootFail('timed out reaching the server'); }, 15
     <input id="product" list="productList" placeholder="All products" autocomplete="off"><datalist id="productList"></datalist>
     <select id="vType"><option value="">All industries</option></select>
     <select id="platform"><option value="">All platforms</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option></select>
+    <select id="vLang"><option value="">All languages</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="pt">Portuguese</option><option value="de">German</option><option value="it">Italian</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese</option><option value="ar">Arabic</option><option value="pl">Polish</option><option value="tr">Turkish</option><option value="id">Indonesian</option><option value="vi">Vietnamese</option><option value="th">Thai</option><option value="tl">Tagalog</option><option value="ru">Russian</option><option value="uk">Ukrainian</option><option value="nl">Dutch</option><option value="sv">Swedish</option><option value="ro">Romanian</option><option value="hr">Croatian</option></select>
     <select id="format"><option value="">All formats</option></select>
     <select id="hookTpl"><option value="">All hook templates</option></select>
     <select id="vTrend"><option value="">All trends</option></select>
@@ -859,7 +861,7 @@ let me = null, offset = 0, total = 0, loading = false;
 FORMATS.forEach((f) => { const o = document.createElement('option'); o.value = f; o.textContent = formatLabel(f); o.hidden = f === LEGACY_MIX; $('format').appendChild(o); });
 
 // ── Filter pills: native <select> kept for the menu and keyboard, shown as a pill sized to its label ──
-const PILL = { hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', pType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
+const PILL = { vLang:'Language', hookTpl:'Hook', ahookTpl:'Hook', vTrend:'Trend', aTrend:'Trend', vFmt:'Format tpl', aFmt:'Format tpl', vStory:'Story', aStory:'Story', vPersona:'Persona', aPersona:'Persona', vEdit:'Edit', aEdit:'Edit', vAction:'Action', vBusy:'Hands', vCta:'CTA', vAcct:'Account', vClass:'Creator', vCover:'Cover', vType:'Industry', pType:'Industry', aObj:'Objection', hLayer:'View', fcSeg:'Apps', fcMetric:'Measure', hFam:'Family', hSort:'Sort', xSort:'Sort', platform:'Platform', format:'Format', minViews:'Views', since:'Posted', sort:'Sort', achannel:'Channel', aos:'OS', amedia:'Media', aseen:'Seen', askeleton:'Skeleton', aprod:'Production', atagged:'Tagging', asort:'Sort', psort:'Sort', tStatus:'Status', tKind:'Type', tSort:'Sort' };
 const isSortSel = (sel) => /sort$/i.test(sel.id) || ['hLayer', 'fcSeg', 'fcMetric'].includes(sel.id);
 function syncPill(sel) {
   const w = sel.parentElement; if (!w || !w.classList.contains('pill')) return;
@@ -1038,6 +1040,7 @@ function buildQuery(cols, withCount) {
   const tn = p ? null : productsForType($('vType').value); if (tn) qy = qy.in('product', tn.length ? tn : ['__none__']);
   qy = qy.eq('cover_ok', true).eq('gone', false); // no archived cover, or deleted on the platform: kept in the DB, not on the wall (Reina 2026-12-05)
   const pl = $('platform').value; if (pl) qy = qy.eq('platform', pl);
+  const lg = $('vLang').value; if (lg) qy = qy.eq('lang', lg); // language of the hook / first line (ugc.lang)
   const f = $('format').value, fmt = $('vFmt').value;
   if (f === 'Slideshow' || fmt === SLIDE_KEY) qy = qy.or(SLIDE_FILTER);
   if (f && f !== 'Slideshow') qy = qy.eq('format', f);
@@ -1110,7 +1113,7 @@ async function loadVideos(reset) {
   $('more').classList.toggle('hidden', data.length < PAGE || (total != null && offset >= total));
 }
 let t; ['q','product'].forEach((id) => $(id).addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => loadVideos(true), 350); }));
-['platform','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy','vCta','vAcct','vClass','vCover'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
+['platform','vLang','format','minViews','since','sort','vTrend','vFmt','vStory','vPersona','vEdit','vAction','vBusy','vCta','vAcct','vClass','vCover'].forEach((id) => $(id).addEventListener('change', () => loadVideos(true)));
 $('vType').addEventListener('change', () => { fillProductList(); loadVideos(true); });
 $('more').addEventListener('click', () => loadVideos(false));
 const io = new IntersectionObserver((es) => { if (es[0].isIntersecting && !$('more').classList.contains('hidden')) loadVideos(false); });
